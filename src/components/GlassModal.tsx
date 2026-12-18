@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { UPDATE_LOGS } from "@/data/updates";
 import { describeWeatherCode } from "@/hooks/useSeoulWeather";
@@ -25,13 +26,30 @@ interface CalendarEventItem {
 
 type EventsByDate = Record<string, CalendarEventItem[]>;
 
+interface GuestbookReply {
+  id: string;
+  author: string;
+  message: string;
+  date: string;
+}
+
+interface GuestbookEntry {
+  id: string;
+  author: string;
+  message: string;
+  date: string;
+  replies: GuestbookReply[];
+}
+
 const STORAGE_KEY = "sugarfreehouse_calendar_events_v1";
+const GUESTBOOK_STORAGE_KEY = "sugarfreehouse_guestbook_v1";
 
 const MODAL_TITLES: Record<WidgetId, string> = {
   about: "About me",
   weather: "Calendar · Weather",
   updates: "Updates",
   music: "Music",
+  guestbook: "Guestbook",
 };
 
 const MODAL_PATH: Record<WidgetId, string> = {
@@ -39,6 +57,7 @@ const MODAL_PATH: Record<WidgetId, string> = {
   weather: "C:\\SugarFreeHouse\\Calendar_Weather.app",
   updates: "C:\\SugarFreeHouse\\Changelog.txt",
   music: "C:\\SugarFreeHouse\\Player.exe",
+  guestbook: "C:\\SugarFreeHouse\\Guestbook.txt",
 };
 
 const MONTHS_FULL = [
@@ -113,6 +132,49 @@ function loadInitialEvents(): EventsByDate {
   }
 }
 
+function loadInitialGuestbook(): GuestbookEntry[] {
+  const fallback: GuestbookEntry[] = [
+    {
+      id: "gb-seed-1",
+      author: "SUGARFREE",
+      message: "Welcome to SUGARFREEHOUSE! Feel free to leave a short note.",
+      date: "Dec 19, 2026",
+      replies: [],
+    },
+    {
+      id: "gb-seed-2",
+      author: "Guest",
+      message: "Love the clear glass pear and Frutiger Aero vibe here.",
+      date: "Dec 19, 2026",
+      replies: [
+        {
+          id: "gbr-seed-1",
+          author: "SUGARFREE",
+          message: "Thank you for visiting!",
+          date: "Dec 19, 2026",
+        },
+      ],
+    },
+  ];
+
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(GUESTBOOK_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<GuestbookEntry>[];
+    if (!Array.isArray(parsed)) return fallback;
+    return parsed.map((item) => ({
+      id: String(item.id ?? `gb-${Math.random()}`),
+      author: String(item.author ?? "Anonymous"),
+      message: String(item.message ?? ""),
+      date: String(item.date ?? ""),
+      replies: Array.isArray(item.replies) ? item.replies : [],
+    }));
+  } catch {
+    return fallback;
+  }
+}
+
 function format24hDraft(raw: string): string {
   const cleaned = raw.replace(/[^0-9:]/g, "");
   if (cleaned.includes(":")) {
@@ -160,6 +222,16 @@ export function GlassModal({
 
   // Updates pagination: show 5 initially, +10 on each "Load more"
   const [visibleUpdatesCount, setVisibleUpdatesCount] = useState(5);
+
+  // Guestbook local entries & reply state (ready to connect to a DB later)
+  const [guestbookEntries, setGuestbookEntries] = useState<GuestbookEntry[]>(() =>
+    loadInitialGuestbook(),
+  );
+  const [guestAuthorInput, setGuestAuthorInput] = useState("");
+  const [guestMessageInput, setGuestMessageInput] = useState("");
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replyAuthorInput, setReplyAuthorInput] = useState("");
+  const [replyMessageInput, setReplyMessageInput] = useState("");
 
   useEffect(() => {
     if (!activeWidget) return;
@@ -211,6 +283,79 @@ export function GlassModal({
       next[dateKey] = filtered;
     }
     persistEvents(next);
+  };
+
+  const persistGuestbook = (next: GuestbookEntry[]) => {
+    setGuestbookEntries(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  };
+
+  const handleAddGuestbookEntry = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedMessage = guestMessageInput.trim();
+    if (!trimmedMessage) return;
+
+    const now = new Date();
+    const formattedDate = `${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+    const newEntry: GuestbookEntry = {
+      id: `gb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      author: guestAuthorInput.trim() || "Anonymous",
+      message: trimmedMessage,
+      date: formattedDate,
+      replies: [],
+    };
+
+    persistGuestbook([newEntry, ...guestbookEntries]);
+    setGuestMessageInput("");
+  };
+
+  const handleDeleteGuestbookEntry = (entryId: string) => {
+    persistGuestbook(guestbookEntries.filter((entry) => entry.id !== entryId));
+    if (replyingToId === entryId) {
+      setReplyingToId(null);
+      setReplyMessageInput("");
+    }
+  };
+
+  const handleAddGuestbookReply = (e: React.FormEvent, entryId: string) => {
+    e.preventDefault();
+    const trimmedMessage = replyMessageInput.trim();
+    if (!trimmedMessage) return;
+
+    const now = new Date();
+    const formattedDate = `${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+    const newReply: GuestbookReply = {
+      id: `gbr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      author: replyAuthorInput.trim() || "Anonymous",
+      message: trimmedMessage,
+      date: formattedDate,
+    };
+
+    persistGuestbook(
+      guestbookEntries.map((entry) =>
+        entry.id === entryId
+          ? { ...entry, replies: [...entry.replies, newReply] }
+          : entry,
+      ),
+    );
+    setReplyMessageInput("");
+    setReplyingToId(null);
+  };
+
+  const handleDeleteGuestbookReply = (entryId: string, replyId: string) => {
+    persistGuestbook(
+      guestbookEntries.map((entry) =>
+        entry.id === entryId
+          ? { ...entry, replies: entry.replies.filter((r) => r.id !== replyId) }
+          : entry,
+      ),
+    );
   };
 
   if (!activeWidget) return null;
@@ -675,6 +820,199 @@ export function GlassModal({
                     · {remainingUpdates} left
                   </span>
                 </button>
+              )}
+            </div>
+          )}
+
+          {/* === GUESTBOOK === */}
+          {activeWidget === "guestbook" && (
+            <div className="space-y-3.5">
+              {/* Mini Pear Header */}
+              <div className="flex items-center justify-between gap-3 rounded-[10px] border border-white/65 bg-white/26 px-3.5 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <Image
+                    src="/images/guestbook-pear.png"
+                    alt="Glass Pear"
+                    width={36}
+                    height={48}
+                    className="h-10 w-auto shrink-0 object-contain drop-shadow-sm"
+                  />
+                  <div>
+                    <p className="text-xs font-bold text-sky-950">Leave a note</p>
+                    <p className="text-[11px] text-sky-900/70">
+                      Say hello to SUGARFREEHOUSE
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-md border border-white/65 bg-white/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-900/75">
+                  {guestbookEntries.length}{" "}
+                  {guestbookEntries.length === 1 ? "note" : "notes"}
+                </span>
+              </div>
+
+              {/* Compose Form */}
+              <form
+                onSubmit={handleAddGuestbookEntry}
+                className="space-y-2 rounded-[10px] border border-white/65 bg-white/25 p-3"
+              >
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    maxLength={24}
+                    value={guestAuthorInput}
+                    onChange={(e) => setGuestAuthorInput(e.target.value)}
+                    placeholder="Name"
+                    aria-label="Your name"
+                    className="h-9 w-[108px] shrink-0 rounded-lg border border-white/70 bg-white/35 px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
+                  />
+                  <input
+                    type="text"
+                    maxLength={160}
+                    value={guestMessageInput}
+                    onChange={(e) => setGuestMessageInput(e.target.value)}
+                    placeholder="Write a message..."
+                    aria-label="Guestbook message"
+                    className="h-9 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/35 px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="aero-aqua-btn flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg px-3 text-xs font-bold text-white transition-transform hover:scale-[1.03] active:scale-[0.97] sm:h-8"
+                  >
+                    <span className="relative z-10">Post</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Notes List with Replies */}
+              {guestbookEntries.length === 0 ? (
+                <p className="rounded-[10px] border border-dashed border-white/65 bg-white/15 px-3 py-5 text-center text-xs text-sky-900/60">
+                  No notes yet. Be the first to say hello!
+                </p>
+              ) : (
+                <div className="aero-scroll max-h-[265px] space-y-2.5 overflow-y-auto pr-1">
+                  {guestbookEntries.map((entry) => {
+                    const isReplying = replyingToId === entry.id;
+                    return (
+                      <div
+                        key={entry.id}
+                        className="rounded-[10px] border border-white/65 bg-white/26 p-3 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.72)]"
+                      >
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            <span className="font-bold text-sky-950">{entry.author}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-[10px] text-sky-900/60">
+                              {entry.date}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGuestbookEntry(entry.id)}
+                              aria-label={`Delete note by ${entry.author}`}
+                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md text-sky-900/40 transition-colors hover:bg-rose-400/80 hover:text-white"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="leading-relaxed text-sky-950/85">{entry.message}</p>
+
+                        {/* Reply Action Bar */}
+                        <div className="mt-2 flex items-center justify-between">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyingToId(isReplying ? null : entry.id);
+                              setReplyMessageInput("");
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/60 bg-white/28 px-2 py-0.5 text-[10px] font-semibold text-sky-900/80 transition-colors hover:bg-white/55 hover:text-sky-950"
+                          >
+                            <span>{isReplying ? "Cancel" : "Reply"}</span>
+                            {entry.replies.length > 0 && !isReplying && (
+                              <span className="font-mono text-sky-700">
+                                ({entry.replies.length})
+                              </span>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Nested Replies */}
+                        {entry.replies.length > 0 && (
+                          <div className="mt-2.5 space-y-1.5 border-l-2 border-white/70 pl-2.5">
+                            {entry.replies.map((reply) => (
+                              <div
+                                key={reply.id}
+                                className="rounded-lg border border-white/55 bg-white/24 px-2.5 py-2"
+                              >
+                                <div className="mb-0.5 flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-mono text-[10px] text-sky-700/75">↳</span>
+                                    <span className="text-[11px] font-bold text-sky-950">
+                                      {reply.author}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <span className="font-mono text-[9px] text-sky-900/55">
+                                      {reply.date}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleDeleteGuestbookReply(entry.id, reply.id)
+                                      }
+                                      aria-label={`Delete reply by ${reply.author}`}
+                                      className="flex h-4 w-4 cursor-pointer items-center justify-center rounded text-sky-900/40 transition-colors hover:bg-rose-400/80 hover:text-white"
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                </div>
+                                <p className="text-[11px] leading-relaxed text-sky-950/85">
+                                  {reply.message}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Inline Reply Form */}
+                        {isReplying && (
+                          <form
+                            onSubmit={(e) => handleAddGuestbookReply(e, entry.id)}
+                            className="mt-2.5 flex items-center gap-1.5 border-l-2 border-sky-300/80 pl-2.5"
+                          >
+                            <input
+                              type="text"
+                              maxLength={24}
+                              value={replyAuthorInput}
+                              onChange={(e) => setReplyAuthorInput(e.target.value)}
+                              placeholder="Name"
+                              aria-label="Reply author name"
+                              className="h-8 w-[84px] shrink-0 rounded-lg border border-white/70 bg-white/40 px-2 text-[14px] text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white/65 sm:h-7 sm:text-[11px]"
+                            />
+                            <input
+                              type="text"
+                              maxLength={140}
+                              value={replyMessageInput}
+                              onChange={(e) => setReplyMessageInput(e.target.value)}
+                              placeholder="Write a reply..."
+                              aria-label="Reply message"
+                              className="h-8 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/40 px-2 text-[14px] text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white/65 sm:h-7 sm:text-[11px]"
+                            />
+                            <button
+                              type="submit"
+                              className="aero-aqua-btn flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2.5 text-[11px] font-bold text-white transition-transform hover:scale-[1.03] active:scale-[0.97] sm:h-7"
+                            >
+                              <span className="relative z-10">Send</span>
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           )}

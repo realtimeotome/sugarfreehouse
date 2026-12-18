@@ -10,6 +10,7 @@ import { HouseSpaceView } from "./HouseSpaceView";
 import { TopBar } from "./TopBar";
 import { AboutMeWidget } from "./widgets/AboutMeWidget";
 import { CalendarWeatherWidget } from "./widgets/CalendarWeatherWidget";
+import { GuestbookIcon } from "./widgets/GuestbookIcon";
 import { MusicWidget } from "./widgets/MusicWidget";
 import { UpdatesWidget } from "./widgets/UpdatesWidget";
 
@@ -100,7 +101,7 @@ export function SugarFreeDesktop() {
 
               {/* Responsive Widget Columns */}
               <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:contents">
-                {/* Left Column: About me + Calendar & Weather */}
+                {/* Left Column: About me + Calendar & Weather + Guestbook Icon */}
                 <section
                   aria-label="Left widgets"
                   className="flex flex-col gap-3.5 lg:justify-start lg:gap-4"
@@ -112,6 +113,9 @@ export function SugarFreeDesktop() {
                     error={weatherError}
                     onClick={() => setActiveWidget("weather")}
                   />
+                  <div className="pl-1">
+                    <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
+                  </div>
                 </section>
 
                 {/* Desktop / iPad Landscape Center Column: Title + Clickable Open Space */}

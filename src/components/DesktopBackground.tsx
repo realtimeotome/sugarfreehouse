@@ -41,17 +41,17 @@ export function DesktopBackground({
     };
 
     const animate = () => {
-      // Very gentle, whisper-subtle light shift that slowly follows the pointer
-      currentX += (targetX - currentX) * 0.045;
-      currentY += (targetY - currentY) * 0.045;
-      trailX += (targetX - trailX) * 0.022;
-      trailY += (targetY - trailY) * 0.022;
+      // Soft, gently noticeable light sheen that smoothly follows the pointer
+      currentX += (targetX - currentX) * 0.058;
+      currentY += (targetY - currentY) * 0.058;
+      trailX += (targetX - trailX) * 0.03;
+      trailY += (targetY - trailY) * 0.03;
 
       if (cursorGlowRef.current) {
-        cursorGlowRef.current.style.transform = `translate3d(${currentX - 160}px, ${currentY - 160}px, 0)`;
+        cursorGlowRef.current.style.transform = `translate3d(${currentX - 175}px, ${currentY - 175}px, 0)`;
       }
       if (cursorTintRef.current) {
-        cursorTintRef.current.style.transform = `translate3d(${trailX - 130}px, ${trailY - 120}px, 0)`;
+        cursorTintRef.current.style.transform = `translate3d(${trailX - 145}px, ${trailY - 135}px, 0)`;
       }
 
       rafId = window.requestAnimationFrame(animate);
@@ -91,21 +91,21 @@ export function DesktopBackground({
         />
       )}
 
-      {/* Barely-there interactive sheen that subtly drifts toward the cursor */}
+      {/* Soft interactive sheen that gently drifts toward the cursor */}
       <div
         ref={cursorGlowRef}
-        className="absolute top-0 left-0 h-[320px] w-[320px] rounded-full opacity-40 blur-3xl will-change-transform"
+        className="absolute top-0 left-0 h-[350px] w-[350px] rounded-full opacity-60 blur-3xl will-change-transform"
         style={{
           background:
-            "radial-gradient(circle, rgba(186, 230, 253, 0.22) 0%, rgba(224, 242, 254, 0.08) 45%, transparent 72%)",
+            "radial-gradient(circle, rgba(125, 211, 252, 0.3) 0%, rgba(186, 230, 253, 0.12) 45%, transparent 72%)",
         }}
       />
       <div
         ref={cursorTintRef}
-        className="absolute top-0 left-0 h-[260px] w-[260px] rounded-full opacity-35 blur-3xl will-change-transform"
+        className="absolute top-0 left-0 h-[290px] w-[290px] rounded-full opacity-55 blur-3xl will-change-transform"
         style={{
           background:
-            "radial-gradient(circle, rgba(167, 243, 208, 0.2) 0%, rgba(209, 250, 229, 0.06) 48%, transparent 74%)",
+            "radial-gradient(circle, rgba(134, 239, 172, 0.28) 0%, rgba(187, 247, 208, 0.1) 48%, transparent 74%)",
         }}
       />
 
