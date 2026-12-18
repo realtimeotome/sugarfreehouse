@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
+import { useUpdateLogs } from "@/hooks/useUpdateLogs";
 import type { ViewMode, WidgetId } from "@/types/desktop";
 import { BottomTaskbar } from "./BottomTaskbar";
 import { DesktopBackground } from "./DesktopBackground";
@@ -21,6 +22,7 @@ export function SugarFreeDesktop() {
   const [isPlaying, setIsPlaying] = useState(false);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
+  const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
 
   const enterHouse = () => {
     setActiveWidget(null);
@@ -147,7 +149,14 @@ export function SugarFreeDesktop() {
                   aria-label="Right widgets"
                   className="flex flex-col gap-3.5 pb-2 md:pb-0 lg:h-full lg:justify-between lg:gap-4"
                 >
-                  <UpdatesWidget onClick={() => setActiveWidget("updates")} />
+                  <UpdatesWidget
+                    updates={updates}
+                    loading={updatesLoading}
+                    onClick={() => {
+                      refreshUpdates();
+                      setActiveWidget("updates");
+                    }}
+                  />
                   <MusicWidget
                     isPlaying={isPlaying}
                     onTogglePlay={() => setIsPlaying((prev) => !prev)}
@@ -182,6 +191,9 @@ export function SugarFreeDesktop() {
           weather={weather}
           weatherLoading={weatherLoading}
           weatherError={weatherError}
+          updates={updates}
+          updatesLoading={updatesLoading}
+          onRefreshUpdates={refreshUpdates}
           isPlaying={isPlaying}
           onTogglePlay={() => setIsPlaying((prev) => !prev)}
           onClose={() => setActiveWidget(null)}

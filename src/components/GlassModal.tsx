@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { UPDATE_LOGS } from "@/data/updates";
+import type { UpdateLogItem } from "@/data/updates";
 import { describeWeatherCode } from "@/hooks/useSeoulWeather";
 import type { WeatherData, WidgetId } from "@/types/desktop";
 import { EqualizerBars } from "./widgets/MusicWidget";
@@ -13,6 +13,9 @@ interface GlassModalProps {
   weather: WeatherData | null;
   weatherLoading: boolean;
   weatherError: string | null;
+  updates: UpdateLogItem[];
+  updatesLoading: boolean;
+  onRefreshUpdates: () => void;
   isPlaying: boolean;
   onTogglePlay: () => void;
   onClose: () => void;
@@ -206,6 +209,9 @@ export function GlassModal({
   weather,
   weatherLoading,
   weatherError,
+  updates,
+  updatesLoading,
+  onRefreshUpdates,
   isPlaying,
   onTogglePlay,
   onClose,
@@ -377,8 +383,8 @@ export function GlassModal({
   const selectedDayEvents = eventsByDate[selectedDateKey] ?? [];
   const todayFullLabel = `${MONTHS_SHORT[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
 
-  const visibleUpdates = UPDATE_LOGS.slice(0, visibleUpdatesCount);
-  const remainingUpdates = Math.max(0, UPDATE_LOGS.length - visibleUpdatesCount);
+  const visibleUpdates = updates.slice(0, visibleUpdatesCount);
+  const remainingUpdates = Math.max(0, updates.length - visibleUpdatesCount);
   const nextLoadBatch = Math.min(10, remainingUpdates);
 
   const handleClose = () => {
@@ -470,17 +476,17 @@ export function GlassModal({
                 </div>
                 <div className="space-y-1">
                   <p className="text-base font-bold text-sky-950">SUGARFREEHOUSE</p>
-                  <p className="text-xs text-sky-900/75">Frutiger Aero · Glassmorphism · 3D Web</p>
+                  <p className="text-xs text-sky-900/75">off-grid archive</p>
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200/80 bg-emerald-50/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Online · Seoul
+                    Online · Kr
                   </span>
                 </div>
               </div>
               <div className="rounded-[10px] border border-white/65 bg-white/28 p-3.5 text-xs leading-relaxed text-sky-950/85">
-                <p>Welcome to SUGARFREEHOUSE — a clear-glass personal desktop space.</p>
+                <p>Welcome to SUGARFREEHOUSE — a tiny glasshouse floating off the grid.</p>
                 <p className="mt-1.5">
-                  Profile photo, full bio, and social links will be added here soon.
+                  Archived dreams, half-baked thoughts, and shiny things. Zero sugar, 100% whimsy.
                 </p>
               </div>
             </div>
@@ -778,36 +784,62 @@ export function GlassModal({
             </div>
           )}
 
-          {/* === UPDATES (5 initially + 10 per Load More) === */}
+          {/* === UPDATES (Live Git / GitHub Commit Log: 5 initially + 10 per Load More) === */}
           {activeWidget === "updates" && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-[11px] text-sky-900/70">
                 <span>
                   Showing <strong className="font-mono text-sky-950">{visibleUpdates.length}</strong>{" "}
-                  of <strong className="font-mono text-sky-950">{UPDATE_LOGS.length}</strong>
+                  of <strong className="font-mono text-sky-950">{updates.length}</strong>
                 </span>
-                <span className="font-mono text-[10px] text-sky-800/60">Latest</span>
+                <button
+                  type="button"
+                  onClick={onRefreshUpdates}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/65 bg-white/25 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-900/80 transition-colors hover:bg-white/55"
+                >
+                  <span>Refresh</span>
+                </button>
               </div>
 
-              <div className="aero-scroll max-h-[330px] space-y-2 overflow-y-auto pr-1">
-                {visibleUpdates.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="rounded-[10px] border border-white/65 bg-white/26 p-3 text-xs"
-                  >
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-semibold text-sky-800">
-                        {entry.date}
-                      </span>
-                      <span className="rounded-md border border-emerald-200/70 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                        {entry.tag}
-                      </span>
+              {updatesLoading ? (
+                <div className="space-y-2">
+                  <div className="h-16 w-full animate-pulse rounded-[10px] bg-white/35" />
+                  <div className="h-16 w-full animate-pulse rounded-[10px] bg-white/30" />
+                </div>
+              ) : visibleUpdates.length === 0 ? (
+                <p className="rounded-[10px] border border-dashed border-white/65 bg-white/15 px-3 py-5 text-center text-xs text-sky-900/60">
+                  No real updates found yet.
+                </p>
+              ) : (
+                <div className="aero-scroll max-h-[330px] space-y-2 overflow-y-auto pr-1">
+                  {visibleUpdates.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="rounded-[10px] border border-white/65 bg-white/26 p-3 text-xs"
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[11px] font-semibold text-sky-800">
+                            {entry.dateTime}
+                          </span>
+                          <span className="font-mono text-[10px] text-sky-900/45">
+                            #{entry.hash}
+                          </span>
+                        </div>
+                        <span className="rounded-md border border-emerald-200/70 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          {entry.tag}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-sky-950">{entry.summary}</p>
+                      {entry.detail && (
+                        <p className="mt-0.5 whitespace-pre-line leading-relaxed text-sky-900/75">
+                          {entry.detail}
+                        </p>
+                      )}
                     </div>
-                    <p className="font-semibold text-sky-950">{entry.summary}</p>
-                    <p className="mt-0.5 leading-relaxed text-sky-900/75">{entry.detail}</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {remainingUpdates > 0 && (
                 <button

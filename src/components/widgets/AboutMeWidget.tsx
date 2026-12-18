@@ -44,10 +44,10 @@ export function AboutMeWidget({ onClick }: AboutMeWidgetProps) {
         </div>
 
         <div className="min-w-0 flex-1 space-y-1 text-xs leading-snug">
-          <p className="truncate font-bold text-sky-950">SUGARFREE</p>
-          <p className="truncate text-sky-900/80">Creative Web &amp; 3D Space</p>
-          <p className="truncate text-sky-900/70">Clear Sky · Aqua · Aero</p>
-          <p className="truncate font-medium text-emerald-700/85">Status: Building House</p>
+          <p className="truncate font-bold text-sky-950">SUGARFREEHOUSE</p>
+          <p className="truncate text-sky-900/80">off-grid archive</p>
+          <p className="truncate text-sky-900/70">Zero sugar, 100% whimsy.</p>
+          <p className="truncate font-medium text-emerald-700/85">Online · Kr</p>
         </div>
       </div>
     </button>
