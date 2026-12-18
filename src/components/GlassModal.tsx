@@ -1,0 +1,742 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { UPDATE_LOGS } from "@/data/updates";
+import { describeWeatherCode } from "@/hooks/useSeoulWeather";
+import type { WeatherData, WidgetId } from "@/types/desktop";
+import { EqualizerBars } from "./widgets/MusicWidget";
+import { WeatherIcon } from "./widgets/WeatherIcon";
+
+interface GlassModalProps {
+  activeWidget: WidgetId | null;
+  weather: WeatherData | null;
+  weatherLoading: boolean;
+  weatherError: string | null;
+  isPlaying: boolean;
+  onTogglePlay: () => void;
+  onClose: () => void;
+}
+
+interface CalendarEventItem {
+  id: string;
+  title: string;
+  time?: string;
+}
+
+type EventsByDate = Record<string, CalendarEventItem[]>;
+
+const STORAGE_KEY = "sugarfreehouse_calendar_events_v1";
+
+const MODAL_TITLES: Record<WidgetId, string> = {
+  about: "About me",
+  weather: "Calendar · Weather",
+  updates: "Updates",
+  music: "Music",
+};
+
+const MODAL_PATH: Record<WidgetId, string> = {
+  about: "C:\\SugarFreeHouse\\About.exe",
+  weather: "C:\\SugarFreeHouse\\Calendar_Weather.app",
+  updates: "C:\\SugarFreeHouse\\Changelog.txt",
+  music: "C:\\SugarFreeHouse\\Player.exe",
+};
+
+const MONTHS_FULL = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const WEEKDAY_HEADERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function toDateKey(year: number, monthIndex: number, day: number): string {
+  const mm = String(monthIndex + 1).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
+}
+
+function getTodayDateKey(): string {
+  const now = new Date();
+  return toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function formatReadableDateKey(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return dateKey;
+  return `${MONTHS_SHORT[m - 1]} ${d}, ${y}`;
+}
+
+function loadInitialEvents(): EventsByDate {
+  const todayKey = getTodayDateKey();
+  const fallback: EventsByDate = {
+    [todayKey]: [
+      {
+        id: "seed-1",
+        title: "Build SUGARFREEHOUSE",
+        time: "14:00",
+      },
+    ],
+  };
+
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as EventsByDate;
+    return parsed && typeof parsed === "object" ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function format24hDraft(raw: string): string {
+  const cleaned = raw.replace(/[^0-9:]/g, "");
+  if (cleaned.includes(":")) {
+    const [h = "", m = ""] = cleaned.split(":");
+    return `${h.slice(0, 2)}:${m.slice(0, 2)}`;
+  }
+  if (cleaned.length <= 2) return cleaned;
+  return `${cleaned.slice(0, 2)}:${cleaned.slice(2, 4)}`;
+}
+
+function normalize24hTime(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+
+  const parts = trimmed.split(":");
+  const hourNum = Number.parseInt(parts[0] ?? "", 10);
+  if (Number.isNaN(hourNum)) return undefined;
+
+  const clampedHour = Math.min(24, Math.max(0, hourNum));
+  const rawMin = parts.length > 1 ? Number.parseInt(parts[1] || "0", 10) : 0;
+  const clampedMin =
+    clampedHour === 24 ? 0 : Math.min(59, Math.max(0, Number.isNaN(rawMin) ? 0 : rawMin));
+
+  return `${String(clampedHour).padStart(2, "0")}:${String(clampedMin).padStart(2, "0")}`;
+}
+
+export function GlassModal({
+  activeWidget,
+  weather,
+  weatherLoading,
+  weatherError,
+  isPlaying,
+  onTogglePlay,
+  onClose,
+}: GlassModalProps) {
+  // Calendar / Weather internal modal view ("calendar" <-> "weather")
+  const [cwTab, setCwTab] = useState<"calendar" | "weather">("calendar");
+
+  // Calendar month navigation & selected date
+  const [calMonthOffset, setCalMonthOffset] = useState(0);
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(() => getTodayDateKey());
+  const [eventsByDate, setEventsByDate] = useState<EventsByDate>(() => loadInitialEvents());
+  const [eventInput, setEventInput] = useState("");
+  const [eventTimeInput, setEventTimeInput] = useState("");
+
+  // Updates pagination: show 5 initially, +10 on each "Load more"
+  const [visibleUpdatesCount, setVisibleUpdatesCount] = useState(5);
+
+  useEffect(() => {
+    if (!activeWidget) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeWidget, onClose]);
+
+  const persistEvents = (next: EventsByDate) => {
+    setEventsByDate(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  };
+
+  const handleAddEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = eventInput.trim();
+    if (!trimmed) return;
+
+    const currentList = eventsByDate[selectedDateKey] ?? [];
+    const newItem: CalendarEventItem = {
+      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: trimmed,
+      time: normalize24hTime(eventTimeInput),
+    };
+
+    persistEvents({
+      ...eventsByDate,
+      [selectedDateKey]: [...currentList, newItem],
+    });
+    setEventInput("");
+    setEventTimeInput("");
+  };
+
+  const handleDeleteEvent = (dateKey: string, eventId: string) => {
+    const currentList = eventsByDate[dateKey] ?? [];
+    const filtered = currentList.filter((item) => item.id !== eventId);
+    const next = { ...eventsByDate };
+    if (filtered.length === 0) {
+      delete next[dateKey];
+    } else {
+      next[dateKey] = filtered;
+    }
+    persistEvents(next);
+  };
+
+  if (!activeWidget) return null;
+
+  const weatherMeta = weather ? describeWeatherCode(weather.weatherCode) : null;
+  const today = new Date();
+  const todayKey = toDateKey(today.getFullYear(), today.getMonth(), today.getDate());
+  const displayDate = new Date(today.getFullYear(), today.getMonth() + calMonthOffset, 1);
+  const displayYear = displayDate.getFullYear();
+  const displayMonth = displayDate.getMonth();
+  const firstDayOfWeek = new Date(displayYear, displayMonth, 1).getDay();
+  const daysInMonth = new Date(displayYear, displayMonth + 1, 0).getDate();
+
+  const calendarCells: (number | null)[] = [
+    ...Array.from({ length: firstDayOfWeek }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+
+  const selectedDayEvents = eventsByDate[selectedDateKey] ?? [];
+  const todayFullLabel = `${MONTHS_SHORT[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+
+  const visibleUpdates = UPDATE_LOGS.slice(0, visibleUpdatesCount);
+  const remainingUpdates = Math.max(0, UPDATE_LOGS.length - visibleUpdatesCount);
+  const nextLoadBatch = Math.min(10, remainingUpdates);
+
+  const handleClose = () => {
+    setVisibleUpdatesCount(5);
+    setCalMonthOffset(0);
+    setCwTab("calendar");
+    setEventInput("");
+    setEventTimeInput("");
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/6 p-3 backdrop-blur-[3px] sm:p-4"
+      onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={MODAL_TITLES[activeWidget]}
+    >
+      {/* 2000s Crystal Glass Popup Window */}
+      <div
+        className="aero-window animate-modal-pop flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Window Title Bar */}
+        <div className="aero-window-header flex shrink-0 items-center justify-between gap-2 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="h-3 w-3 shrink-0 rounded-full bg-gradient-to-br from-lime-300 via-emerald-400 to-sky-400 ring-2 ring-white/80" />
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-bold text-sky-950">
+                {activeWidget === "weather"
+                  ? cwTab === "calendar"
+                    ? "Calendar"
+                    : "Weather (Seoul)"
+                  : MODAL_TITLES[activeWidget]}
+              </h2>
+              <p className="truncate font-mono text-[10px] text-sky-900/60">
+                {MODAL_PATH[activeWidget]}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            {/* Animated Equalizer Bars in Music Modal Header */}
+            {activeWidget === "music" && <EqualizerBars isPlaying={isPlaying} />}
+
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Close window"
+              className="flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/75 bg-white/30 text-sky-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] transition-all hover:bg-rose-400/85 hover:text-white active:scale-95"
+            >
+              <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                <path
+                  d="M4.25 4.25L11.75 11.75M11.75 4.25L4.25 11.75"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Modal Body */}
+        <div className="aero-scroll overflow-y-auto p-5 text-sm text-sky-950">
+          {/* === ABOUT ME === */}
+          {activeWidget === "about" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[10px] border border-white/75 bg-gradient-to-br from-white/55 via-sky-50/45 to-emerald-50/40 shadow-sm">
+                  <svg viewBox="0 0 40 40" fill="none" className="h-10 w-10 text-sky-600/70">
+                    <circle
+                      cx="20"
+                      cy="15"
+                      r="6.5"
+                      fill="currentColor"
+                      fillOpacity="0.22"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                    />
+                    <path
+                      d="M9.5 32C11.2 26.8 15.1 24 20 24C24.9 24 28.8 26.8 30.5 32"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-base font-bold text-sky-950">SUGARFREEHOUSE</p>
+                  <p className="text-xs text-sky-900/75">Frutiger Aero · Glassmorphism · 3D Web</p>
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200/80 bg-emerald-50/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Online · Seoul
+                  </span>
+                </div>
+              </div>
+              <div className="rounded-[10px] border border-white/65 bg-white/28 p-3.5 text-xs leading-relaxed text-sky-950/85">
+                <p>Welcome to SUGARFREEHOUSE — a clear-glass personal desktop space.</p>
+                <p className="mt-1.5">
+                  Profile photo, full bio, and social links will be added here soon.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* === CALENDAR · WEATHER (Arrow Switcher Inside Modal) === */}
+          {activeWidget === "weather" && (
+            <div className="space-y-3.5">
+              {/* Top Arrow Switcher Header */}
+              <div className="flex items-center justify-between rounded-[10px] border border-white/65 bg-white/25 px-2.5 py-2">
+                <button
+                  type="button"
+                  onClick={() => setCwTab("calendar")}
+                  disabled={cwTab === "calendar"}
+                  aria-label="View Calendar"
+                  className={`flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-all ${
+                    cwTab === "calendar"
+                      ? "cursor-default border-transparent text-sky-900/30"
+                      : "cursor-pointer border-white/70 bg-white/40 text-sky-950 hover:bg-white/70"
+                  }`}
+                >
+                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                    <path
+                      d="M10 3.5L5.5 8L10 12.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>Calendar</span>
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-sky-950">
+                    {cwTab === "calendar" ? "Calendar" : "Live Weather"}
+                  </span>
+                  <div className="flex items-center gap-1" aria-hidden="true">
+                    <span
+                      className={`h-1.5 rounded-full transition-all ${
+                        cwTab === "calendar" ? "w-4 bg-emerald-500" : "w-1.5 bg-sky-900/25"
+                      }`}
+                    />
+                    <span
+                      className={`h-1.5 rounded-full transition-all ${
+                        cwTab === "weather" ? "w-4 bg-sky-500" : "w-1.5 bg-sky-900/25"
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setCwTab("weather")}
+                  disabled={cwTab === "weather"}
+                  aria-label="View Weather"
+                  className={`flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-all ${
+                    cwTab === "weather"
+                      ? "cursor-default border-transparent text-sky-900/30"
+                      : "cursor-pointer border-white/70 bg-white/40 text-sky-950 hover:bg-white/70"
+                  }`}
+                >
+                  <span>Weather</span>
+                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                    <path
+                      d="M6 3.5L10.5 8L6 12.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {/* 1) Calendar + Per-Date Event Scheduler */}
+              {cwTab === "calendar" ? (
+                <div className="space-y-3">
+                  {/* Monthly Grid */}
+                  <div className="rounded-[10px] border border-white/65 bg-white/28 p-3.5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => setCalMonthOffset((m) => m - 1)}
+                        aria-label="Previous month"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/65 bg-white/30 text-sky-950 hover:bg-white/60"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCalMonthOffset(0);
+                          setSelectedDateKey(todayKey);
+                        }}
+                        title="Jump to today"
+                        className="cursor-pointer font-display text-sm font-bold text-sky-950 hover:text-sky-700"
+                      >
+                        {MONTHS_FULL[displayMonth]} {displayYear}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCalMonthOffset((m) => m + 1)}
+                        aria-label="Next month"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/65 bg-white/30 text-sky-950 hover:bg-white/60"
+                      >
+                        ›
+                      </button>
+                    </div>
+
+                    {/* Weekday Headers */}
+                    <div className="mb-1.5 grid grid-cols-7 text-center text-[11px] font-semibold">
+                      {WEEKDAY_HEADERS.map((wd, idx) => (
+                        <span
+                          key={wd}
+                          className={
+                            idx === 0
+                              ? "text-rose-500/80"
+                              : idx === 6
+                                ? "text-sky-600/85"
+                                : "text-sky-900/60"
+                          }
+                        >
+                          {wd}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Clickable Day Cells */}
+                    <div className="grid grid-cols-7 gap-1 text-center text-xs">
+                      {calendarCells.map((dayNum, idx) => {
+                        if (dayNum === null) {
+                          return <div key={`empty-${idx}`} className="h-9" />;
+                        }
+
+                        const cellKey = toDateKey(displayYear, displayMonth, dayNum);
+                        const isTodayCell = cellKey === todayKey;
+                        const isSelectedCell = cellKey === selectedDateKey;
+                        const hasEvents = (eventsByDate[cellKey]?.length ?? 0) > 0;
+                        const dayOfWeek = idx % 7;
+
+                        return (
+                          <button
+                            key={cellKey}
+                            type="button"
+                            onClick={() => setSelectedDateKey(cellKey)}
+                            aria-label={`Select ${formatReadableDateKey(cellKey)}`}
+                            aria-pressed={isSelectedCell}
+                            className={`relative flex h-9 cursor-pointer flex-col items-center justify-center rounded-lg font-mono text-xs transition-all ${
+                              isSelectedCell
+                                ? "border border-white/95 bg-white/65 font-bold text-sky-950 shadow-[0_2px_10px_rgba(14,165,233,0.16)] ring-1 ring-sky-400/70"
+                                : isTodayCell
+                                  ? "border border-white/80 bg-gradient-to-b from-lime-200/85 to-emerald-300/75 font-bold text-emerald-950"
+                                  : dayOfWeek === 0
+                                    ? "text-rose-600/85 hover:bg-white/40"
+                                    : dayOfWeek === 6
+                                      ? "text-sky-700/85 hover:bg-white/40"
+                                      : "text-sky-950/85 hover:bg-white/40"
+                            }`}
+                          >
+                            <span className="leading-none">{dayNum}</span>
+                            {/* Tiny luminous dot when events exist on this date */}
+                            <span
+                              className={`mt-1 h-1 w-1 rounded-full transition-opacity ${
+                                hasEvents
+                                  ? isTodayCell
+                                    ? "bg-emerald-700 opacity-100"
+                                    : "bg-sky-500 opacity-100"
+                                  : "opacity-0"
+                              }`}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Per-Date Schedule Panel */}
+                  <div className="rounded-[10px] border border-white/65 bg-white/28 p-3.5">
+                    <div className="mb-2.5 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500" />
+                        <span className="text-xs font-bold text-sky-950">
+                          {formatReadableDateKey(selectedDateKey)}
+                        </span>
+                      </div>
+                      <span className="rounded-md border border-white/65 bg-white/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-900/75">
+                        {selectedDayEvents.length}{" "}
+                        {selectedDayEvents.length === 1 ? "event" : "events"}
+                      </span>
+                    </div>
+
+                    {/* Event List */}
+                    {selectedDayEvents.length === 0 ? (
+                      <p className="mb-3 rounded-lg border border-dashed border-white/65 bg-white/15 px-3 py-2.5 text-center text-[11px] text-sky-900/60">
+                        No schedule yet. Add an event below.
+                      </p>
+                    ) : (
+                      <ul className="aero-scroll mb-3 max-h-[116px] space-y-1.5 overflow-y-auto pr-0.5">
+                        {selectedDayEvents.map((evt) => (
+                          <li
+                            key={evt.id}
+                            className="group flex items-center justify-between gap-2 rounded-lg border border-white/65 bg-white/32 px-2.5 py-1.5 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                              {evt.time && (
+                                <span className="shrink-0 font-mono text-[10px] font-semibold text-sky-800/80">
+                                  {evt.time}
+                                </span>
+                              )}
+                              <span className="truncate font-medium text-sky-950">{evt.title}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEvent(selectedDateKey, evt.id)}
+                              aria-label={`Delete ${evt.title}`}
+                              className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-sky-900/45 transition-colors hover:bg-rose-400/80 hover:text-white"
+                            >
+                              ×
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {/* Add Event Form (24h time input without AM/PM, mobile Safari safe) */}
+                    <form onSubmit={handleAddEvent} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={5}
+                        value={eventTimeInput}
+                        onChange={(e) => setEventTimeInput(format24hDraft(e.target.value))}
+                        placeholder="14:00"
+                        aria-label="Event time (01:00 to 24:00)"
+                        className="h-9 w-[66px] shrink-0 rounded-lg border border-white/70 bg-white/35 px-2 text-center font-mono text-[15px] text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={eventInput}
+                        onChange={(e) => setEventInput(e.target.value)}
+                        placeholder="Add an event..."
+                        aria-label="Event title"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/35 px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
+                      />
+                      <button
+                        type="submit"
+                        className="aero-aqua-btn flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg px-3 text-xs font-bold text-white transition-transform hover:scale-[1.03] active:scale-[0.97] sm:h-8"
+                      >
+                        <span className="relative z-10">Add</span>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              ) : (
+                /* 2) Live Seoul Weather Panel */
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between rounded-[10px] border border-white/70 bg-white/30 p-4">
+                    <div>
+                      <p className="text-xs font-semibold text-sky-800/80">{todayFullLabel}</p>
+                      <p className="mt-1 font-display text-3xl font-extrabold text-sky-950">
+                        {weatherLoading
+                          ? "Loading..."
+                          : weather
+                            ? `${weather.temperature}°C`
+                            : "--°C"}
+                      </p>
+                      <p className="mt-0.5 text-xs font-medium text-sky-900/75">
+                        Seoul Live · {weatherMeta ? weatherMeta.label : weatherError ?? "Waiting"}
+                      </p>
+                    </div>
+                    {weatherMeta && <WeatherIcon kind={weatherMeta.kind} className="h-14 w-14" />}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="rounded-[10px] border border-white/65 bg-white/25 p-3">
+                      <p className="text-sky-900/65">Humidity</p>
+                      <p className="mt-1 font-mono text-sm font-bold text-sky-950">
+                        {weather ? `${weather.humidity}%` : "--%"}
+                      </p>
+                    </div>
+                    <div className="rounded-[10px] border border-white/65 bg-white/25 p-3">
+                      <p className="text-sky-900/65">Wind</p>
+                      <p className="mt-1 font-mono text-sm font-bold text-sky-950">
+                        {weather ? `${weather.windSpeed} km/h` : "-- km/h"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-sky-900/60">
+                    * Live Seoul temperature and conditions powered by Open-Meteo.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* === UPDATES (5 initially + 10 per Load More) === */}
+          {activeWidget === "updates" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-[11px] text-sky-900/70">
+                <span>
+                  Showing <strong className="font-mono text-sky-950">{visibleUpdates.length}</strong>{" "}
+                  of <strong className="font-mono text-sky-950">{UPDATE_LOGS.length}</strong>
+                </span>
+                <span className="font-mono text-[10px] text-sky-800/60">Latest</span>
+              </div>
+
+              <div className="aero-scroll max-h-[330px] space-y-2 overflow-y-auto pr-1">
+                {visibleUpdates.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="rounded-[10px] border border-white/65 bg-white/26 p-3 text-xs"
+                  >
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-semibold text-sky-800">
+                        {entry.date}
+                      </span>
+                      <span className="rounded-md border border-emerald-200/70 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        {entry.tag}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-sky-950">{entry.summary}</p>
+                    <p className="mt-0.5 leading-relaxed text-sky-900/75">{entry.detail}</p>
+                  </div>
+                ))}
+              </div>
+
+              {remainingUpdates > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleUpdatesCount((prev) => prev + 10)}
+                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-white/75 bg-white/32 py-2.5 text-xs font-bold text-sky-950 transition-all hover:bg-white/55 active:scale-[0.99]"
+                >
+                  <span>Load more (+{nextLoadBatch})</span>
+                  <span className="font-mono text-[11px] font-medium text-sky-800/70">
+                    · {remainingUpdates} left
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* === MUSIC === */}
+          {activeWidget === "music" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3.5 rounded-[10px] border border-white/70 bg-white/28 p-4">
+                <button
+                  type="button"
+                  onClick={onTogglePlay}
+                  className="aero-aqua-btn flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-white transition-transform hover:scale-105 active:scale-95"
+                  aria-label={isPlaying ? "Pause" : "Play"}
+                >
+                  {isPlaying ? (
+                    <svg viewBox="0 0 20 20" fill="currentColor" className="relative z-10 h-5 w-5">
+                      <rect x="5.5" y="4.5" width="3.2" height="11" rx="1.2" />
+                      <rect x="11.3" y="4.5" width="3.2" height="11" rx="1.2" />
+                    </svg>
+                  ) : (
+                    <svg
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      className="relative z-10 ml-0.5 h-5 w-5"
+                    >
+                      <path d="M6.2 4.8C6.2 4.1 6.95 3.68 7.55 4.04L15.4 8.74C15.98 9.09 15.98 9.91 15.4 10.26L7.55 14.96C6.95 15.32 6.2 14.9 6.2 14.2V4.8Z" />
+                    </svg>
+                  )}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-sky-950">Aqua Breeze (Demo)</p>
+                  <p className="text-xs text-sky-900/70">SugarFree Radio · Track 01</p>
+                  <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                    {isPlaying ? "Playing (UI Demo)" : "Paused"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 text-xs">
+                <p className="font-semibold text-sky-900/70">Playlist (Demo)</p>
+                {["01. Aqua Breeze (Demo)", "02. Glass Morning 2006", "03. Mint Villa Sunset"].map(
+                  (track, idx) => (
+                    <div
+                      key={track}
+                      className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+                        idx === 0
+                          ? "border-white/80 bg-white/45 font-semibold text-sky-950"
+                          : "border-white/55 bg-white/20 text-sky-900/75"
+                      }`}
+                    >
+                      <span>{track}</span>
+                      <span className="font-mono text-[10px] text-sky-800/70">
+                        {idx === 0 ? "02:48" : idx === 1 ? "03:15" : "04:02"}
+                      </span>
+                    </div>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,299 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-sans-ui), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: var(--font-display), var(--font-sans-ui), sans-serif;
+  --font-mono: var(--font-mono-ui), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --aero-text: #143642;
+  --aero-text-muted: #466875;
+  --aero-border: rgba(255, 255, 255, 0.72);
+  --aero-glass-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(250, 253, 255, 0.18) 52%,
+    rgba(244, 253, 250, 0.16) 100%
+  );
+}
+
+body {
+  color: var(--aero-text);
+  font-family: var(--font-sans);
+  background: #edf8fc;
+}
+
+/* Crystal-clear Frutiger Aero + Glassmorphism Widget Surface (more transparent, less blue) */
+.aero-glass {
+  position: relative;
+  overflow: hidden;
+  background: var(--aero-glass-bg);
+  backdrop-filter: blur(14px) saturate(155%);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  border: 1px solid var(--aero-border);
+  box-shadow:
+    0 10px 28px -10px rgba(30, 82, 102, 0.12),
+    0 2px 6px rgba(30, 82, 102, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.38),
+    inset 1px 0 0 rgba(255, 255, 255, 0.45);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 200ms ease,
+    border-color 200ms ease;
+}
+
+.aero-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.1) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.aero-glass-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(250, 254, 255, 0.26) 52%,
+    rgba(244, 253, 250, 0.22) 100%
+  );
+  box-shadow:
+    0 16px 34px -10px rgba(30, 108, 138, 0.16),
+    0 4px 12px rgba(34, 197, 94, 0.07),
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.aero-glass-interactive:active {
+  transform: translateY(0px) scale(0.992);
+}
+
+/* Ultra-transparent Clear Glass Top & Bottom OS Chrome Bars */
+.aero-bar-top {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 2px 14px rgba(20, 70, 90, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.aero-bar-bottom {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-top: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 -2px 14px rgba(20, 70, 90, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Ultra-transparent Recessed Glass Address Bar Slot */
+.aero-address-slot {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  box-shadow:
+    inset 0 1px 2px rgba(20, 70, 90, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.62);
+}
+
+/* Mid-2000s Glossy Frutiger Aero Lime/Green Start Button */
+.aero-start-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    #b6f26b 0%,
+    #52d44c 48%,
+    #25b858 52%,
+    #3bd689 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 3px 12px rgba(34, 197, 94, 0.32),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -2px 4px rgba(16, 128, 61, 0.25);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.aero-start-btn::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 3%;
+  right: 3%;
+  height: 48%;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.15) 100%
+  );
+  pointer-events: none;
+}
+
+.aero-start-btn:hover {
+  filter: brightness(1.05);
+  box-shadow:
+    0 5px 16px rgba(34, 197, 94, 0.42),
+    0 0 10px rgba(132, 204, 22, 0.3),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.98);
+}
+
+.aero-start-btn:active {
+  transform: scale(0.96);
+}
+
+/* 2000s Crystal Glass Window Modal Shell */
+.aero-window {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(248, 253, 255, 0.42) 55%,
+    rgba(242, 252, 249, 0.42) 100%
+  );
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 24px 56px -12px rgba(18, 66, 86, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.98);
+}
+
+.aero-window-header {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(242, 250, 254, 0.36) 50%,
+    rgba(232, 247, 252, 0.28) 52%,
+    rgba(246, 252, 255, 0.42) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+/* Temporary Translucent Glass Title for SUGARFREEHOUSE */
+.aero-title-glass {
+  font-family: var(--font-display);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(246, 252, 255, 0.88) 48%,
+    rgba(205, 236, 248, 0.82) 70%,
+    rgba(255, 255, 255, 0.95) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.88);
+  filter: drop-shadow(0 6px 16px rgba(24, 96, 128, 0.18))
+    drop-shadow(0 1px 2px rgba(24, 96, 128, 0.14));
+}
+
+/* Subtle glossy button for small controls (Play, Return) */
+.aero-aqua-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    #8be0fc 0%,
+    #4cc5f5 48%,
+    #22b0e6 52%,
+    #45d4c8 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 4px 12px rgba(34, 176, 230, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+}
+
+.aero-aqua-btn::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 4%;
+  right: 4%;
+  height: 46%;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.08));
+  pointer-events: none;
+}
+
+@keyframes modalPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-pop {
+  animation: modalPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes eqBounce {
+  0%, 100% {
+    transform: scaleY(0.24);
+  }
+  45% {
+    transform: scaleY(1);
+  }
+  70% {
+    transform: scaleY(0.52);
+  }
+}
+
+.eq-bar-1 {
+  animation: eqBounce 0.68s ease-in-out infinite;
+}
+
+.eq-bar-2 {
+  animation: eqBounce 0.54s ease-in-out 0.14s infinite;
+}
+
+.eq-bar-3 {
+  animation: eqBounce 0.76s ease-in-out 0.26s infinite;
+}
+
+.eq-bar-4 {
+  animation: eqBounce 0.6s ease-in-out 0.08s infinite;
+}
+
+/* Custom subtle glass scrollbar */
+.aero-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.aero-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.aero-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 6px;
+}

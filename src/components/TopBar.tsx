@@ -1,0 +1,70 @@
+"use client";
+
+import type { ViewMode } from "@/types/desktop";
+
+interface TopBarProps {
+  viewMode: ViewMode;
+  isDesktopHidden: boolean;
+  onToggleDesktopHidden: () => void;
+}
+
+export function TopBar({
+  viewMode,
+  isDesktopHidden,
+  onToggleDesktopHidden,
+}: TopBarProps) {
+  return (
+    <header className="aero-bar-top relative z-30 shrink-0 w-full pt-[env(safe-area-inset-top)]">
+      <div className="flex h-10 w-full items-center justify-between px-3 sm:px-5">
+        {/* Left OS Titlebar Indicator */}
+        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-sky-950/80 sm:text-xs">
+          <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/55 blur-[2px]" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500 ring-1 ring-white/85" />
+          </span>
+          <span className="select-none uppercase">SugarFree OS</span>
+          <span className="hidden text-sky-900/35 sm:inline">/</span>
+          <span className="hidden font-mono text-[11px] font-medium tracking-normal text-sky-900/65 sm:inline">
+            {viewMode === "main" ? "Desktop" : "3D House"}
+          </span>
+        </div>
+
+        {/* Right X Toggle: Hide/Show Widgets & Title */}
+        <div className="flex items-center gap-2">
+          {isDesktopHidden && viewMode === "main" && (
+            <span className="hidden rounded-md border border-white/65 bg-white/25 px-2 py-0.5 text-[11px] font-medium text-sky-950/80 sm:inline-block">
+              Wallpaper Mode
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onToggleDesktopHidden}
+            aria-label={isDesktopHidden ? "Show widgets and title" : "Hide widgets and title"}
+            title={isDesktopHidden ? "Show desktop widgets" : "Hide widgets (Wallpaper Mode)"}
+            className={`group flex h-7 w-8 cursor-pointer items-center justify-center rounded-lg border transition-all duration-200 ${
+              isDesktopHidden
+                ? "border-emerald-300/85 bg-gradient-to-b from-lime-200/75 to-emerald-300/60 text-emerald-950 shadow-[0_0_10px_rgba(52,211,153,0.35)]"
+                : "border-white/60 bg-white/20 text-sky-950/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:bg-white/45 hover:text-sky-950"
+            }`}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                isDesktopHidden ? "rotate-45" : "group-hover:scale-110"
+              }`}
+              aria-hidden="true"
+            >
+              <path
+                d="M4.25 4.25L11.75 11.75M11.75 4.25L4.25 11.75"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,202 @@
+"use client";
+
+import { useState } from "react";
+import { useSeoulWeather } from "@/hooks/useSeoulWeather";
+import type { ViewMode, WidgetId } from "@/types/desktop";
+import { BottomTaskbar } from "./BottomTaskbar";
+import { DesktopBackground } from "./DesktopBackground";
+import { GlassModal } from "./GlassModal";
+import { HouseSpaceView } from "./HouseSpaceView";
+import { TopBar } from "./TopBar";
+import { AboutMeWidget } from "./widgets/AboutMeWidget";
+import { CalendarWeatherWidget } from "./widgets/CalendarWeatherWidget";
+import { MusicWidget } from "./widgets/MusicWidget";
+import { UpdatesWidget } from "./widgets/UpdatesWidget";
+
+export function SugarFreeDesktop() {
+  const [viewMode, setViewMode] = useState<ViewMode>("main");
+  const [isDesktopHidden, setIsDesktopHidden] = useState(false);
+  const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
+
+  const enterHouse = () => {
+    setActiveWidget(null);
+    setViewMode("house");
+  };
+
+  const returnToMain = () => {
+    setViewMode("main");
+  };
+
+  const handleStartClick = () => {
+    if (viewMode === "main") {
+      enterHouse();
+    } else {
+      returnToMain();
+    }
+  };
+
+  const handleToggleDesktopHidden = () => {
+    setActiveWidget(null);
+    setIsDesktopHidden((prev) => !prev);
+  };
+
+  return (
+    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden">
+      {/* 1. 배경 레이어 (임시 그라데이션 -> 추후 배경 이미지로 교체 가능) */}
+      <DesktopBackground viewMode={viewMode} />
+
+      {/* 2. 상단바 (우측 끝 X 버튼으로 위젯/타이틀 숨기기 토글) */}
+      <TopBar
+        viewMode={viewMode}
+        isDesktopHidden={isDesktopHidden}
+        onToggleDesktopHidden={handleToggleDesktopHidden}
+      />
+
+      {/* 3. 중앙 메인 / 3D 공간 스테이지 (부드러운 페이드 전환) */}
+      <main className="relative min-h-0 flex-1 overflow-hidden">
+        {/* === MAIN OS DESKTOP VIEW === */}
+        <div
+          aria-hidden={viewMode !== "main"}
+          className={`absolute inset-0 transition-all duration-500 ease-out ${
+            viewMode === "main"
+              ? "pointer-events-auto scale-100 opacity-100"
+              : "pointer-events-none scale-[0.985] opacity-0"
+          }`}
+        >
+          {/* 위젯 + 타이틀 레이어 (상단 X 버튼으로 숨기기/다시 보이기) */}
+          <div
+            className={`aero-scroll h-full w-full overflow-y-auto px-3 py-3 transition-all duration-400 ease-out lg:overflow-hidden lg:px-5 lg:py-4 ${
+              isDesktopHidden
+                ? "pointer-events-none scale-[0.99] opacity-0"
+                : "pointer-events-auto scale-100 opacity-100"
+            }`}
+          >
+            {/*
+              반응형 레이아웃:
+              - 모바일 / 태블릿 세로(< lg): 위젯이 겹치지 않는 반응형 스택/2열 그리드 + 중앙 클릭 진입 영역
+              - PC / 아이패드 가로(lg 이상, 1024px+): 3열 OS 바탕화면 배치
+                [왼쪽: About me + 캘린더·날씨] | [가운데: 타이틀 + 클릭 가능한 빈 공간] | [오른쪽: 업데이트 내역(위) + 노래 재생(아래)]
+            */}
+            <div className="mx-auto flex min-h-full max-w-[1440px] flex-col gap-3.5 lg:grid lg:h-full lg:grid-cols-[276px_minmax(0,1fr)_276px] lg:gap-5 xl:grid-cols-[310px_minmax(0,1fr)_310px]">
+              {/* 모바일 / 태블릿 세로 전용 상단 타이틀 */}
+              <div className="flex flex-col items-center pt-1 text-center lg:hidden">
+                <BrandTitle />
+              </div>
+
+              {/* Mobile / Tablet Portrait Center Portal Trigger */}
+              <button
+                type="button"
+                onClick={enterHouse}
+                aria-label="Enter 3D Beach Villa space"
+                className="group relative flex min-h-[116px] w-full cursor-pointer flex-col items-center justify-center rounded-[14px] border border-dashed border-white/75 bg-white/14 px-4 py-4 text-center backdrop-blur-[6px] transition-all hover:bg-white/25 active:scale-[0.99] lg:hidden"
+              >
+                <span className="rounded-lg border border-white/75 bg-white/35 px-3 py-1 text-[11px] font-semibold text-sky-950/80 shadow-sm backdrop-blur-md">
+                  Tap center · Enter 3D Villa
+                </span>
+              </button>
+
+              {/* Responsive Widget Columns */}
+              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:contents">
+                {/* Left Column: About me + Calendar & Weather */}
+                <section
+                  aria-label="Left widgets"
+                  className="flex flex-col gap-3.5 lg:justify-start lg:gap-4"
+                >
+                  <AboutMeWidget onClick={() => setActiveWidget("about")} />
+                  <CalendarWeatherWidget
+                    weather={weather}
+                    loading={weatherLoading}
+                    error={weatherError}
+                    onClick={() => setActiveWidget("weather")}
+                  />
+                </section>
+
+                {/* Desktop / iPad Landscape Center Column: Title + Clickable Open Space */}
+                <section
+                  aria-label="Center title and 3D space trigger"
+                  className="hidden min-w-0 flex-col items-center lg:flex lg:h-full"
+                >
+                  <div className="shrink-0 pt-1 text-center">
+                    <BrandTitle />
+                  </div>
+
+                  {/* Open Center Space (Future 3D Villa Spot) */}
+                  <button
+                    type="button"
+                    onClick={enterHouse}
+                    aria-label="Click center space to enter 3D Beach Villa"
+                    className="group relative mt-3 flex w-full flex-1 cursor-pointer items-center justify-center rounded-2xl transition-all duration-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-400"
+                  >
+                    <div className="pointer-events-none flex flex-col items-center gap-2 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                      <span className="rounded-lg border border-white/75 bg-white/40 px-4 py-1.5 text-xs font-semibold tracking-wide text-sky-950/85 shadow-[0_8px_24px_rgba(14,165,233,0.16)] backdrop-blur-md">
+                        Click to enter 3D Beach Villa
+                      </span>
+                    </div>
+                  </button>
+                </section>
+
+                {/* Right Column: Updates (Top) + Music (Bottom) */}
+                <section
+                  aria-label="Right widgets"
+                  className="flex flex-col gap-3.5 pb-2 md:pb-0 lg:h-full lg:justify-between lg:gap-4"
+                >
+                  <UpdatesWidget onClick={() => setActiveWidget("updates")} />
+                  <MusicWidget
+                    isPlaying={isPlaying}
+                    onTogglePlay={() => setIsPlaying((prev) => !prev)}
+                    onClick={() => setActiveWidget("music")}
+                  />
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* === TEMPORARY 3D HOUSE SPACE VIEW === */}
+        <div
+          aria-hidden={viewMode !== "house"}
+          className={`absolute inset-0 transition-all duration-500 ease-out ${
+            viewMode === "house"
+              ? "pointer-events-auto scale-100 opacity-100"
+              : "pointer-events-none scale-[1.02] opacity-0"
+          }`}
+        >
+          <HouseSpaceView onReturnMain={returnToMain} />
+        </div>
+      </main>
+
+      {/* 4. 하단 작업표시줄 (3칸: Start 버튼 / 감성 주소란 / 실시간 시계) */}
+      <BottomTaskbar viewMode={viewMode} onStartClick={handleStartClick} />
+
+      {/* 5. 2000s Glass Popup Window Modal (mounts only when open on client) */}
+      {activeWidget && (
+        <GlassModal
+          activeWidget={activeWidget}
+          weather={weather}
+          weatherLoading={weatherLoading}
+          weatherError={weatherError}
+          isPlaying={isPlaying}
+          onTogglePlay={() => setIsPlaying((prev) => !prev)}
+          onClose={() => setActiveWidget(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * 중앙 상단 임시 타이틀 컴포넌트
+ * 추후 이미지 로고로 교체할 때 이 컴포넌트 내부만 <Image />로 바꾸면 됩니다.
+ */
+function BrandTitle() {
+  return (
+    <div className="inline-flex flex-col items-center select-none">
+      <h1 className="aero-title-glass text-[25px] leading-none font-extrabold tracking-[0.13em] sm:text-3xl lg:text-[30px] lg:tracking-[0.11em] xl:text-[44px] xl:tracking-[0.14em]">
+        SUGARFREEHOUSE
+      </h1>
+    </div>
+  );
+}
