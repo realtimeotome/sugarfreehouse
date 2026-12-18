@@ -863,8 +863,8 @@ export function GlassModal({
               <div className="flex items-center justify-between gap-3 rounded-[10px] border border-white/65 bg-white/26 px-3.5 py-2.5">
                 <div className="flex items-center gap-2.5">
                   <Image
-                    src="/images/guestbook-pear.png"
-                    alt="Glass Pear"
+                    src="/images/guestbook-apple-blue.png"
+                    alt="Blue Glass Apple"
                     width={36}
                     height={48}
                     className="h-10 w-auto shrink-0 object-contain drop-shadow-sm"

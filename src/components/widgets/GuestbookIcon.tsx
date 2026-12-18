@@ -17,12 +17,12 @@ export function GuestbookIcon({ onClick }: GuestbookIconProps) {
     >
       <div className="relative flex h-[112px] w-[94px] items-center justify-center">
         <Image
-          src="/images/guestbook-pear.png"
+          src="/images/guestbook-apple-blue.png"
           alt="Guestbook"
           width={140}
           height={192}
           priority
-          className="h-[118px] w-auto object-contain drop-shadow-[0_10px_14px_rgba(30,96,76,0.18)] transition-all duration-200 group-hover:-translate-y-1 group-hover:scale-105 group-hover:drop-shadow-[0_14px_22px_rgba(34,150,120,0.3)]"
+          className="h-[118px] w-auto object-contain drop-shadow-[0_10px_14px_rgba(24,96,138,0.18)] transition-all duration-200 group-hover:-translate-y-1 group-hover:scale-105 group-hover:drop-shadow-[0_14px_22px_rgba(14,165,233,0.3)]"
         />
       </div>
     </button>
