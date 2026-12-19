@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
 import type { ViewMode, WidgetId } from "@/types/desktop";
@@ -19,10 +20,10 @@ export function SugarFreeDesktop() {
   const [viewMode, setViewMode] = useState<ViewMode>("main");
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
+  const audioPlayer = useAudioPlayer();
 
   const enterHouse = () => {
     setActiveWidget(null);
@@ -158,8 +159,7 @@ export function SugarFreeDesktop() {
                     }}
                   />
                   <MusicWidget
-                    isPlaying={isPlaying}
-                    onTogglePlay={() => setIsPlaying((prev) => !prev)}
+                    player={audioPlayer}
                     onClick={() => setActiveWidget("music")}
                   />
                 </section>
@@ -194,8 +194,7 @@ export function SugarFreeDesktop() {
           updates={updates}
           updatesLoading={updatesLoading}
           onRefreshUpdates={refreshUpdates}
-          isPlaying={isPlaying}
-          onTogglePlay={() => setIsPlaying((prev) => !prev)}
+          audioPlayer={audioPlayer}
           onClose={() => setActiveWidget(null)}
         />
       )}

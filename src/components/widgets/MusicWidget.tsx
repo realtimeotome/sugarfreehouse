@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAudioTime, type AudioPlayerController } from "@/hooks/useAudioPlayer";
+
 interface EqualizerBarsProps {
   isPlaying: boolean;
   className?: string;
@@ -36,12 +38,15 @@ export function EqualizerBars({ isPlaying, className = "" }: EqualizerBarsProps)
 }
 
 interface MusicWidgetProps {
-  isPlaying: boolean;
-  onTogglePlay: () => void;
+  player: AudioPlayerController;
   onClick: () => void;
 }
 
-export function MusicWidget({ isPlaying, onTogglePlay, onClick }: MusicWidgetProps) {
+export function MusicWidget({ player, onClick }: MusicWidgetProps) {
+  const { currentTrack, isPlaying, currentTime, duration, togglePlay } = player;
+  const progressPercent =
+    duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+
   return (
     <div
       role="button"
@@ -65,13 +70,13 @@ export function MusicWidget({ isPlaying, onTogglePlay, onClick }: MusicWidgetPro
         <EqualizerBars isPlaying={isPlaying} />
       </div>
 
-      {/* Play/Pause Button + Track Title */}
+      {/* Play/Pause Button + Current MP3 Track Info */}
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onTogglePlay();
+            togglePlay();
           }}
           aria-label={isPlaying ? "Pause" : "Play"}
           className="aero-aqua-btn flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-white transition-transform hover:scale-105 active:scale-95"
@@ -89,16 +94,17 @@ export function MusicWidget({ isPlaying, onTogglePlay, onClick }: MusicWidgetPro
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-sky-950">Aqua Breeze (Demo)</p>
+          <p className="truncate text-sm font-bold text-sky-950">{currentTrack.title}</p>
           <p className="truncate text-xs text-sky-900/70">
-            {isPlaying ? "Playing · SugarFree Radio" : "Paused · SugarFree Radio"}
+            {isPlaying
+              ? `${formatAudioTime(currentTime)} · ${currentTrack.artist}`
+              : `${currentTrack.artist} · MP3`}
           </p>
-          {/* Thin Glass Progress Bar */}
+          {/* Thin Live Glass Progress Bar */}
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm border border-white/60 bg-white/25">
             <div
-              className={`h-full rounded-sm bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 transition-all duration-500 ${
-                isPlaying ? "w-2/3" : "w-1/3 opacity-70"
-              }`}
+              className="h-full rounded-sm bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 transition-[width] duration-200"
+              style={{ width: `${duration > 0 ? progressPercent : isPlaying ? 35 : 0}%` }}
             />
           </div>
         </div>

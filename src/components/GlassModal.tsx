@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { UpdateLogItem } from "@/data/updates";
+import { formatAudioTime, type AudioPlayerController } from "@/hooks/useAudioPlayer";
 import { describeWeatherCode } from "@/hooks/useSeoulWeather";
 import type { WeatherData, WidgetId } from "@/types/desktop";
 import { EqualizerBars } from "./widgets/MusicWidget";
@@ -16,8 +17,7 @@ interface GlassModalProps {
   updates: UpdateLogItem[];
   updatesLoading: boolean;
   onRefreshUpdates: () => void;
-  isPlaying: boolean;
-  onTogglePlay: () => void;
+  audioPlayer: AudioPlayerController;
   onClose: () => void;
 }
 
@@ -212,8 +212,7 @@ export function GlassModal({
   updates,
   updatesLoading,
   onRefreshUpdates,
-  isPlaying,
-  onTogglePlay,
+  audioPlayer,
   onClose,
 }: GlassModalProps) {
   // Calendar / Weather internal modal view ("calendar" <-> "weather")
@@ -429,7 +428,7 @@ export function GlassModal({
 
           <div className="flex shrink-0 items-center gap-2.5">
             {/* Animated Equalizer Bars in Music Modal Header */}
-            {activeWidget === "music" && <EqualizerBars isPlaying={isPlaying} />}
+            {activeWidget === "music" && <EqualizerBars isPlaying={audioPlayer.isPlaying} />}
 
             <button
               type="button"
@@ -484,7 +483,7 @@ export function GlassModal({
                 </div>
               </div>
               <div className="rounded-[10px] border border-white/65 bg-white/28 p-3.5 text-xs leading-relaxed text-sky-950/85">
-                <p>Welcome to SUGARFREEHOUSE — a tiny glasshouse floating off the grid.</p>
+                <p>Welcome to SUGARFREEHOUSE — sweet on the surface, crisp in the source code.</p>
                 <p className="mt-1.5">
                   Archived dreams, half-baked thoughts, and shiny things. Zero sugar, 100% whimsy.
                 </p>
@@ -1049,59 +1048,195 @@ export function GlassModal({
             </div>
           )}
 
-          {/* === MUSIC === */}
+          {/* === MUSIC (Real MP3 Player Skeleton: public/audio/*.mp3) === */}
           {activeWidget === "music" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-3.5 rounded-[10px] border border-white/70 bg-white/28 p-4">
-                <button
-                  type="button"
-                  onClick={onTogglePlay}
-                  className="aero-aqua-btn flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-white transition-transform hover:scale-105 active:scale-95"
-                  aria-label={isPlaying ? "Pause" : "Play"}
-                >
-                  {isPlaying ? (
-                    <svg viewBox="0 0 20 20" fill="currentColor" className="relative z-10 h-5 w-5">
-                      <rect x="5.5" y="4.5" width="3.2" height="11" rx="1.2" />
-                      <rect x="11.3" y="4.5" width="3.2" height="11" rx="1.2" />
-                    </svg>
-                  ) : (
-                    <svg
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                      className="relative z-10 ml-0.5 h-5 w-5"
-                    >
-                      <path d="M6.2 4.8C6.2 4.1 6.95 3.68 7.55 4.04L15.4 8.74C15.98 9.09 15.98 9.91 15.4 10.26L7.55 14.96C6.95 15.32 6.2 14.9 6.2 14.2V4.8Z" />
-                    </svg>
-                  )}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold text-sky-950">Aqua Breeze (Demo)</p>
-                  <p className="text-xs text-sky-900/70">SugarFree Radio · Track 01</p>
-                  <p className="mt-1 text-[11px] font-medium text-emerald-700">
-                    {isPlaying ? "Playing (UI Demo)" : "Paused"}
-                  </p>
+              {/* Now Playing Deck */}
+              <div className="space-y-3 rounded-[10px] border border-white/70 bg-white/28 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-sky-950">
+                      {audioPlayer.currentTrack.title}
+                    </p>
+                    <p className="truncate text-xs text-sky-900/70">
+                      {audioPlayer.currentTrack.artist} · Track{" "}
+                      {String(audioPlayer.currentIndex + 1).padStart(2, "0")}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-white/65 bg-white/35 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
+                    {audioPlayer.isPlaying ? "PLAYING" : "PAUSED"}
+                  </span>
                 </div>
+
+                {/* Seekable Progress Bar */}
+                <div className="space-y-1">
+                  <input
+                    type="range"
+                    min={0}
+                    max={audioPlayer.duration > 0 ? audioPlayer.duration : 100}
+                    step={0.1}
+                    value={audioPlayer.duration > 0 ? audioPlayer.currentTime : 0}
+                    disabled={audioPlayer.duration <= 0}
+                    onChange={(e) => audioPlayer.seek(Number(e.target.value))}
+                    aria-label="Seek track position"
+                    className="h-1.5 w-full cursor-pointer accent-sky-500 disabled:cursor-default disabled:opacity-50"
+                  />
+                  <div className="flex items-center justify-between font-mono text-[10px] text-sky-900/65">
+                    <span>{formatAudioTime(audioPlayer.currentTime)}</span>
+                    <span>
+                      {audioPlayer.duration > 0
+                        ? formatAudioTime(audioPlayer.duration)
+                        : audioPlayer.currentTrack.durationLabel}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Transport Controls + Volume */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={audioPlayer.prevTrack}
+                      aria-label="Previous track"
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/70 bg-white/35 text-sky-950 transition-all hover:bg-white/65 active:scale-95"
+                    >
+                      <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
+                        <rect x="4" y="4.5" width="2.2" height="11" rx="0.8" />
+                        <path d="M15.4 5.3C15.4 4.7 14.75 4.35 14.25 4.68L7.6 9.18C7.16 9.48 7.16 10.12 7.6 10.42L14.25 14.92C14.75 15.25 15.4 14.9 15.4 14.3V5.3Z" />
+                      </svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={audioPlayer.togglePlay}
+                      className="aero-aqua-btn flex h-10 w-10 cursor-pointer items-center justify-center rounded-[10px] text-white transition-transform hover:scale-105 active:scale-95"
+                      aria-label={audioPlayer.isPlaying ? "Pause" : "Play"}
+                    >
+                      {audioPlayer.isPlaying ? (
+                        <svg viewBox="0 0 20 20" fill="currentColor" className="relative z-10 h-5 w-5">
+                          <rect x="5.5" y="4.5" width="3.2" height="11" rx="1.2" />
+                          <rect x="11.3" y="4.5" width="3.2" height="11" rx="1.2" />
+                        </svg>
+                      ) : (
+                        <svg
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                          className="relative z-10 ml-0.5 h-5 w-5"
+                        >
+                          <path d="M6.2 4.8C6.2 4.1 6.95 3.68 7.55 4.04L15.4 8.74C15.98 9.09 15.98 9.91 15.4 10.26L7.55 14.96C6.95 15.32 6.2 14.9 6.2 14.2V4.8Z" />
+                        </svg>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={audioPlayer.nextTrack}
+                      aria-label="Next track"
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/70 bg-white/35 text-sky-950 transition-all hover:bg-white/65 active:scale-95"
+                    >
+                      <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
+                        <rect x="13.8" y="4.5" width="2.2" height="11" rx="0.8" />
+                        <path d="M4.6 5.3C4.6 4.7 5.25 4.35 5.75 4.68L12.4 9.18C12.84 9.48 12.84 10.12 12.4 10.42L5.75 14.92C5.25 15.25 4.6 14.9 4.6 14.3V5.3Z" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Volume Control */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={audioPlayer.toggleMute}
+                      aria-label={audioPlayer.isMuted ? "Unmute" : "Mute"}
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/65 bg-white/30 text-sky-950/80 hover:bg-white/60"
+                    >
+                      {audioPlayer.isMuted || audioPlayer.volume === 0 ? (
+                        <svg viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5">
+                          <path
+                            d="M4 8H7L11 4.5V15.5L7 12H4V8Z"
+                            fill="currentColor"
+                          />
+                          <path
+                            d="M14 8L17.5 11.5M17.5 8L14 11.5"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      ) : (
+                        <svg viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5">
+                          <path
+                            d="M4 8H7L11 4.5V15.5L7 12H4V8Z"
+                            fill="currentColor"
+                          />
+                          <path
+                            d="M13.5 7.2C14.7 8.4 14.7 11.6 13.5 12.8"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={audioPlayer.isMuted ? 0 : audioPlayer.volume}
+                      onChange={(e) => audioPlayer.setVolume(Number(e.target.value))}
+                      aria-label="Volume"
+                      className="h-1.5 w-20 cursor-pointer accent-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Friendly Missing-MP3 Hint */}
+                {audioPlayer.audioNotice && (
+                  <p className="rounded-lg border border-sky-200/80 bg-white/45 px-2.5 py-1.5 font-mono text-[10px] text-sky-900/80">
+                    {audioPlayer.audioNotice}
+                  </p>
+                )}
               </div>
 
+              {/* Clickable MP3 Tracklist */}
               <div className="space-y-1.5 text-xs">
-                <p className="font-semibold text-sky-900/70">Playlist (Demo)</p>
-                {["01. Aqua Breeze (Demo)", "02. Glass Morning 2006", "03. Mint Villa Sunset"].map(
-                  (track, idx) => (
-                    <div
-                      key={track}
-                      className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
-                        idx === 0
-                          ? "border-white/80 bg-white/45 font-semibold text-sky-950"
-                          : "border-white/55 bg-white/20 text-sky-900/75"
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-sky-900/70">Playlist (MP3)</p>
+                  <span className="font-mono text-[10px] text-sky-900/55">public/audio/</span>
+                </div>
+                {audioPlayer.tracks.map((track, idx) => {
+                  const isActive = idx === audioPlayer.currentIndex;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() => audioPlayer.selectTrack(idx, true)}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
+                        isActive
+                          ? "border-white/85 bg-white/50 font-semibold text-sky-950"
+                          : "border-white/55 bg-white/20 text-sky-900/80 hover:bg-white/38"
                       }`}
                     >
-                      <span>{track}</span>
-                      <span className="font-mono text-[10px] text-sky-800/70">
-                        {idx === 0 ? "02:48" : idx === 1 ? "03:15" : "04:02"}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            isActive
+                              ? audioPlayer.isPlaying
+                                ? "bg-emerald-500"
+                                : "bg-sky-500"
+                              : "bg-sky-900/20"
+                          }`}
+                        />
+                        <span className="truncate">
+                          {String(idx + 1).padStart(2, "0")}. {track.title}
+                        </span>
                       </span>
-                    </div>
-                  ),
-                )}
+                      <span className="ml-2 shrink-0 font-mono text-[10px] text-sky-800/70">
+                        {track.durationLabel}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
