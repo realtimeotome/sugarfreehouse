@@ -15,7 +15,7 @@ export function AboutMeWidget({ onClick }: AboutMeWidgetProps) {
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
-          <span className="text-xs font-bold tracking-wide text-sky-950/85">About me</span>
+          <span className="text-xs font-medium tracking-wide text-sky-950/85">About me</span>
         </div>
         <span className="rounded-md border border-white/70 bg-white/30 px-2 py-0.5 text-[10px] font-medium text-sky-900/75 transition-colors group-hover:bg-white/60">
           Open
@@ -43,11 +43,11 @@ export function AboutMeWidget({ onClick }: AboutMeWidgetProps) {
           <span className="absolute right-1.5 bottom-1.5 h-2.5 w-2.5 rounded-full border border-white bg-gradient-to-b from-lime-300 to-emerald-500" />
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1 text-xs leading-snug">
-          <p className="truncate font-bold text-sky-950">SUGARFREEHOUSE</p>
+        <div className="min-w-0 flex-1 space-y-1 text-xs font-light leading-snug">
+          <p className="truncate font-medium text-sky-950">SUGARFREEHOUSE</p>
           <p className="truncate text-sky-900/80">off-grid archive</p>
           <p className="truncate text-sky-900/70">Zero sugar, 100% whimsy.</p>
-          <p className="truncate font-medium text-emerald-700/85">Online · Kr</p>
+          <p className="truncate font-normal text-emerald-700/85">Online · Kr</p>
         </div>
       </div>
     </button>

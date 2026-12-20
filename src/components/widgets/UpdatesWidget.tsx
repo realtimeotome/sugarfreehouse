@@ -21,9 +21,9 @@ export function UpdatesWidget({ updates, loading, onClick }: UpdatesWidgetProps)
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500 shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
-          <span className="text-xs font-bold tracking-wide text-sky-950/85">Updates</span>
+          <span className="text-xs font-medium tracking-wide text-sky-950/85">Updates</span>
         </div>
-        <span className="rounded-md border border-white/65 bg-white/25 px-2 py-0.5 font-mono text-[10px] font-medium text-sky-900/75 transition-colors group-hover:bg-white/55">
+        <span className="rounded-md border border-white/65 bg-white/25 px-2 py-0.5 font-mono text-[10px] font-light text-sky-900/75 transition-colors group-hover:bg-white/55">
           {loading ? "..." : updates.length}
         </span>
       </div>
@@ -45,10 +45,10 @@ export function UpdatesWidget({ updates, loading, onClick }: UpdatesWidgetProps)
               key={item.id}
               className="flex items-start gap-2 rounded-lg border border-white/55 bg-white/20 px-2.5 py-1.5 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.68)]"
             >
-              <span className="mt-0.5 shrink-0 font-mono text-[10px] font-semibold text-sky-700/85">
+              <span className="mt-0.5 shrink-0 font-mono text-[10px] font-light text-sky-700/85">
                 {item.shortDateTime}
               </span>
-              <span className="line-clamp-1 text-sky-950/85">{item.summary}</span>
+              <span className="line-clamp-1 font-light text-sky-950/85">{item.summary}</span>
             </li>
           ))}
         </ul>

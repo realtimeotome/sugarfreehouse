@@ -20,14 +20,14 @@ export function TopBar({
     <header className="aero-bar-top relative z-30 shrink-0 w-full pt-[env(safe-area-inset-top)]">
       <div className="flex h-10 w-full items-center justify-between gap-2 px-3 sm:px-5">
         {/* Left OS Titlebar Indicator */}
-        <div className="flex min-w-0 items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-sky-950/80 sm:text-xs">
+        <div className="flex min-w-0 items-center gap-2 text-[11px] font-medium tracking-[0.14em] text-sky-950/80 sm:text-xs">
           <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
             <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/55 blur-[2px]" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500 ring-1 ring-white/85" />
           </span>
           <span className="truncate select-none uppercase">SugarFree OS</span>
           <span className="hidden text-sky-900/35 sm:inline">/</span>
-          <span className="hidden font-mono text-[11px] font-medium tracking-normal text-sky-900/65 sm:inline">
+          <span className="hidden font-mono text-[11px] font-light tracking-normal text-sky-900/65 sm:inline">
             {viewMode === "main" ? "Desktop" : "3D House"}
           </span>
         </div>
@@ -44,13 +44,13 @@ export function TopBar({
           <div
             aria-label="Visitor count"
             title="Visitors"
-            className="flex h-7 items-center gap-1.5 rounded-lg border border-white/60 bg-white/22 px-2.5 font-mono text-[10px] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:text-[11px]"
+            className="flex h-7 items-center gap-1.5 rounded-lg border border-white/60 bg-white/22 px-2.5 font-mono text-[10px] font-light shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:text-[11px]"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-            <span className="font-semibold tracking-wider text-sky-900/60">VISITOR</span>
+            <span className="font-light tracking-wider text-sky-900/60">VISITOR</span>
             <span
               suppressHydrationWarning
-              className="font-bold tabular-nums tracking-widest text-sky-950/90"
+              className="font-normal tabular-nums tracking-widest text-sky-950/90"
             >
               {visitorDisplay}
             </span>

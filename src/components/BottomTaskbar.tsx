@@ -71,7 +71,7 @@ export function BottomTaskbar({ viewMode, onStartClick }: BottomTaskbarProps) {
               </defs>
             </svg>
             <span
-              className="truncate font-mono text-[11px] font-medium tracking-tight text-sky-950/90 sm:text-xs"
+              className="truncate font-mono text-[11px] font-light tracking-tight text-sky-950/90 sm:text-xs"
               title={addressPath}
             >
               {addressPath}
@@ -83,7 +83,7 @@ export function BottomTaskbar({ viewMode, onStartClick }: BottomTaskbarProps) {
         <div className="flex items-center justify-center px-3.5 sm:px-5">
           <time
             suppressHydrationWarning
-            className="font-mono text-xs font-semibold tabular-nums tracking-wider text-sky-950/90 sm:text-sm"
+            className="font-mono text-xs font-normal tabular-nums tracking-wider text-sky-950/90 sm:text-sm"
             aria-label="Current time"
           >
             {timeText}

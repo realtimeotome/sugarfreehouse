@@ -209,7 +209,7 @@ export function SugarFreeDesktop() {
 function BrandTitle() {
   return (
     <div className="inline-flex flex-col items-center select-none">
-      <h1 className="aero-title-glass text-[25px] leading-none font-extrabold tracking-[0.13em] sm:text-3xl lg:text-[30px] lg:tracking-[0.11em] xl:text-[44px] xl:tracking-[0.14em]">
+      <h1 className="aero-title-glass text-[34px] leading-none font-normal tracking-[0.09em] sm:text-[42px] lg:text-[42px] lg:tracking-[0.08em] xl:text-[56px] xl:tracking-[0.1em]">
         SUGARFREEHOUSE
       </h1>
     </div>

@@ -64,7 +64,7 @@ export function CalendarWeatherWidget({
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-gradient-to-b from-sky-300 to-cyan-500 shadow-[0_0_8px_rgba(14,165,233,0.6)]" />
-          <span className="text-xs font-bold tracking-wide text-sky-950/85">
+          <span className="text-xs font-medium tracking-wide text-sky-950/85">
             Calendar · Weather
           </span>
         </div>
@@ -77,13 +77,13 @@ export function CalendarWeatherWidget({
       <div className="flex items-center justify-between gap-3">
         {/* Mini Date Badge */}
         <div className="flex h-[68px] w-[68px] shrink-0 flex-col items-center justify-center rounded-[10px] border border-white/75 bg-white/32 shadow-[inset_0_1px_1px_rgba(255,255,255,0.88)]">
-          <span className="text-[10px] font-bold tracking-wider text-sky-700">
+          <span className="font-mono text-[10px] font-light tracking-wider text-sky-700">
             {month ?? "---"}
           </span>
-          <span className="font-display text-2xl leading-none font-extrabold text-sky-950">
+          <span className="font-display text-[30px] leading-none font-normal text-sky-950">
             {day ?? "--"}
           </span>
-          <span className="mt-0.5 text-[10px] font-semibold text-emerald-700/90">
+          <span className="mt-0.5 text-[10px] font-normal text-emerald-700/90">
             {weekday ?? "---"}
           </span>
         </div>
@@ -103,10 +103,10 @@ export function CalendarWeatherWidget({
           ) : (
             <>
               <div className="min-w-0">
-                <p className="font-display text-2xl leading-none font-bold tracking-tight text-sky-950">
+                <p className="font-display text-[30px] leading-none font-normal tracking-tight text-sky-950">
                   {weather.temperature}°
                 </p>
-                <p className="mt-1 truncate text-xs font-semibold text-sky-900/80">
+                <p className="mt-1 truncate text-xs font-light text-sky-900/80">
                   Seoul · {weatherMeta.label}
                 </p>
               </div>

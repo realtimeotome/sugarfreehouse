@@ -60,10 +60,10 @@ export function HouseSpaceView({ onReturnMain }: HouseSpaceViewProps) {
           .GLB SCENE SLOT
         </span>
 
-        <h2 className="font-display text-xl font-extrabold tracking-tight text-sky-950 sm:text-2xl">
+        <h2 className="font-display text-2xl font-normal tracking-wide text-sky-950 sm:text-3xl">
           3D Beach Villa Coming Soon
         </h2>
-        <p className="mt-2 max-w-xs text-xs leading-relaxed text-sky-900/75 sm:text-sm">
+        <p className="mt-2 max-w-xs text-xs font-light leading-relaxed text-sky-900/75 sm:text-sm">
           A Blender (.glb) 3D space will be connected here soon.
         </p>
 

@@ -64,7 +64,7 @@ export function MusicWidget({ player, onClick }: MusicWidgetProps) {
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-gradient-to-b from-sky-300 to-cyan-500 shadow-[0_0_8px_rgba(14,165,233,0.5)]" />
-          <span className="text-xs font-bold tracking-wide text-sky-950/85">Music</span>
+          <span className="text-xs font-medium tracking-wide text-sky-950/85">Music</span>
         </div>
 
         <EqualizerBars isPlaying={isPlaying} />
@@ -94,8 +94,8 @@ export function MusicWidget({ player, onClick }: MusicWidgetProps) {
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-sky-950">{currentTrack.title}</p>
-          <p className="truncate text-xs text-sky-900/70">
+          <p className="truncate text-sm font-medium text-sky-950">{currentTrack.title}</p>
+          <p className="truncate text-xs font-light text-sky-900/70">
             {isPlaying
               ? `${formatAudioTime(currentTime)} · ${currentTrack.artist}`
               : `${currentTrack.artist} · MP3`}

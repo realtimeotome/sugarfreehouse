@@ -413,14 +413,14 @@ export function GlassModal({
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="h-3 w-3 shrink-0 rounded-full bg-gradient-to-br from-lime-300 via-emerald-400 to-sky-400 ring-2 ring-white/80" />
             <div className="min-w-0">
-              <h2 className="truncate text-sm font-bold text-sky-950">
+              <h2 className="truncate text-sm font-medium text-sky-950">
                 {activeWidget === "weather"
                   ? cwTab === "calendar"
                     ? "Calendar"
                     : "Weather (Seoul)"
                   : MODAL_TITLES[activeWidget]}
               </h2>
-              <p className="truncate font-mono text-[10px] text-sky-900/60">
+              <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
                 {MODAL_PATH[activeWidget]}
               </p>
             </div>
@@ -449,7 +449,7 @@ export function GlassModal({
         </div>
 
         {/* Scrollable Modal Body */}
-        <div className="aero-scroll overflow-y-auto p-5 text-sm text-sky-950">
+        <div className="aero-scroll overflow-y-auto p-5 text-sm font-light text-sky-950">
           {/* === ABOUT ME === */}
           {activeWidget === "about" && (
             <div className="space-y-4">
@@ -582,7 +582,7 @@ export function GlassModal({
                           setSelectedDateKey(todayKey);
                         }}
                         title="Jump to today"
-                        className="cursor-pointer font-display text-sm font-bold text-sky-950 hover:text-sky-700"
+                        className="cursor-pointer font-display text-lg font-normal tracking-wide text-sky-950 hover:text-sky-700"
                       >
                         {MONTHS_FULL[displayMonth]} {displayYear}
                       </button>
@@ -747,7 +747,7 @@ export function GlassModal({
                   <div className="flex items-center justify-between rounded-[10px] border border-white/70 bg-white/30 p-4">
                     <div>
                       <p className="text-xs font-semibold text-sky-800/80">{todayFullLabel}</p>
-                      <p className="mt-1 font-display text-3xl font-extrabold text-sky-950">
+                      <p className="mt-1 font-display text-4xl font-normal text-sky-950">
                         {weatherLoading
                           ? "Loading..."
                           : weather
@@ -818,10 +818,10 @@ export function GlassModal({
                     >
                       <div className="mb-1 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[11px] font-semibold text-sky-800">
+                          <span className="font-mono text-[11px] font-light text-sky-800">
                             {entry.dateTime}
                           </span>
-                          <span className="font-mono text-[10px] text-sky-900/45">
+                          <span className="font-mono text-[10px] font-light text-sky-900/45">
                             #{entry.hash}
                           </span>
                         </div>
