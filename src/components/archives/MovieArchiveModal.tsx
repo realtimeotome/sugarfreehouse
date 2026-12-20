@@ -10,6 +10,8 @@ import {
   type MovieSortBy,
 } from "@/data/movies";
 import type { MovieArchiveController, MovieDraftInput } from "@/hooks/useMovieArchive";
+import { compressAspectImage } from "@/lib/archiveImage";
+import { StarRatingDisplay } from "./StarRatingDisplay";
 
 interface MovieArchiveModalProps {
   archive: MovieArchiveController;
@@ -101,83 +103,6 @@ function createDraftFromMovie(movie: MovieEntry): FormDraft {
   };
 }
 
-/**
- * Compresses an uploaded poster file to a lightweight JPEG data URL (max 420px wide)
- * so localStorage remains fast and light until Supabase / Cloudflare R2 is connected.
- */
-async function compressPosterFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Failed to read file"));
-    reader.onload = () => {
-      const img = new window.Image();
-      img.onerror = () => reject(new Error("Invalid image file"));
-      img.onload = () => {
-        const maxDim = 540;
-        const longest = Math.max(img.width, img.height);
-        const scale = longest > maxDim ? maxDim / longest : 1;
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          resolve(String(reader.result ?? ""));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", 0.78));
-      };
-      img.src = String(reader.result ?? "");
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function StarRatingDisplay({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
-  const iconClass = size === "md" ? "h-4 w-4" : "h-3 w-3";
-  return (
-    <div className="inline-flex items-center gap-0.5" aria-label={`Rated ${rating} out of 5`}>
-      {[1, 2, 3, 4, 5].map((starIndex) => {
-        const fill = rating >= starIndex ? "full" : rating >= starIndex - 0.5 ? "half" : "empty";
-        return (
-          <svg key={starIndex} viewBox="0 0 20 20" className={iconClass} aria-hidden="true">
-            {fill === "full" && (
-              <path
-                d="M10 2.2L12.35 6.96L17.6 7.72L13.8 11.42L14.7 16.65L10 14.18L5.3 16.65L6.2 11.42L2.4 7.72L7.65 6.96L10 2.2Z"
-                fill="currentColor"
-                className="text-sky-500"
-              />
-            )}
-            {fill === "empty" && (
-              <path
-                d="M10 2.2L12.35 6.96L17.6 7.72L13.8 11.42L14.7 16.65L10 14.18L5.3 16.65L6.2 11.42L2.4 7.72L7.65 6.96L10 2.2Z"
-                fill="currentColor"
-                className="text-sky-900/18"
-              />
-            )}
-            {fill === "half" && (
-              <>
-                <path
-                  d="M10 2.2L12.35 6.96L17.6 7.72L13.8 11.42L14.7 16.65L10 14.18L5.3 16.65L6.2 11.42L2.4 7.72L7.65 6.96L10 2.2Z"
-                  fill="currentColor"
-                  className="text-sky-900/18"
-                />
-                <path
-                  d="M10 2.2V14.18L5.3 16.65L6.2 11.42L2.4 7.72L7.65 6.96L10 2.2Z"
-                  fill="currentColor"
-                  className="text-sky-500"
-                />
-              </>
-            )}
-          </svg>
-        );
-      })}
-    </div>
-  );
-}
-
 const RATING_STEPS = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
 
 export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveModalProps) {
@@ -193,6 +118,7 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
 
   // Compose / Edit form state (Admin only)
   const [draft, setDraft] = useState<FormDraft>(() => createEmptyDraft("watched"));
+  const [ratingMenuOpen, setRatingMenuOpen] = useState(false);
   const [customTagInput, setCustomTagInput] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [posterBusy, setPosterBusy] = useState(false);
@@ -203,6 +129,7 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
   const closeTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const sortMenuRef = useRef<HTMLDivElement | null>(null);
+  const ratingMenuRef = useRef<HTMLDivElement | null>(null);
 
   const handleClose = useCallback(() => {
     if (isClosing) return;
@@ -227,6 +154,10 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
         setSortMenuOpen(false);
         return;
       }
+      if (ratingMenuOpen) {
+        setRatingMenuOpen(false);
+        return;
+      }
       if (viewMode.kind !== "list") {
         setViewMode({ kind: "list" });
         setConfirmDeleteId(null);
@@ -236,19 +167,26 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [viewMode.kind, sortMenuOpen, handleClose]);
+  }, [viewMode.kind, sortMenuOpen, ratingMenuOpen, handleClose]);
 
-  // Close custom glass sort dropdown when clicking outside
+  // Close custom glass dropdowns when clicking outside
   useEffect(() => {
-    if (!sortMenuOpen) return;
+    if (!sortMenuOpen && !ratingMenuOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
-      if (sortMenuRef.current && !sortMenuRef.current.contains(e.target as Node)) {
+      if (sortMenuOpen && sortMenuRef.current && !sortMenuRef.current.contains(e.target as Node)) {
         setSortMenuOpen(false);
+      }
+      if (
+        ratingMenuOpen &&
+        ratingMenuRef.current &&
+        !ratingMenuRef.current.contains(e.target as Node)
+      ) {
+        setRatingMenuOpen(false);
       }
     };
     window.addEventListener("pointerdown", handlePointerDown);
     return () => window.removeEventListener("pointerdown", handlePointerDown);
-  }, [sortMenuOpen]);
+  }, [sortMenuOpen, ratingMenuOpen]);
 
   const watchedCount = useMemo(
     () => archive.movies.filter((m) => m.list === "watched").length,
@@ -446,7 +384,7 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
     setPosterBusy(true);
     setFormError(null);
     try {
-      const dataUrl = await compressPosterFile(file);
+      const dataUrl = await compressAspectImage(file);
       setDraft((prev) => ({ ...prev, posterUrl: dataUrl }));
     } catch {
       setFormError("Could not process that image file. Try a JPG or PNG.");
@@ -848,10 +786,10 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                 </div>
               </div>
 
-              {/* Filter Ribbons: Year + Collapsible Mood Tags */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {/* Filter Ribbons: Year (left) + Collapsible Mood Tags (right-aligned, wraps cleanly) */}
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 {/* Year Filter Ribbon (Active on BOTH Watched & Watchlist) */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
                   <span className="mr-0.5 shrink-0 font-mono text-[10px] font-light tracking-wider text-sky-900/50 uppercase">
                     Year
                   </span>
@@ -882,9 +820,13 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                   ))}
                 </div>
 
-                {/* Collapsible Mood Tag Filter Ribbon (Top 4 + "+N more" toggle) */}
+                {/* Collapsible Mood Tag Filter Ribbon (right-aligned when compact, left-aligned when expanded) */}
                 {availableTags.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    className={`flex max-w-full min-w-0 flex-wrap items-center gap-1.5 ${
+                      moodsExpanded ? "w-full justify-start" : "ml-auto justify-end"
+                    }`}
+                  >
                     <span className="mr-0.5 shrink-0 font-mono text-[10px] font-light tracking-wider text-sky-900/50 uppercase">
                       Mood
                     </span>
@@ -1422,27 +1364,82 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                   </div>
 
                   {draft.list === "watched" && (
-                    <div className="space-y-1">
-                      <span className="block font-mono text-[10px] font-light tracking-wider text-sky-900/65 uppercase">
+                    <div ref={ratingMenuRef} className="relative space-y-1">
+                      <span className="block truncate font-mono text-[10px] font-light tracking-wider text-sky-900/65 uppercase">
                         Rating · {draft.rating.toFixed(1)} / 5.0
                       </span>
-                      <div className="flex h-9 items-center gap-1 rounded-lg border border-white/75 bg-white/32 px-2">
-                        <select
-                          aria-label="Rating score"
-                          value={draft.rating}
-                          onChange={(e) =>
-                            setDraft((prev) => ({ ...prev, rating: Number(e.target.value) }))
-                          }
-                          className="w-full cursor-pointer bg-transparent font-mono text-xs text-sky-950 outline-none"
+                      <button
+                        type="button"
+                        onClick={() => setRatingMenuOpen((prev) => !prev)}
+                        aria-haspopup="listbox"
+                        aria-expanded={ratingMenuOpen}
+                        aria-label="Rating score"
+                        className={`flex h-9 w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border px-2.5 text-left font-mono text-xs text-sky-950 transition-colors outline-none ${
+                          ratingMenuOpen
+                            ? "border-sky-400 bg-white/65"
+                            : "border-white/75 bg-white/38 hover:bg-white/55"
+                        }`}
+                      >
+                        <span className="tabular-nums">★ {draft.rating.toFixed(1)}</span>
+                        <span className="flex shrink-0 items-center gap-1">
+                          <StarRatingDisplay rating={draft.rating} size="sm" />
+                          <svg
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className={`h-3 w-3 text-sky-900/55 transition-transform duration-200 ${
+                              ratingMenuOpen ? "rotate-180" : ""
+                            }`}
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M4 6L8 10L12 6"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                      </button>
+
+                      {ratingMenuOpen && (
+                        <div
+                          role="listbox"
+                          aria-label="Rating options"
+                          className="aero-scroll animate-fade-soft absolute right-0 left-0 z-30 mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-white/90 bg-white/95 p-1 shadow-[0_14px_34px_-8px_rgba(20,76,104,0.22),inset_0_1px_0_rgba(255,255,255,1)] backdrop-blur-2xl"
                         >
-                          {RATING_STEPS.map((score) => (
-                            <option key={score} value={score}>
-                              ★ {score.toFixed(1)}
-                            </option>
-                          ))}
-                        </select>
-                        <StarRatingDisplay rating={draft.rating} size="sm" />
-                      </div>
+                          {[...RATING_STEPS].reverse().map((score) => {
+                            const selected = score === draft.rating;
+                            return (
+                              <button
+                                key={score}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                onClick={() => {
+                                  setDraft((prev) => ({ ...prev, rating: score }));
+                                  setRatingMenuOpen(false);
+                                }}
+                                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 font-mono text-xs transition-colors ${
+                                  selected
+                                    ? "bg-sky-100/85 font-normal text-sky-950"
+                                    : "font-light text-sky-900/80 hover:bg-sky-50/70 hover:text-sky-950"
+                                }`}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <span className="tabular-nums">{score.toFixed(1)}</span>
+                                  <StarRatingDisplay rating={score} size="sm" />
+                                </span>
+                                {selected && (
+                                  <span className="text-emerald-600" aria-hidden="true">
+                                    ✓
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

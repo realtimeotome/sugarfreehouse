@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useAdminSession } from "@/hooks/useAdminSession";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useMovieArchive } from "@/hooks/useMovieArchive";
+import { useReadingArchive } from "@/hooks/useReadingArchive";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
 import type { ViewMode, WidgetId } from "@/types/desktop";
 import { MovieArchiveModal } from "./archives/MovieArchiveModal";
+import { ReadingArchiveModal } from "./archives/ReadingArchiveModal";
 import { BottomTaskbar } from "./BottomTaskbar";
 import { DesktopBackground } from "./DesktopBackground";
 import { GlassModal } from "./GlassModal";
@@ -23,13 +25,14 @@ export function SugarFreeDesktop() {
   const [viewMode, setViewMode] = useState<ViewMode>("main");
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
-  const [activeArchive, setActiveArchive] = useState<"movies" | null>(null);
+  const [activeArchive, setActiveArchive] = useState<"movies" | "books" | null>(null);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
   const audioPlayer = useAudioPlayer();
   const adminSession = useAdminSession();
   const movieArchive = useMovieArchive();
+  const readingArchive = useReadingArchive();
 
   const enterHouse = () => {
     setActiveWidget(null);
@@ -196,6 +199,7 @@ export function SugarFreeDesktop() {
           <HouseSpaceView
             onReturnMain={returnToMain}
             onOpenMovies={() => setActiveArchive("movies")}
+            onOpenBooks={() => setActiveArchive("books")}
           />
         </div>
       </main>
@@ -223,6 +227,13 @@ export function SugarFreeDesktop() {
       {activeArchive === "movies" && (
         <MovieArchiveModal
           archive={movieArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
+      {activeArchive === "books" && (
+        <ReadingArchiveModal
+          archive={readingArchive}
           isAdmin={adminSession.isAdmin}
           onClose={() => setActiveArchive(null)}
         />

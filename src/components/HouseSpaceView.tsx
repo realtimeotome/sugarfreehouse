@@ -3,9 +3,14 @@
 interface HouseSpaceViewProps {
   onReturnMain: () => void;
   onOpenMovies: () => void;
+  onOpenBooks: () => void;
 }
 
-export function HouseSpaceView({ onReturnMain, onOpenMovies }: HouseSpaceViewProps) {
+export function HouseSpaceView({
+  onReturnMain,
+  onOpenMovies,
+  onOpenBooks,
+}: HouseSpaceViewProps) {
   return (
     <section
       aria-label="3D Beach Villa Space"
@@ -15,7 +20,7 @@ export function HouseSpaceView({ onReturnMain, onOpenMovies }: HouseSpaceViewPro
         [Future 3D Canvas Slot]
         Replace this placeholder card with a React Three Fiber <Canvas> when the Blender (.glb) model is ready.
       */}
-      <div className="aero-glass mx-auto flex w-full max-w-md flex-col items-center rounded-2xl px-6 py-9 text-center sm:px-9 sm:py-11">
+      <div className="aero-glass mx-auto flex w-full max-w-lg flex-col items-center rounded-2xl px-6 py-9 text-center sm:px-9 sm:py-11">
         {/* Glass 3D Cube Placeholder Icon */}
         <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[14px] border border-white/80 bg-gradient-to-br from-white/65 via-sky-100/50 to-emerald-100/45 shadow-[0_12px_28px_rgba(14,165,233,0.16),inset_0_1px_2px_rgba(255,255,255,0.95)]">
           <svg
@@ -68,32 +73,56 @@ export function HouseSpaceView({ onReturnMain, onOpenMovies }: HouseSpaceViewPro
           A Blender (.glb) 3D space will be connected here soon.
         </p>
 
-        {/* Interactive Furniture Preview Slots (Connects directly to 3D objects later) */}
+        {/* Interactive Furniture Preview Slots (Temporary until Blender .glb replaces this card) */}
         <div className="mt-6 w-full space-y-2 border-t border-white/55 pt-5 text-left">
           <p className="font-mono text-[10px] font-light tracking-widest text-sky-900/55 uppercase">
             Interactive Objects · Preview
           </p>
-          <button
-            type="button"
-            onClick={onOpenMovies}
-            className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-white/75 bg-white/30 px-3.5 py-2.5 transition-all hover:border-white hover:bg-white/55 hover:shadow-[0_8px_22px_-8px_rgba(14,165,233,0.28)] active:scale-[0.99]"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400/65" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-sky-300 to-emerald-400" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-sky-950">Cinema Archive</p>
-                <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
-                  1F Lounge · TV
-                </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={onOpenMovies}
+              className="group flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[12px] border border-white/75 bg-white/30 px-3.5 py-2.5 transition-all hover:border-white hover:bg-white/55 hover:shadow-[0_8px_22px_-8px_rgba(14,165,233,0.28)] active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400/65" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-sky-300 to-emerald-400" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-sky-950">Cinema Archive</p>
+                  <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
+                    1F Lounge · TV
+                  </p>
+                </div>
               </div>
-            </div>
-            <span className="shrink-0 rounded-md border border-white/75 bg-white/40 px-2 py-0.5 font-mono text-[10px] font-light text-sky-900/80 transition-colors group-hover:bg-white/75">
-              Open ›
-            </span>
-          </button>
+              <span className="shrink-0 font-mono text-[10px] font-light text-sky-900/70 transition-transform group-hover:translate-x-0.5">
+                ›
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenBooks}
+              className="group flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[12px] border border-white/75 bg-white/30 px-3.5 py-2.5 transition-all hover:border-white hover:bg-white/55 hover:shadow-[0_8px_22px_-8px_rgba(16,185,129,0.28)] active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/65" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-sky-950">Reading Archive</p>
+                  <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
+                    2F Study · Bookshelf
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] font-light text-sky-900/70 transition-transform group-hover:translate-x-0.5">
+                ›
+              </span>
+            </button>
+          </div>
         </div>
 
         <button
