@@ -17,6 +17,7 @@ import {
   type SpineTone,
 } from "@/data/books";
 import type { BookDraftInput, ReadingArchiveController } from "@/hooks/useReadingArchive";
+import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
 import { compressAspectImage } from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
@@ -337,6 +338,11 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
   }, [availableTags, tagsExpanded, effectiveTag]);
 
   const hiddenTagCount = Math.max(0, availableTags.length - visibleTags.length);
+
+  const { ribbonRef, yearGroupRef, tagGroupRef, isSingleLine } = useRibbonSingleLine(
+    `${viewMode.kind}|${activeStatus}|${availableYears.join(",")}|${visibleTags.join(",")}|${tagsExpanded}`,
+  );
+  const alignTagsLeft = tagsExpanded || !isSingleLine;
 
   const effectiveSort: BookSortBy =
     activeStatus !== "finished" && (sortBy === "rating-desc" || sortBy === "rating-asc")
@@ -810,6 +816,56 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {/* Compact Header View Switcher: Index <-> Glass Shelf (shown while browsing) */}
+            {viewMode.kind === "browse" && (
+              <div
+                role="group"
+                aria-label="Display mode"
+                className="inline-flex h-8 items-center rounded-lg border border-white/80 bg-white/36 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setBrowseDisplay("index")}
+                  aria-pressed={browseDisplay === "index"}
+                  title="Index list view"
+                  className={`flex h-full cursor-pointer items-center gap-1 rounded-[6px] px-2 font-mono text-[10px] transition-all ${
+                    browseDisplay === "index"
+                      ? "bg-white/90 font-normal text-sky-950 shadow-xs"
+                      : "font-light text-sky-900/65 hover:text-sky-950"
+                  }`}
+                >
+                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                    <path
+                      d="M3 4.5H13M3 8H13M3 11.5H13"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="hidden sm:inline">Index</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBrowseDisplay("shelf")}
+                  aria-pressed={browseDisplay === "shelf"}
+                  title="Glass bookshelf view"
+                  className={`flex h-full cursor-pointer items-center gap-1 rounded-[6px] px-2 font-mono text-[10px] transition-all ${
+                    browseDisplay === "shelf"
+                      ? "bg-white/90 font-normal text-sky-950 shadow-xs"
+                      : "font-light text-sky-900/65 hover:text-sky-950"
+                  }`}
+                >
+                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                    <rect x="2.8" y="3" width="2.4" height="9" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                    <rect x="6.5" y="4" width="3" height="8" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                    <rect x="10.8" y="2.6" width="2.4" height="9.4" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                    <path d="M2 13.5H14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                  <span className="hidden sm:inline">Shelf</span>
+                </button>
+              </div>
+            )}
+
             {/* Admin-Only Touch Tab: Log Book */}
             {isAdmin && viewMode.kind !== "form" && (
               <button
@@ -893,40 +949,8 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                   ))}
                 </div>
 
-                {/* Right Toolbar: Index/Shelf Toggle + Favorites + Glass Sort + Search */}
+                {/* Right Toolbar: Favorites + Glass Sort + Search */}
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Index <-> Bookshelf View Mode Switcher */}
-                  <div
-                    role="group"
-                    aria-label="Display mode"
-                    className="inline-flex h-8 items-center rounded-lg border border-white/70 bg-white/25 p-0.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setBrowseDisplay("index")}
-                      aria-pressed={browseDisplay === "index"}
-                      className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[10px] transition-all ${
-                        browseDisplay === "index"
-                          ? "bg-white/80 font-normal text-sky-950 shadow-xs"
-                          : "font-light text-sky-900/65 hover:text-sky-950"
-                      }`}
-                    >
-                      Index
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBrowseDisplay("shelf")}
-                      aria-pressed={browseDisplay === "shelf"}
-                      className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[10px] transition-all ${
-                        browseDisplay === "shelf"
-                          ? "bg-white/80 font-normal text-sky-950 shadow-xs"
-                          : "font-light text-sky-900/65 hover:text-sky-950"
-                      }`}
-                    >
-                      Shelf
-                    </button>
-                  </div>
-
                   {/* Favorites Filter */}
                   <button
                     type="button"
@@ -1030,10 +1054,16 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                 </div>
               </div>
 
-              {/* Filter Ribbons: Year (left) + Collapsible Tags (right-aligned, wraps cleanly) */}
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {/* Filter Ribbons: Year (left) + Collapsible Tags (right when single line, auto left-aligned on 2 lines) */}
+              <div
+                ref={ribbonRef}
+                className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+              >
                 {availableYears.length > 0 && (
-                  <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
+                  <div
+                    ref={yearGroupRef}
+                    className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5"
+                  >
                     <span className="mr-0.5 shrink-0 font-mono text-[10px] font-light tracking-wider text-sky-900/50 uppercase">
                       Year
                     </span>
@@ -1067,8 +1097,9 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
 
                 {availableTags.length > 0 && (
                   <div
+                    ref={tagGroupRef}
                     className={`flex max-w-full min-w-0 flex-wrap items-center gap-1.5 ${
-                      tagsExpanded ? "w-full justify-start" : "ml-auto justify-end"
+                      alignTagsLeft ? "w-full justify-start" : "ml-auto justify-end"
                     }`}
                   >
                     <span className="mr-0.5 shrink-0 font-mono text-[10px] font-light tracking-wider text-sky-900/50 uppercase">

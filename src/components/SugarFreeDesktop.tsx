@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useAdminSession } from "@/hooks/useAdminSession";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
+import { useFoodArchive } from "@/hooks/useFoodArchive";
 import { useMovieArchive } from "@/hooks/useMovieArchive";
 import { useReadingArchive } from "@/hooks/useReadingArchive";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
 import type { ViewMode, WidgetId } from "@/types/desktop";
+import { FoodArchiveModal } from "./archives/FoodArchiveModal";
 import { MovieArchiveModal } from "./archives/MovieArchiveModal";
 import { ReadingArchiveModal } from "./archives/ReadingArchiveModal";
 import { BottomTaskbar } from "./BottomTaskbar";
@@ -25,7 +27,7 @@ export function SugarFreeDesktop() {
   const [viewMode, setViewMode] = useState<ViewMode>("main");
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
-  const [activeArchive, setActiveArchive] = useState<"movies" | "books" | null>(null);
+  const [activeArchive, setActiveArchive] = useState<"movies" | "books" | "foods" | null>(null);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
@@ -33,6 +35,7 @@ export function SugarFreeDesktop() {
   const adminSession = useAdminSession();
   const movieArchive = useMovieArchive();
   const readingArchive = useReadingArchive();
+  const foodArchive = useFoodArchive();
 
   const enterHouse = () => {
     setActiveWidget(null);
@@ -200,6 +203,7 @@ export function SugarFreeDesktop() {
             onReturnMain={returnToMain}
             onOpenMovies={() => setActiveArchive("movies")}
             onOpenBooks={() => setActiveArchive("books")}
+            onOpenFoods={() => setActiveArchive("foods")}
           />
         </div>
       </main>
@@ -234,6 +238,13 @@ export function SugarFreeDesktop() {
       {activeArchive === "books" && (
         <ReadingArchiveModal
           archive={readingArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
+      {activeArchive === "foods" && (
+        <FoodArchiveModal
+          archive={foodArchive}
           isAdmin={adminSession.isAdmin}
           onClose={() => setActiveArchive(null)}
         />

@@ -10,6 +10,7 @@ import {
   type MovieSortBy,
 } from "@/data/movies";
 import type { MovieArchiveController, MovieDraftInput } from "@/hooks/useMovieArchive";
+import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
 import { compressAspectImage } from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
@@ -240,6 +241,11 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
   }, [availableTags, moodsExpanded, effectiveTag]);
 
   const hiddenMoodCount = Math.max(0, availableTags.length - visibleMoodTags.length);
+
+  const { ribbonRef, yearGroupRef, tagGroupRef, isSingleLine } = useRibbonSingleLine(
+    `${viewMode.kind}|${activeList}|${availableYears.join(",")}|${visibleMoodTags.join(",")}|${moodsExpanded}`,
+  );
+  const alignMoodsLeft = moodsExpanded || !isSingleLine;
 
   const effectiveSort: MovieSortBy =
     activeList === "watchlist" && (sortBy === "rating-desc" || sortBy === "rating-asc")
@@ -786,10 +792,16 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                 </div>
               </div>
 
-              {/* Filter Ribbons: Year (left) + Collapsible Mood Tags (right-aligned, wraps cleanly) */}
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {/* Filter Ribbons: Year (left) + Collapsible Mood Tags (right when single line, auto left-aligned on 2 lines) */}
+              <div
+                ref={ribbonRef}
+                className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+              >
                 {/* Year Filter Ribbon (Active on BOTH Watched & Watchlist) */}
-                <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
+                <div
+                  ref={yearGroupRef}
+                  className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5"
+                >
                   <span className="mr-0.5 shrink-0 font-mono text-[10px] font-light tracking-wider text-sky-900/50 uppercase">
                     Year
                   </span>
@@ -820,11 +832,12 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                   ))}
                 </div>
 
-                {/* Collapsible Mood Tag Filter Ribbon (right-aligned when compact, left-aligned when expanded) */}
+                {/* Collapsible Mood Tag Filter Ribbon (right when single line, left-aligned when 2 lines or expanded) */}
                 {availableTags.length > 0 && (
                   <div
+                    ref={tagGroupRef}
                     className={`flex max-w-full min-w-0 flex-wrap items-center gap-1.5 ${
-                      moodsExpanded ? "w-full justify-start" : "ml-auto justify-end"
+                      alignMoodsLeft ? "w-full justify-start" : "ml-auto justify-end"
                     }`}
                   >
                     <span className="mr-0.5 shrink-0 font-mono text-[10px] font-light tracking-wider text-sky-900/50 uppercase">

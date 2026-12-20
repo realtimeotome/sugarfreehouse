@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { INITIAL_MOVIES, PRESET_MOOD_TAGS, type MovieEntry } from "@/data/movies";
+import {
+  INITIAL_MOVIES,
+  PRESET_MOOD_TAGS,
+  type MovieEntry,
+  type MovieListType,
+} from "@/data/movies";
 
 const MOVIES_STORAGE_KEY = "sugarfreehouse_movies_v1";
 const CUSTOM_TAGS_STORAGE_KEY = "sugarfreehouse_movie_custom_tags_v1";
@@ -21,7 +26,7 @@ function loadInitialMovies(): MovieEntry[] {
     const normalized = parsed.map((item, idx) => {
       const id = String(item.id ?? `movie-${idx}-${Date.now()}`);
       const seedFallback = SEED_DEFAULTS_BY_ID.get(id);
-      const list = item.list === "watchlist" ? "watchlist" : "watched";
+      const list: MovieListType = item.list === "watchlist" ? "watchlist" : "watched";
 
       let tags: string[];
       if (Array.isArray(item.tags)) {
