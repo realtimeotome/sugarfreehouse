@@ -55,7 +55,7 @@
   - `Calendar · Weather`: 서울 실시간 날씨(Open-Meteo API) + 팝업 내 캘린더↔날씨 슬라이드 전환 + 날짜별 24시간제 일정 등록
   - `Guestbook`: 파란 유리 사과 PNG 아이콘(아이폰 세로 화면에서는 네모 위젯 하단 배치) + 방명록 & 대댓글
 - **우측 위젯**:
-  - `Updates`: Git/GitHub 실제 커밋 내역(KST `YYYY.MM.DD HH:MM`), 5개 초기 표시 + `+10` 더보기
+  - `Updates`: Git/GitHub 실제 커밋 내역(KST `YYYY.MM.DD HH:MM`), 5개 초기 표시 + `+5` 더보기
   - `Music`: HTML5 MP3 6곡 플레이어(`preload="none"`, 시크바, 볼륨, 이퀄라이저 애니메이션)
 
 ### 실시간 온라인/오프라인 중계 & 국가 위치 자동 연동 (Supabase + Vercel 단계에서 적용)

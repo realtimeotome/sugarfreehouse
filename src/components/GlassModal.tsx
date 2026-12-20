@@ -243,7 +243,7 @@ export function GlassModal({
   const [eventInput, setEventInput] = useState("");
   const [eventTimeInput, setEventTimeInput] = useState("");
 
-  // Updates pagination: show 5 initially, +10 on each "Load more"
+  // Updates pagination: show 5 initially, +5 on each "Load more"
   const [visibleUpdatesCount, setVisibleUpdatesCount] = useState(5);
   const [lastBatchStartIndex, setLastBatchStartIndex] = useState(0);
 
@@ -487,14 +487,14 @@ export function GlassModal({
 
   const visibleUpdates = updates.slice(0, visibleUpdatesCount);
   const remainingUpdates = Math.max(0, updates.length - visibleUpdatesCount);
-  const nextLoadBatch = Math.min(10, remainingUpdates);
+  const nextLoadBatch = Math.min(5, remainingUpdates);
 
   const handleLoadMoreUpdates = () => {
     const listEl = updatesListRef.current;
     const prevScrollTop = listEl?.scrollTop ?? 0;
     const prevCount = visibleUpdatesCount;
     setLastBatchStartIndex(prevCount);
-    setVisibleUpdatesCount((prev) => prev + 10);
+    setVisibleUpdatesCount((prev) => prev + 5);
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -924,7 +924,7 @@ export function GlassModal({
             </div>
           )}
 
-          {/* === UPDATES (Live Git / GitHub Commit Log: 5 initially + 10 per Load More) === */}
+          {/* === UPDATES (Live Git / GitHub Commit Log: 5 initially + 5 per Load More) === */}
           {activeWidget === "updates" && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-[11px] text-sky-900/70">
