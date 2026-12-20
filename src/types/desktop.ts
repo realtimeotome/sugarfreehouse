@@ -1,6 +1,6 @@
 export type ViewMode = "main" | "house";
 
-export type WidgetId = "about" | "weather" | "updates" | "music" | "guestbook";
+export type WidgetId = "about" | "weather" | "updates" | "music" | "guestbook" | "admin";
 
 export interface WeatherData {
   temperature: number;

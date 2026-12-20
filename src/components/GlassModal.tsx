@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { UpdateLogItem } from "@/data/updates";
+import type { AdminSessionController } from "@/hooks/useAdminSession";
 import { formatAudioTime, type AudioPlayerController } from "@/hooks/useAudioPlayer";
 import { describeWeatherCode } from "@/hooks/useSeoulWeather";
 import type { WeatherData, WidgetId } from "@/types/desktop";
@@ -18,6 +19,7 @@ interface GlassModalProps {
   updatesLoading: boolean;
   onRefreshUpdates: () => void;
   audioPlayer: AudioPlayerController;
+  adminSession: AdminSessionController;
   onClose: () => void;
 }
 
@@ -53,6 +55,7 @@ const MODAL_TITLES: Record<WidgetId, string> = {
   updates: "Updates",
   music: "Music",
   guestbook: "Guestbook",
+  admin: "Admin Login",
 };
 
 const MODAL_PATH: Record<WidgetId, string> = {
@@ -61,6 +64,7 @@ const MODAL_PATH: Record<WidgetId, string> = {
   updates: "C:\\SugarFreeHouse\\Changelog.txt",
   music: "C:\\SugarFreeHouse\\Player.exe",
   guestbook: "C:\\SugarFreeHouse\\Guestbook.txt",
+  admin: "C:\\SugarFreeHouse\\Auth.exe",
 };
 
 const MONTHS_FULL = [
@@ -213,6 +217,7 @@ export function GlassModal({
   updatesLoading,
   onRefreshUpdates,
   audioPlayer,
+  adminSession,
   onClose,
 }: GlassModalProps) {
   // Calendar / Weather internal modal view ("calendar" <-> "weather")
@@ -237,6 +242,11 @@ export function GlassModal({
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyAuthorInput, setReplyAuthorInput] = useState("");
   const [replyMessageInput, setReplyMessageInput] = useState("");
+
+  // Admin login form state (skeleton ready for Supabase Auth)
+  const [loginIdInput, setLoginIdInput] = useState("");
+  const [loginPasswordInput, setLoginPasswordInput] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!activeWidget) return;
@@ -363,6 +373,17 @@ export function GlassModal({
     );
   };
 
+  const handleAdminSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = adminSession.signIn(loginIdInput, loginPasswordInput);
+    if (!result.ok) {
+      setLoginError(result.error ?? "Sign in failed.");
+      return;
+    }
+    setLoginError(null);
+    setLoginPasswordInput("");
+  };
+
   if (!activeWidget) return null;
 
   const weatherMeta = weather ? describeWeatherCode(weather.weatherCode) : null;
@@ -418,7 +439,9 @@ export function GlassModal({
                   ? cwTab === "calendar"
                     ? "Calendar"
                     : "Weather (Seoul)"
-                  : MODAL_TITLES[activeWidget]}
+                  : activeWidget === "admin" && adminSession.isAdmin
+                    ? "Admin Mode"
+                    : MODAL_TITLES[activeWidget]}
               </h2>
               <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
                 {MODAL_PATH[activeWidget]}
@@ -1044,6 +1067,143 @@ export function GlassModal({
                     );
                   })}
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* === ADMIN LOGIN SKELETON (Ready for Supabase Auth) === */}
+          {activeWidget === "admin" && (
+            <div className="space-y-4">
+              {adminSession.isAdmin ? (
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-3 rounded-[10px] border border-emerald-200/80 bg-emerald-50/45 px-4 py-3.5">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        <p className="text-xs font-medium text-emerald-900">Owner Mode Active</p>
+                      </div>
+                      <p className="mt-1 truncate font-mono text-xs font-light text-sky-950/85">
+                        {adminSession.adminId}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-md border border-white/75 bg-white/45 px-2 py-0.5 font-mono text-[10px] font-light text-emerald-800">
+                      UNLOCKED
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 rounded-[10px] border border-white/65 bg-white/25 p-3.5 text-xs">
+                    <p className="font-medium text-sky-950/85">Owner Permissions (Upcoming)</p>
+                    <ul className="space-y-1 font-light text-sky-900/75">
+                      <li>· Add &amp; edit internal archive entries (Book notes, Logs)</li>
+                      <li>· Manage calendar schedules &amp; guestbook moderation</li>
+                      <li>· Public visitors remain view-only + guestbook comments</li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      adminSession.signOut();
+                      setLoginIdInput("");
+                      setLoginPasswordInput("");
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-center rounded-[10px] border border-white/75 bg-white/35 py-2.5 text-xs font-medium text-sky-950 transition-all hover:bg-rose-400/80 hover:text-white active:scale-[0.99]"
+                  >
+                    Sign out &amp; Lock
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleAdminSubmit} className="space-y-3.5">
+                  <div className="flex items-center gap-3 rounded-[10px] border border-white/65 bg-white/26 px-3.5 py-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-white/75 bg-white/40 text-sky-700">
+                      <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
+                        <rect
+                          x="4"
+                          y="9"
+                          width="12"
+                          height="8"
+                          rx="2"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d="M6.8 9V6.6C6.8 4.8 8.2 3.4 10 3.4C11.8 3.4 13.2 4.8 13.2 6.6V9"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="10" cy="13" r="1.2" fill="currentColor" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-sky-950">Owner Access</p>
+                      <p className="text-[11px] font-light text-sky-900/70">
+                        Sign in to add or edit archive content.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="admin-id-input"
+                        className="block font-mono text-[10px] font-light tracking-wider text-sky-900/70 uppercase"
+                      >
+                        ID / Email
+                      </label>
+                      <input
+                        id="admin-id-input"
+                        type="text"
+                        autoComplete="username"
+                        value={loginIdInput}
+                        onChange={(e) => {
+                          setLoginIdInput(e.target.value);
+                          setLoginError(null);
+                        }}
+                        placeholder="realtimeotome"
+                        className="h-9 w-full rounded-lg border border-white/70 bg-white/35 px-3 text-[15px] font-light text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-9 sm:text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="admin-password-input"
+                        className="block font-mono text-[10px] font-light tracking-wider text-sky-900/70 uppercase"
+                      >
+                        Password
+                      </label>
+                      <input
+                        id="admin-password-input"
+                        type="password"
+                        autoComplete="current-password"
+                        value={loginPasswordInput}
+                        onChange={(e) => {
+                          setLoginPasswordInput(e.target.value);
+                          setLoginError(null);
+                        }}
+                        placeholder="••••••••"
+                        className="h-9 w-full rounded-lg border border-white/70 bg-white/35 px-3 text-[15px] font-light text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-9 sm:text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {loginError && (
+                    <p className="rounded-lg border border-rose-200/80 bg-rose-50/60 px-2.5 py-1.5 text-[11px] text-rose-700">
+                      {loginError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="aero-aqua-btn flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] text-xs font-medium tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99]"
+                  >
+                    <span className="relative z-10">Sign in</span>
+                  </button>
+
+                  <p className="text-center font-mono text-[10px] font-light text-sky-900/55">
+                    Auth UI skeleton · Supabase Auth connects here later
+                  </p>
+                </form>
               )}
             </div>
           )}

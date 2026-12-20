@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAdminSession } from "@/hooks/useAdminSession";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
@@ -24,6 +25,7 @@ export function SugarFreeDesktop() {
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
   const audioPlayer = useAudioPlayer();
+  const adminSession = useAdminSession();
 
   const enterHouse = () => {
     setActiveWidget(null);
@@ -56,6 +58,8 @@ export function SugarFreeDesktop() {
       <TopBar
         viewMode={viewMode}
         isDesktopHidden={isDesktopHidden}
+        isAdmin={adminSession.isAdmin}
+        onAdminClick={() => setActiveWidget("admin")}
         onToggleDesktopHidden={handleToggleDesktopHidden}
       />
 
@@ -195,6 +199,7 @@ export function SugarFreeDesktop() {
           updatesLoading={updatesLoading}
           onRefreshUpdates={refreshUpdates}
           audioPlayer={audioPlayer}
+          adminSession={adminSession}
           onClose={() => setActiveWidget(null)}
         />
       )}
