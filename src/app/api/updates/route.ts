@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { promisify } from "node:util";
 import {
   formatKstDateTime,
@@ -11,7 +13,55 @@ const execFileAsync = promisify(execFile);
 const GITHUB_COMMITS_URL =
   "https://api.github.com/repos/realtimeotome/sugarfreehouse/commits?per_page=100";
 
-async function readLocalGitUpdates(): Promise<UpdateLogItem[] | null> {
+const GITHUB_CACHE_TTL_MS = 60_000;
+
+interface UpdatesCache {
+  headHash: string | null;
+  source: "git" | "github";
+  updates: UpdateLogItem[];
+  fetchedAt: number;
+}
+
+let cachedUpdates: UpdatesCache | null = null;
+let inflightLocalGit: Promise<UpdateLogItem[] | null> | null = null;
+
+async function readLocalGitHead(): Promise<string | null> {
+  const gitDir = path.join(process.cwd(), ".git");
+  try {
+    const headRaw = (await readFile(path.join(gitDir, "HEAD"), "utf8")).trim();
+    if (!headRaw) return null;
+
+    if (!headRaw.startsWith("ref:")) {
+      return headRaw;
+    }
+
+    const refPath = headRaw.replace(/^ref:\s*/, "").trim();
+    try {
+      const refHash = (await readFile(path.join(gitDir, refPath), "utf8")).trim();
+      if (refHash) return refHash;
+    } catch {
+      // Fall through to packed-refs lookup
+    }
+
+    try {
+      const packed = await readFile(path.join(gitDir, "packed-refs"), "utf8");
+      for (const line of packed.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("^")) continue;
+        const [hash, name] = trimmed.split(/\s+/);
+        if (name === refPath && hash) return hash;
+      }
+    } catch {
+      // No packed-refs file
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function runLocalGitLog(): Promise<UpdateLogItem[] | null> {
   try {
     const { stdout } = await execFileAsync(
       "git",
@@ -22,7 +72,7 @@ async function readLocalGitUpdates(): Promise<UpdateLogItem[] | null> {
         "--date=iso-strict",
         "--pretty=format:%H%x1f%h%x1f%ad%x1f%s%x1f%b%x1e",
       ],
-      { cwd: process.cwd(), timeout: 3000 },
+      { cwd: process.cwd(), timeout: 15_000, maxBuffer: 4 * 1024 * 1024 },
     );
 
     const records = stdout
@@ -55,6 +105,15 @@ async function readLocalGitUpdates(): Promise<UpdateLogItem[] | null> {
   }
 }
 
+async function readLocalGitUpdates(): Promise<UpdateLogItem[] | null> {
+  if (!inflightLocalGit) {
+    inflightLocalGit = runLocalGitLog().finally(() => {
+      inflightLocalGit = null;
+    });
+  }
+  return inflightLocalGit;
+}
+
 interface GitHubCommitApiItem {
   sha?: string;
   commit?: {
@@ -64,7 +123,7 @@ interface GitHubCommitApiItem {
   };
 }
 
-async function readGitHubUpdates(): Promise<UpdateLogItem[]> {
+async function readGitHubUpdates(): Promise<UpdateLogItem[] | null> {
   try {
     const res = await fetch(GITHUB_COMMITS_URL, {
       cache: "no-store",
@@ -73,9 +132,9 @@ async function readGitHubUpdates(): Promise<UpdateLogItem[]> {
         "User-Agent": "sugarfreehouse-app",
       },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const items = (await res.json()) as GitHubCommitApiItem[];
-    if (!Array.isArray(items)) return [];
+    if (!Array.isArray(items)) return null;
 
     return items.map((item) => {
       const fullHash = String(item.sha ?? "");
@@ -99,7 +158,7 @@ async function readGitHubUpdates(): Promise<UpdateLogItem[]> {
       };
     });
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -107,18 +166,74 @@ export async function GET(request: Request) {
   // Reading request.url ensures fresh dynamic evaluation on every request
   void request.url;
 
-  const localUpdates = await readLocalGitUpdates();
-  const updates = localUpdates ?? (await readGitHubUpdates());
+  const headHash = await readLocalGitHead();
+
+  // Fast path: local git HEAD hasn't changed since our last read (<1ms, no subprocess)
+  if (
+    headHash &&
+    cachedUpdates?.source === "git" &&
+    cachedUpdates.headHash === headHash &&
+    cachedUpdates.updates.length > 0
+  ) {
+    return Response.json(
+      { updates: cachedUpdates.updates, source: "git" },
+      { headers: { "Cache-Control": "no-store, max-age=0" } },
+    );
+  }
+
+  // Local repo present: read git log (deduplicated, generous 15s timeout)
+  if (headHash) {
+    const localUpdates = await readLocalGitUpdates();
+    if (localUpdates && localUpdates.length > 0) {
+      cachedUpdates = {
+        headHash,
+        source: "git",
+        updates: localUpdates,
+        fetchedAt: Date.now(),
+      };
+      return Response.json(
+        { updates: localUpdates, source: "git" },
+        { headers: { "Cache-Control": "no-store, max-age=0" } },
+      );
+    }
+  }
+
+  // Deployed environment without .git (or fallback): use GitHub API with short TTL cache
+  if (
+    cachedUpdates?.source === "github" &&
+    Date.now() - cachedUpdates.fetchedAt < GITHUB_CACHE_TTL_MS &&
+    cachedUpdates.updates.length > 0
+  ) {
+    return Response.json(
+      { updates: cachedUpdates.updates, source: "github" },
+      { headers: { "Cache-Control": "no-store, max-age=0" } },
+    );
+  }
+
+  const githubUpdates = await readGitHubUpdates();
+  if (githubUpdates && githubUpdates.length > 0) {
+    cachedUpdates = {
+      headHash: null,
+      source: "github",
+      updates: githubUpdates,
+      fetchedAt: Date.now(),
+    };
+    return Response.json(
+      { updates: githubUpdates, source: "github" },
+      { headers: { "Cache-Control": "no-store, max-age=0" } },
+    );
+  }
+
+  // Preserve last known updates on transient errors instead of wiping the UI
+  if (cachedUpdates && cachedUpdates.updates.length > 0) {
+    return Response.json(
+      { updates: cachedUpdates.updates, source: cachedUpdates.source },
+      { headers: { "Cache-Control": "no-store, max-age=0" } },
+    );
+  }
 
   return Response.json(
-    {
-      updates,
-      source: localUpdates !== null ? "git" : "github",
-    },
-    {
-      headers: {
-        "Cache-Control": "no-store, max-age=0",
-      },
-    },
+    { updates: [], source: headHash ? "git" : "github" },
+    { headers: { "Cache-Control": "no-store, max-age=0" } },
   );
 }

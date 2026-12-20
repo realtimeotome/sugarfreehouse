@@ -23,7 +23,7 @@ export function useUpdateLogs() {
 
   const refreshUpdates = useCallback(async () => {
     const items = await loadUpdatesFromApi();
-    if (items) {
+    if (items && items.length > 0) {
       setUpdates(items);
     }
     setLoading(false);
@@ -35,7 +35,7 @@ export function useUpdateLogs() {
     async function sync() {
       const items = await loadUpdatesFromApi(controller.signal);
       if (controller.signal.aborted) return;
-      if (items) {
+      if (items && items.length > 0) {
         setUpdates(items);
       }
       setLoading(false);
