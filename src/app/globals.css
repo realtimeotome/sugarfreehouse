@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-sans-ui), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-display: var(--font-display-ui), Georgia, serif;
-  --font-mono: var(--font-mono-ui), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-sans-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  --font-display: var(--font-display-ui), "Noto Serif KR", "Noto Serif JP", Georgia, serif;
+  --font-mono: var(--font-mono-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
@@ -20,7 +20,7 @@
 
 body {
   color: var(--aero-text);
-  font-family: var(--font-sans-ui), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-family: var(--font-sans-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
   font-weight: 300;
   background: #edf8fc;
 }
@@ -118,11 +118,16 @@ body {
     0 1px 0 rgba(255, 255, 255, 0.62);
 }
 
-/* Mid-2000s Glossy Frutiger Aero Lime/Green Start Button */
+/* Mid-2000s Glossy Frutiger Aero Lime/Green Start Button (Safari/WebKit-safe compositing) */
 .aero-start-btn {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(
+  isolation: isolate;
+  appearance: none;
+  -webkit-appearance: none;
+  transform: translateZ(0);
+  background-color: #2fc25b;
+  background-image: linear-gradient(
     180deg,
     #b6f26b 0%,
     #52d44c 48%,
@@ -197,9 +202,9 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.72);
 }
 
-/* Temporary Translucent Glass Title for SUGARFREEHOUSE (Instrument Serif) */
+/* Temporary Translucent Glass Title for SUGARFREEHOUSE (Instrument Serif + Noto Serif KR/JP) */
 .aero-title-glass {
-  font-family: var(--font-display-ui), Georgia, serif;
+  font-family: var(--font-display-ui), "Noto Serif KR", "Noto Serif JP", Georgia, serif;
   font-weight: 400;
   background: linear-gradient(
     180deg,
@@ -216,11 +221,16 @@ body {
     drop-shadow(0 2px 6px rgba(15, 58, 78, 0.22));
 }
 
-/* Subtle glossy button for small controls (Play, Return) */
+/* Subtle glossy button for small controls (Play, Return, Log Film — Safari-safe) */
 .aero-aqua-btn {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(
+  isolation: isolate;
+  appearance: none;
+  -webkit-appearance: none;
+  transform: translateZ(0);
+  background-color: #2bb8eb;
+  background-image: linear-gradient(
     180deg,
     #8be0fc 0%,
     #4cc5f5 48%,

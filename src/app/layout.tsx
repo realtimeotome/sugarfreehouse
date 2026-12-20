@@ -64,6 +64,16 @@ export default function RootLayout({
       lang="en"
       className={`${dmSans.variable} ${instrumentSerif.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* Unified EN/KO/JP CJK companion fonts (dynamic unicode-range subsetting, lightweight) */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@300;400;500&family=IBM+Plex+Sans+KR:wght@300;400;500&family=Noto+Serif+JP:wght@400&family=Noto+Serif+KR:wght@400&display=swap"
+        />
+      </head>
       <body className="h-full overflow-hidden font-light selection:bg-sky-200/80 selection:text-sky-950">
         {children}
       </body>

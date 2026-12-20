@@ -2,9 +2,10 @@
 
 interface HouseSpaceViewProps {
   onReturnMain: () => void;
+  onOpenMovies: () => void;
 }
 
-export function HouseSpaceView({ onReturnMain }: HouseSpaceViewProps) {
+export function HouseSpaceView({ onReturnMain, onOpenMovies }: HouseSpaceViewProps) {
   return (
     <section
       aria-label="3D Beach Villa Space"
@@ -67,10 +68,38 @@ export function HouseSpaceView({ onReturnMain }: HouseSpaceViewProps) {
           A Blender (.glb) 3D space will be connected here soon.
         </p>
 
+        {/* Interactive Furniture Preview Slots (Connects directly to 3D objects later) */}
+        <div className="mt-6 w-full space-y-2 border-t border-white/55 pt-5 text-left">
+          <p className="font-mono text-[10px] font-light tracking-widest text-sky-900/55 uppercase">
+            Interactive Objects · Preview
+          </p>
+          <button
+            type="button"
+            onClick={onOpenMovies}
+            className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-white/75 bg-white/30 px-3.5 py-2.5 transition-all hover:border-white hover:bg-white/55 hover:shadow-[0_8px_22px_-8px_rgba(14,165,233,0.28)] active:scale-[0.99]"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400/65" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-sky-300 to-emerald-400" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-sky-950">Cinema Archive</p>
+                <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
+                  1F Lounge · TV
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-md border border-white/75 bg-white/40 px-2 py-0.5 font-mono text-[10px] font-light text-sky-900/80 transition-colors group-hover:bg-white/75">
+              Open ›
+            </span>
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={onReturnMain}
-          className="aero-aqua-btn mt-7 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-bold tracking-wide text-white transition-transform hover:scale-[1.03] active:scale-[0.98] sm:text-sm"
+          className="aero-aqua-btn mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-bold tracking-wide text-white transition-transform hover:scale-[1.03] active:scale-[0.98] sm:text-sm"
         >
           <svg
             viewBox="0 0 16 16"

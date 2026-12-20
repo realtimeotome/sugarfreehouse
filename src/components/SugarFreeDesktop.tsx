@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useAdminSession } from "@/hooks/useAdminSession";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
+import { useMovieArchive } from "@/hooks/useMovieArchive";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
 import type { ViewMode, WidgetId } from "@/types/desktop";
+import { MovieArchiveModal } from "./archives/MovieArchiveModal";
 import { BottomTaskbar } from "./BottomTaskbar";
 import { DesktopBackground } from "./DesktopBackground";
 import { GlassModal } from "./GlassModal";
@@ -21,19 +23,23 @@ export function SugarFreeDesktop() {
   const [viewMode, setViewMode] = useState<ViewMode>("main");
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
+  const [activeArchive, setActiveArchive] = useState<"movies" | null>(null);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
   const audioPlayer = useAudioPlayer();
   const adminSession = useAdminSession();
+  const movieArchive = useMovieArchive();
 
   const enterHouse = () => {
     setActiveWidget(null);
+    setActiveArchive(null);
     setIsDesktopHidden(false);
     setViewMode("house");
   };
 
   const returnToMain = () => {
+    setActiveArchive(null);
     setViewMode("main");
   };
 
@@ -187,7 +193,10 @@ export function SugarFreeDesktop() {
               : "pointer-events-none scale-[1.02] opacity-0"
           }`}
         >
-          <HouseSpaceView onReturnMain={returnToMain} />
+          <HouseSpaceView
+            onReturnMain={returnToMain}
+            onOpenMovies={() => setActiveArchive("movies")}
+          />
         </div>
       </main>
 
@@ -207,6 +216,15 @@ export function SugarFreeDesktop() {
           audioPlayer={audioPlayer}
           adminSession={adminSession}
           onClose={() => setActiveWidget(null)}
+        />
+      )}
+
+      {/* 6. Large Interior Archive Modals (triggered from 3D House furniture objects) */}
+      {activeArchive === "movies" && (
+        <MovieArchiveModal
+          archive={movieArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
         />
       )}
     </div>

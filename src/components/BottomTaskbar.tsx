@@ -42,7 +42,9 @@ export function BottomTaskbar({ viewMode, onStartClick }: BottomTaskbarProps) {
             aria-label={viewMode === "main" ? "Enter 3D Space" : "Return to Main"}
             className="aero-start-btn flex h-8 cursor-pointer items-center justify-center rounded-lg px-3.5 text-xs font-bold tracking-wide text-white sm:h-8.5 sm:px-4.5 sm:text-sm"
           >
-            <span className="drop-shadow-[0_1px_1px_rgba(11,94,45,0.45)]">Start!</span>
+            <span className="relative z-10 drop-shadow-[0_1px_1px_rgba(11,94,45,0.45)]">
+              Start!
+            </span>
           </button>
         </div>
 
