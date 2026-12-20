@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-sans-ui), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-display: var(--font-display), var(--font-sans-ui), sans-serif;
+  --font-display: var(--font-display-ui), Georgia, serif;
   --font-mono: var(--font-mono-ui), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -20,7 +20,7 @@
 
 body {
   color: var(--aero-text);
-  font-family: var(--font-sans);
+  font-family: var(--font-sans-ui), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   font-weight: 300;
   background: #edf8fc;
 }
@@ -199,7 +199,7 @@ body {
 
 /* Temporary Translucent Glass Title for SUGARFREEHOUSE (Instrument Serif) */
 .aero-title-glass {
-  font-family: var(--font-display);
+  font-family: var(--font-display-ui), Georgia, serif;
   font-weight: 400;
   background: linear-gradient(
     180deg,
