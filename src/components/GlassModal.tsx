@@ -151,7 +151,7 @@ function loadInitialGuestbook(): GuestbookEntry[] {
     {
       id: "gb-seed-2",
       author: "Guest",
-      message: "Love the clear glass pear and Frutiger Aero vibe here.",
+      message: "Love the clear glass apple and Frutiger Aero vibe here.",
       date: "Dec 19, 2026",
       replies: [
         {
@@ -679,6 +679,7 @@ export function GlassModal({
                   <div
                     ref={calendarPanelRef}
                     aria-hidden={cwTab !== "calendar"}
+                    inert={cwTab !== "calendar"}
                     className={`w-1/2 shrink-0 space-y-3 transition-opacity duration-[380ms] ${
                       cwTab === "calendar" ? "opacity-100" : "pointer-events-none opacity-0"
                     }`}
@@ -865,6 +866,7 @@ export function GlassModal({
                   <div
                     ref={weatherPanelRef}
                     aria-hidden={cwTab !== "weather"}
+                    inert={cwTab !== "weather"}
                     className={`w-1/2 shrink-0 space-y-3 transition-opacity duration-[380ms] ${
                       cwTab === "weather" ? "opacity-100" : "pointer-events-none opacity-0"
                     }`}
@@ -1007,7 +1009,7 @@ export function GlassModal({
           {/* === GUESTBOOK === */}
           {activeWidget === "guestbook" && (
             <div className="space-y-3.5">
-              {/* Mini Pear Header */}
+              {/* Mini Apple Header */}
               <div className="flex items-center justify-between gap-3 rounded-[10px] border border-white/65 bg-white/26 px-3.5 py-2.5">
                 <div className="flex items-center gap-2.5">
                   <Image

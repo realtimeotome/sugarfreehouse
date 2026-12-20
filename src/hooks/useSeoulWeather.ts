@@ -31,10 +31,11 @@ export function useSeoulWeather() {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function fetchWeather() {
+    async function fetchWeather(isInitial: boolean) {
       try {
-        setLoading(true);
-        setError(null);
+        if (isInitial) {
+          setLoading(true);
+        }
         const res = await fetch(SEOUL_OPEN_METEO_URL, {
           signal: controller.signal,
           cache: "no-store",
@@ -51,6 +52,7 @@ export function useSeoulWeather() {
           throw new Error("Invalid weather payload");
         }
 
+        setError(null);
         setWeather({
           temperature: Math.round(current.temperature_2m * 10) / 10,
           weatherCode: Number(current.weather_code ?? 0),
@@ -59,20 +61,22 @@ export function useSeoulWeather() {
           updatedAt: String(current.time ?? ""),
         });
       } catch (err) {
-        if ((err as Error).name !== "AbortError") {
+        if ((err as Error).name !== "AbortError" && isInitial) {
           setError("Unable to load weather");
         }
       } finally {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && isInitial) {
           setLoading(false);
         }
       }
     }
 
-    fetchWeather();
+    void fetchWeather(true);
 
-    // Refresh every 15 minutes
-    const timer = setInterval(fetchWeather, 15 * 60 * 1000);
+    // Refresh silently every 15 minutes without flashing the loading skeleton
+    const timer = setInterval(() => {
+      void fetchWeather(false);
+    }, 15 * 60 * 1000);
     return () => {
       controller.abort();
       clearInterval(timer);

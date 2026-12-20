@@ -29,6 +29,7 @@ export function SugarFreeDesktop() {
 
   const enterHouse = () => {
     setActiveWidget(null);
+    setIsDesktopHidden(false);
     setViewMode("house");
   };
 
