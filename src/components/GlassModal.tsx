@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { UpdateLogItem } from "@/data/updates";
 import type { AdminSessionController } from "@/hooks/useAdminSession";
 import { formatAudioTime, type AudioPlayerController } from "@/hooks/useAudioPlayer";
@@ -232,6 +232,41 @@ export function GlassModal({
 
   // Updates pagination: show 5 initially, +10 on each "Load more"
   const [visibleUpdatesCount, setVisibleUpdatesCount] = useState(5);
+  const [lastBatchStartIndex, setLastBatchStartIndex] = useState(0);
+
+  // Modal exit transition state (smooth fade + subtle scale-out on close)
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  // Smooth transition refs for Calendar <-> Weather height/slide & Updates list scroll
+  const cwViewportRef = useRef<HTMLDivElement | null>(null);
+  const calendarPanelRef = useRef<HTMLDivElement | null>(null);
+  const weatherPanelRef = useRef<HTMLDivElement | null>(null);
+  const cwInitializedRef = useRef(false);
+  const updatesListRef = useRef<HTMLDivElement | null>(null);
+
+  const handleClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setVisibleUpdatesCount(5);
+      setLastBatchStartIndex(0);
+      setCalMonthOffset(0);
+      setCwTab("calendar");
+      setEventInput("");
+      setEventTimeInput("");
+      setIsClosing(false);
+      onClose();
+    }, 190);
+  }, [isClosing, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   // Guestbook local entries & reply state (ready to connect to a DB later)
   const [guestbookEntries, setGuestbookEntries] = useState<GuestbookEntry[]>(() =>
@@ -251,11 +286,45 @@ export function GlassModal({
   useEffect(() => {
     if (!activeWidget) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeWidget, onClose]);
+  }, [activeWidget, handleClose]);
+
+  // Smoothly animate Calendar <-> Weather viewport height without vertical snapping
+  useEffect(() => {
+    if (activeWidget !== "weather") {
+      cwInitializedRef.current = false;
+      return;
+    }
+
+    const viewport = cwViewportRef.current;
+    const targetPanel = cwTab === "calendar" ? calendarPanelRef.current : weatherPanelRef.current;
+    if (!viewport || !targetPanel) return;
+
+    const syncHeight = () => {
+      const nextHeight = targetPanel.offsetHeight;
+      if (nextHeight <= 0) return;
+
+      if (!cwInitializedRef.current) {
+        viewport.style.transition = "none";
+        viewport.style.height = `${nextHeight}px`;
+        void viewport.offsetHeight;
+        viewport.style.transition = "";
+        cwInitializedRef.current = true;
+      } else {
+        viewport.style.height = `${nextHeight}px`;
+      }
+    };
+
+    syncHeight();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(targetPanel);
+    return () => observer.disconnect();
+  }, [activeWidget, cwTab]);
 
   const persistEvents = (next: EventsByDate) => {
     setEventsByDate(next);
@@ -407,18 +476,30 @@ export function GlassModal({
   const remainingUpdates = Math.max(0, updates.length - visibleUpdatesCount);
   const nextLoadBatch = Math.min(10, remainingUpdates);
 
-  const handleClose = () => {
-    setVisibleUpdatesCount(5);
-    setCalMonthOffset(0);
-    setCwTab("calendar");
-    setEventInput("");
-    setEventTimeInput("");
-    onClose();
+  const handleLoadMoreUpdates = () => {
+    const listEl = updatesListRef.current;
+    const prevScrollTop = listEl?.scrollTop ?? 0;
+    const prevCount = visibleUpdatesCount;
+    setLastBatchStartIndex(prevCount);
+    setVisibleUpdatesCount((prev) => prev + 10);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = updatesListRef.current;
+        if (!el) return;
+        el.scrollTo({
+          top: Math.min(el.scrollHeight, prevScrollTop + 200),
+          behavior: "smooth",
+        });
+      });
+    });
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/6 p-3 backdrop-blur-[3px] sm:p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-slate-900/6 p-3 backdrop-blur-[3px] sm:p-4 ${
+        isClosing ? "animate-backdrop-out pointer-events-none" : "animate-backdrop-in"
+      }`}
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
@@ -426,7 +507,9 @@ export function GlassModal({
     >
       {/* 2000s Crystal Glass Popup Window */}
       <div
-        className="aero-window animate-modal-pop flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl"
+        className={`aero-window flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl ${
+          isClosing ? "animate-modal-out" : "animate-modal-pop"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Window Title Bar */}
@@ -517,76 +600,89 @@ export function GlassModal({
           {/* === CALENDAR · WEATHER (Arrow Switcher Inside Modal) === */}
           {activeWidget === "weather" && (
             <div className="space-y-3.5">
-              {/* Top Arrow Switcher Header */}
-              <div className="flex items-center justify-between rounded-[10px] border border-white/65 bg-white/25 px-2.5 py-2">
-                <button
-                  type="button"
-                  onClick={() => setCwTab("calendar")}
-                  disabled={cwTab === "calendar"}
-                  aria-label="View Calendar"
-                  className={`flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-all ${
-                    cwTab === "calendar"
-                      ? "cursor-default border-transparent text-sky-900/30"
-                      : "cursor-pointer border-white/70 bg-white/40 text-sky-950 hover:bg-white/70"
-                  }`}
-                >
-                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
-                    <path
-                      d="M10 3.5L5.5 8L10 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span>Calendar</span>
-                </button>
+              {/* Top Arrow Switcher Header — only show the opposite view's button */}
+              <div className="grid grid-cols-3 items-center rounded-[10px] border border-white/65 bg-white/25 px-2.5 py-2">
+                <div className="flex justify-start">
+                  {cwTab === "weather" && (
+                    <button
+                      type="button"
+                      onClick={() => setCwTab("calendar")}
+                      aria-label="View Calendar"
+                      className="animate-fade-soft flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-white/70 bg-white/40 px-2.5 text-xs font-semibold text-sky-950 transition-all hover:bg-white/70 active:scale-95"
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                        <path
+                          d="M10 3.5L5.5 8L10 12.5"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <span>Calendar</span>
+                    </button>
+                  )}
+                </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-sky-950">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="whitespace-nowrap text-xs font-bold text-sky-950">
                     {cwTab === "calendar" ? "Calendar" : "Live Weather"}
                   </span>
                   <div className="flex items-center gap-1" aria-hidden="true">
                     <span
-                      className={`h-1.5 rounded-full transition-all ${
+                      className={`h-1.5 rounded-full transition-all duration-[520ms] ${
                         cwTab === "calendar" ? "w-4 bg-emerald-500" : "w-1.5 bg-sky-900/25"
                       }`}
                     />
                     <span
-                      className={`h-1.5 rounded-full transition-all ${
+                      className={`h-1.5 rounded-full transition-all duration-[520ms] ${
                         cwTab === "weather" ? "w-4 bg-sky-500" : "w-1.5 bg-sky-900/25"
                       }`}
                     />
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setCwTab("weather")}
-                  disabled={cwTab === "weather"}
-                  aria-label="View Weather"
-                  className={`flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-all ${
-                    cwTab === "weather"
-                      ? "cursor-default border-transparent text-sky-900/30"
-                      : "cursor-pointer border-white/70 bg-white/40 text-sky-950 hover:bg-white/70"
-                  }`}
-                >
-                  <span>Weather</span>
-                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
-                    <path
-                      d="M6 3.5L10.5 8L6 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+                <div className="flex justify-end">
+                  {cwTab === "calendar" && (
+                    <button
+                      type="button"
+                      onClick={() => setCwTab("weather")}
+                      aria-label="View Weather"
+                      className="animate-fade-soft flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-white/70 bg-white/40 px-2.5 text-xs font-semibold text-sky-950 transition-all hover:bg-white/70 active:scale-95"
+                    >
+                      <span>Weather</span>
+                      <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                        <path
+                          d="M6 3.5L10.5 8L6 12.5"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* 1) Calendar + Per-Date Event Scheduler */}
-              {cwTab === "calendar" ? (
-                <div className="space-y-3">
+              {/* Smooth Sliding + Height-Interpolated Calendar <-> Weather Viewport */}
+              <div
+                ref={cwViewportRef}
+                className="overflow-hidden transition-[height] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+              >
+                <div
+                  className={`flex w-[200%] items-start transition-transform duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    cwTab === "calendar" ? "translate-x-0" : "-translate-x-1/2"
+                  }`}
+                >
+                  {/* 1) Calendar + Per-Date Event Scheduler */}
+                  <div
+                    ref={calendarPanelRef}
+                    aria-hidden={cwTab !== "calendar"}
+                    className={`w-1/2 shrink-0 space-y-3 transition-opacity duration-[380ms] ${
+                      cwTab === "calendar" ? "opacity-100" : "pointer-events-none opacity-0"
+                    }`}
+                  >
                   {/* Monthly Grid */}
                   <div className="rounded-[10px] border border-white/65 bg-white/28 p-3.5">
                     <div className="mb-3 flex items-center justify-between">
@@ -763,46 +859,53 @@ export function GlassModal({
                       </button>
                     </form>
                   </div>
-                </div>
-              ) : (
-                /* 2) Live Seoul Weather Panel */
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-[10px] border border-white/70 bg-white/30 p-4">
-                    <div>
-                      <p className="text-xs font-semibold text-sky-800/80">{todayFullLabel}</p>
-                      <p className="mt-1 font-display text-4xl font-normal text-sky-950">
-                        {weatherLoading
-                          ? "Loading..."
-                          : weather
-                            ? `${weather.temperature}°C`
-                            : "--°C"}
-                      </p>
-                      <p className="mt-0.5 text-xs font-medium text-sky-900/75">
-                        Seoul Live · {weatherMeta ? weatherMeta.label : weatherError ?? "Waiting"}
-                      </p>
-                    </div>
-                    {weatherMeta && <WeatherIcon kind={weatherMeta.kind} className="h-14 w-14" />}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="rounded-[10px] border border-white/65 bg-white/25 p-3">
-                      <p className="text-sky-900/65">Humidity</p>
-                      <p className="mt-1 font-mono text-sm font-bold text-sky-950">
-                        {weather ? `${weather.humidity}%` : "--%"}
-                      </p>
+                  {/* 2) Live Seoul Weather Panel */}
+                  <div
+                    ref={weatherPanelRef}
+                    aria-hidden={cwTab !== "weather"}
+                    className={`w-1/2 shrink-0 space-y-3 transition-opacity duration-[380ms] ${
+                      cwTab === "weather" ? "opacity-100" : "pointer-events-none opacity-0"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between rounded-[10px] border border-white/70 bg-white/30 p-4">
+                      <div>
+                        <p className="text-xs font-semibold text-sky-800/80">{todayFullLabel}</p>
+                        <p className="mt-1 font-display text-4xl font-normal text-sky-950">
+                          {weatherLoading
+                            ? "Loading..."
+                            : weather
+                              ? `${weather.temperature}°C`
+                              : "--°C"}
+                        </p>
+                        <p className="mt-0.5 text-xs font-medium text-sky-900/75">
+                          Seoul Live · {weatherMeta ? weatherMeta.label : weatherError ?? "Waiting"}
+                        </p>
+                      </div>
+                      {weatherMeta && <WeatherIcon kind={weatherMeta.kind} className="h-14 w-14" />}
                     </div>
-                    <div className="rounded-[10px] border border-white/65 bg-white/25 p-3">
-                      <p className="text-sky-900/65">Wind</p>
-                      <p className="mt-1 font-mono text-sm font-bold text-sky-950">
-                        {weather ? `${weather.windSpeed} km/h` : "-- km/h"}
-                      </p>
+
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div className="rounded-[10px] border border-white/65 bg-white/25 p-3">
+                        <p className="text-sky-900/65">Humidity</p>
+                        <p className="mt-1 font-mono text-sm font-bold text-sky-950">
+                          {weather ? `${weather.humidity}%` : "--%"}
+                        </p>
+                      </div>
+                      <div className="rounded-[10px] border border-white/65 bg-white/25 p-3">
+                        <p className="text-sky-900/65">Wind</p>
+                        <p className="mt-1 font-mono text-sm font-bold text-sky-950">
+                          {weather ? `${weather.windSpeed} km/h` : "-- km/h"}
+                        </p>
+                      </div>
                     </div>
+                    <p className="text-[11px] text-sky-900/60">
+                      * Live Seoul temperature and conditions powered by Open-Meteo.
+                    </p>
                   </div>
-                  <p className="text-[11px] text-sky-900/60">
-                    * Live Seoul temperature and conditions powered by Open-Meteo.
-                  </p>
                 </div>
-              )}
+              </div>
             </div>
           )}
 
@@ -833,47 +936,70 @@ export function GlassModal({
                   No real updates found yet.
                 </p>
               ) : (
-                <div className="aero-scroll max-h-[330px] space-y-2 overflow-y-auto pr-1">
-                  {visibleUpdates.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="rounded-[10px] border border-white/65 bg-white/26 p-3 text-xs"
-                    >
-                      <div className="mb-1 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[11px] font-light text-sky-800">
-                            {entry.dateTime}
-                          </span>
-                          <span className="font-mono text-[10px] font-light text-sky-900/45">
-                            #{entry.hash}
+                <div
+                  ref={updatesListRef}
+                  className={`aero-scroll space-y-2 overflow-y-auto pr-1 transition-[max-height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    visibleUpdatesCount > 5 ? "max-h-[420px]" : "max-h-[340px]"
+                  }`}
+                >
+                  {visibleUpdates.map((entry, idx) => {
+                    const isNewlyLoaded = lastBatchStartIndex > 0 && idx >= lastBatchStartIndex;
+                    return (
+                      <div
+                        key={entry.id}
+                        style={
+                          isNewlyLoaded
+                            ? { animationDelay: `${Math.min(idx - lastBatchStartIndex, 8) * 35}ms` }
+                            : undefined
+                        }
+                        className={`rounded-[10px] border border-white/65 bg-white/26 p-3 text-xs ${
+                          isNewlyLoaded ? "animate-update-in" : ""
+                        }`}
+                      >
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-[11px] font-light text-sky-800">
+                              {entry.dateTime}
+                            </span>
+                            <span className="font-mono text-[10px] font-light text-sky-900/45">
+                              #{entry.hash}
+                            </span>
+                          </div>
+                          <span className="rounded-md border border-emerald-200/70 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                            {entry.tag}
                           </span>
                         </div>
-                        <span className="rounded-md border border-emerald-200/70 bg-emerald-50/70 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                          {entry.tag}
-                        </span>
+                        <p className="font-semibold text-sky-950">{entry.summary}</p>
+                        {entry.detail && (
+                          <p className="mt-0.5 whitespace-pre-line leading-relaxed text-sky-900/75">
+                            {entry.detail}
+                          </p>
+                        )}
                       </div>
-                      <p className="font-semibold text-sky-950">{entry.summary}</p>
-                      {entry.detail && (
-                        <p className="mt-0.5 whitespace-pre-line leading-relaxed text-sky-900/75">
-                          {entry.detail}
-                        </p>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
-              {remainingUpdates > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setVisibleUpdatesCount((prev) => prev + 10)}
-                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-white/75 bg-white/32 py-2.5 text-xs font-bold text-sky-950 transition-all hover:bg-white/55 active:scale-[0.99]"
-                >
-                  <span>Load more (+{nextLoadBatch})</span>
-                  <span className="font-mono text-[11px] font-medium text-sky-800/70">
-                    · {remainingUpdates} left
-                  </span>
-                </button>
+              {updates.length > 5 && (
+                <div className="h-10">
+                  {remainingUpdates > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreUpdates}
+                      className="flex h-full w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-white/75 bg-white/32 text-xs font-bold text-sky-950 transition-all hover:bg-white/55 active:scale-[0.99]"
+                    >
+                      <span>Load more (+{nextLoadBatch})</span>
+                      <span className="font-mono text-[11px] font-medium text-sky-800/70">
+                        · {remainingUpdates} left
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="animate-fade-soft flex h-full w-full items-center justify-center rounded-[10px] border border-white/55 bg-white/18 font-mono text-[11px] font-light text-sky-900/60">
+                      All {updates.length} updates shown
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}

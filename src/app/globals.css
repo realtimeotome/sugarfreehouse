@@ -245,6 +245,32 @@ body {
   pointer-events: none;
 }
 
+@keyframes backdropFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes backdropFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 190ms ease-out forwards;
+}
+
+.animate-backdrop-out {
+  animation: backdropFadeOut 190ms ease-in forwards;
+}
+
 @keyframes modalPopIn {
   0% {
     opacity: 0;
@@ -256,8 +282,54 @@ body {
   }
 }
 
+@keyframes modalPopOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.965);
+  }
+}
+
 .animate-modal-pop {
   animation: modalPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-modal-out {
+  animation: modalPopOut 190ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+@keyframes fadeSoftIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-soft {
+  animation: fadeSoftIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes updateItemIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-update-in {
+  opacity: 0;
+  animation: updateItemIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes eqBounce {
