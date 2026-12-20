@@ -121,7 +121,7 @@ export function SugarFreeDesktop() {
                     error={weatherError}
                     onClick={() => setActiveWidget("weather")}
                   />
-                  <div className="pl-1">
+                  <div className="hidden pl-1 lg:block">
                     <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
                   </div>
                 </section>
@@ -168,6 +168,11 @@ export function SugarFreeDesktop() {
                     onClick={() => setActiveWidget("music")}
                   />
                 </section>
+              </div>
+
+              {/* Mobile / Portrait Bottom Guestbook Apple Icon (below all square widgets) */}
+              <div className="flex justify-center pb-2 lg:hidden">
+                <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
               </div>
             </div>
           </div>

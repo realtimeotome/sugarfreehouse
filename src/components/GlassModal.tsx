@@ -170,13 +170,26 @@ function loadInitialGuestbook(): GuestbookEntry[] {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<GuestbookEntry>[];
     if (!Array.isArray(parsed)) return fallback;
-    return parsed.map((item) => ({
-      id: String(item.id ?? `gb-${Math.random()}`),
-      author: String(item.author ?? "Anonymous"),
-      message: String(item.message ?? ""),
-      date: String(item.date ?? ""),
-      replies: Array.isArray(item.replies) ? item.replies : [],
-    }));
+    let migrated = false;
+    const normalized = parsed.map((item) => {
+      const id = String(item.id ?? `gb-${Math.random()}`);
+      let message = String(item.message ?? "");
+      if (id === "gb-seed-2" && message.includes("clear glass pear")) {
+        message = message.replace("clear glass pear", "clear glass apple");
+        migrated = true;
+      }
+      return {
+        id,
+        author: String(item.author ?? "Anonymous"),
+        message,
+        date: String(item.date ?? ""),
+        replies: Array.isArray(item.replies) ? item.replies : [],
+      };
+    });
+    if (migrated) {
+      window.localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(normalized));
+    }
+    return normalized;
   } catch {
     return fallback;
   }
@@ -1288,7 +1301,7 @@ export function GlassModal({
                           setLoginIdInput(e.target.value);
                           setLoginError(null);
                         }}
-                        placeholder="realtimeotome"
+                        placeholder="sugarfree"
                         className="h-9 w-full rounded-lg border border-white/70 bg-white/35 px-3 text-[15px] font-light text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-9 sm:text-xs"
                       />
                     </div>
