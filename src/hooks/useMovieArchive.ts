@@ -7,6 +7,7 @@ import {
   type MovieEntry,
   type MovieListType,
 } from "@/data/movies";
+import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const MOVIES_STORAGE_KEY = "sugarfreehouse_movies_v1";
 const CUSTOM_TAGS_STORAGE_KEY = "sugarfreehouse_movie_custom_tags_v1";
@@ -73,7 +74,7 @@ function loadInitialMovies(): MovieEntry[] {
     });
 
     if (migrated) {
-      window.localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(normalized));
+      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(normalized));
     }
 
     return normalized;
@@ -139,11 +140,7 @@ export function useMovieArchive(): MovieArchiveController {
   );
 
   const persistCustomTags = useCallback((nextTags: string[]) => {
-    try {
-      window.localStorage.setItem(CUSTOM_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
-    } catch {
-      // Ignore storage errors
-    }
+    safeLocalStorageSet(CUSTOM_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
   const addCustomTag = useCallback(
@@ -193,16 +190,12 @@ export function useMovieArchive(): MovieArchiveController {
 
       const entry: MovieEntry = {
         ...draft,
-        id: `movie-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: generateRecordId(),
         createdAt: Date.now(),
       };
       setMovies((prev) => {
         const next = [entry, ...prev];
-        try {
-          window.localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
+        safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
         return next;
       });
       return entry;
@@ -229,11 +222,7 @@ export function useMovieArchive(): MovieArchiveController {
 
       setMovies((prev) => {
         const next = prev.map((m) => (m.id === id ? { ...m, ...patch } : m));
-        try {
-          window.localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
+        safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
         return next;
       });
     },
@@ -243,11 +232,7 @@ export function useMovieArchive(): MovieArchiveController {
   const deleteMovie = useCallback((id: string) => {
     setMovies((prev) => {
       const next = prev.filter((m) => m.id !== id);
-      try {
-        window.localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -255,11 +240,7 @@ export function useMovieArchive(): MovieArchiveController {
   const toggleFavorite = useCallback((id: string) => {
     setMovies((prev) => {
       const next = prev.map((m) => (m.id === id ? { ...m, isFavorite: !m.isFavorite } : m));
-      try {
-        window.localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -269,11 +250,7 @@ export function useMovieArchive(): MovieArchiveController {
       const next = prev.map((m) =>
         m.id === id ? { ...m, watchCount: Math.max(1, m.watchCount) + 1 } : m,
       );
-      try {
-        window.localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -293,11 +270,7 @@ export function useMovieArchive(): MovieArchiveController {
             }
           : m,
       );
-      try {
-        window.localStorage.setItem(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);

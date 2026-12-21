@@ -15,7 +15,7 @@ import {
 } from "@/data/foods";
 import type { FoodArchiveController, FoodDraftInput } from "@/hooks/useFoodArchive";
 import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
-import { compressAspectImage } from "@/lib/archiveImage";
+import { ACCEPTED_IMAGE_INPUT, compressAspectImage } from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
 interface FoodArchiveModalProps {
@@ -424,8 +424,12 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
     try {
       const dataUrl = await compressAspectImage(file);
       setDraft((prev) => ({ ...prev, photoUrl: dataUrl }));
-    } catch {
-      setFormError("Could not process that image file. Try a JPG or PNG.");
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "Could not process that image file. Try a JPG, PNG, or WebP.",
+      );
     } finally {
       setPhotoBusy(false);
       e.target.value = "";
@@ -1895,7 +1899,7 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept={ACCEPTED_IMAGE_INPUT}
                         onChange={handlePhotoUpload}
                         className="hidden"
                       />

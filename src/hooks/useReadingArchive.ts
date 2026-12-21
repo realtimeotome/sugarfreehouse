@@ -10,6 +10,7 @@ import {
   type BookStatus,
   type SpineTone,
 } from "@/data/books";
+import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const BOOKS_STORAGE_KEY = "sugarfreehouse_books_v1";
 const CUSTOM_BOOK_TAGS_STORAGE_KEY = "sugarfreehouse_book_custom_tags_v1";
@@ -142,11 +143,7 @@ export function useReadingArchive(): ReadingArchiveController {
   );
 
   const persistCustomTags = useCallback((nextTags: string[]) => {
-    try {
-      window.localStorage.setItem(CUSTOM_BOOK_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
-    } catch {
-      // Ignore storage errors
-    }
+    safeLocalStorageSet(CUSTOM_BOOK_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
   const addCustomTag = useCallback(
@@ -193,16 +190,12 @@ export function useReadingArchive(): ReadingArchiveController {
 
       const entry: BookEntry = {
         ...draft,
-        id: `book-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: generateRecordId(),
         createdAt: Date.now(),
       };
       setBooks((prev) => {
         const next = [entry, ...prev];
-        try {
-          window.localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
+        safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
         return next;
       });
       return entry;
@@ -227,11 +220,7 @@ export function useReadingArchive(): ReadingArchiveController {
 
       setBooks((prev) => {
         const next = prev.map((b) => (b.id === id ? { ...b, ...patch } : b));
-        try {
-          window.localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
+        safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
         return next;
       });
     },
@@ -241,11 +230,7 @@ export function useReadingArchive(): ReadingArchiveController {
   const deleteBook = useCallback((id: string) => {
     setBooks((prev) => {
       const next = prev.filter((b) => b.id !== id);
-      try {
-        window.localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -253,11 +238,7 @@ export function useReadingArchive(): ReadingArchiveController {
   const toggleFavorite = useCallback((id: string) => {
     setBooks((prev) => {
       const next = prev.map((b) => (b.id === id ? { ...b, isFavorite: !b.isFavorite } : b));
-      try {
-        window.localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -267,11 +248,7 @@ export function useReadingArchive(): ReadingArchiveController {
       const next = prev.map((b) =>
         b.id === id ? { ...b, readCount: Math.max(1, b.readCount) + 1 } : b,
       );
-      try {
-        window.localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -289,11 +266,7 @@ export function useReadingArchive(): ReadingArchiveController {
             }
           : b,
       );
-      try {
-        window.localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -313,11 +286,7 @@ export function useReadingArchive(): ReadingArchiveController {
             }
           : b,
       );
-      try {
-        window.localStorage.setItem(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);

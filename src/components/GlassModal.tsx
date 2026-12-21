@@ -6,6 +6,12 @@ import type { UpdateLogItem } from "@/data/updates";
 import type { AdminSessionController } from "@/hooks/useAdminSession";
 import { formatAudioTime, type AudioPlayerController } from "@/hooks/useAudioPlayer";
 import { describeWeatherCode } from "@/hooks/useSeoulWeather";
+import {
+  createLocalBackupJson,
+  generateRecordId,
+  restoreLocalBackupJson,
+  safeLocalStorageSet,
+} from "@/lib/localStorageSafety";
 import type { WeatherData, WidgetId } from "@/types/desktop";
 import { EqualizerBars } from "./widgets/MusicWidget";
 import { WeatherIcon } from "./widgets/WeatherIcon";
@@ -27,6 +33,7 @@ interface CalendarEventItem {
   id: string;
   title: string;
   time?: string;
+  visibility?: "public" | "private";
 }
 
 type EventsByDate = Record<string, CalendarEventItem[]>;
@@ -124,6 +131,7 @@ function loadInitialEvents(): EventsByDate {
         id: "seed-1",
         title: "Build SUGARFREEHOUSE",
         time: "14:00",
+        visibility: "public",
       },
     ],
   };
@@ -133,7 +141,18 @@ function loadInitialEvents(): EventsByDate {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as EventsByDate;
-    return parsed && typeof parsed === "object" ? parsed : fallback;
+    if (!parsed || typeof parsed !== "object") return fallback;
+    const normalized: EventsByDate = {};
+    for (const [dateKey, list] of Object.entries(parsed)) {
+      if (!Array.isArray(list)) continue;
+      normalized[dateKey] = list.map((item) => ({
+        id: String(item.id ?? generateRecordId()),
+        title: String(item.title ?? ""),
+        time: typeof item.time === "string" && item.time ? item.time : undefined,
+        visibility: item.visibility === "private" ? "private" : "public",
+      }));
+    }
+    return normalized;
   } catch {
     return fallback;
   }
@@ -187,7 +206,7 @@ function loadInitialGuestbook(): GuestbookEntry[] {
       };
     });
     if (migrated) {
-      window.localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(normalized));
+      safeLocalStorageSet(GUESTBOOK_STORAGE_KEY, JSON.stringify(normalized));
     }
     return normalized;
   } catch {
@@ -242,6 +261,7 @@ export function GlassModal({
   const [eventsByDate, setEventsByDate] = useState<EventsByDate>(() => loadInitialEvents());
   const [eventInput, setEventInput] = useState("");
   const [eventTimeInput, setEventTimeInput] = useState("");
+  const [eventVisibility, setEventVisibility] = useState<"public" | "private">("public");
 
   // Updates pagination: show 5 initially, +5 on each "Load more"
   const [visibleUpdatesCount, setVisibleUpdatesCount] = useState(5);
@@ -291,10 +311,14 @@ export function GlassModal({
   const [replyAuthorInput, setReplyAuthorInput] = useState("");
   const [replyMessageInput, setReplyMessageInput] = useState("");
 
-  // Admin login form state (skeleton ready for Supabase Auth)
+  // Admin login form & local backup/restore state (skeleton ready for Supabase Auth)
   const [loginIdInput, setLoginIdInput] = useState("");
   const [loginPasswordInput, setLoginPasswordInput] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [backupNotice, setBackupNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
+    null,
+  );
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!activeWidget) return;
@@ -341,25 +365,21 @@ export function GlassModal({
 
   const persistEvents = (next: EventsByDate) => {
     setEventsByDate(next);
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-    }
+    safeLocalStorageSet(STORAGE_KEY, JSON.stringify(next));
   };
 
   const handleAddEvent = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!adminSession.isAdmin) return;
     const trimmed = eventInput.trim();
     if (!trimmed) return;
 
     const currentList = eventsByDate[selectedDateKey] ?? [];
     const newItem: CalendarEventItem = {
-      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: generateRecordId(),
       title: trimmed,
       time: normalize24hTime(eventTimeInput),
+      visibility: eventVisibility,
     };
 
     persistEvents({
@@ -371,6 +391,7 @@ export function GlassModal({
   };
 
   const handleDeleteEvent = (dateKey: string, eventId: string) => {
+    if (!adminSession.isAdmin) return;
     const currentList = eventsByDate[dateKey] ?? [];
     const filtered = currentList.filter((item) => item.id !== eventId);
     const next = { ...eventsByDate };
@@ -384,13 +405,7 @@ export function GlassModal({
 
   const persistGuestbook = (next: GuestbookEntry[]) => {
     setGuestbookEntries(next);
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-    }
+    safeLocalStorageSet(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
   };
 
   const handleAddGuestbookEntry = (e: React.FormEvent) => {
@@ -401,7 +416,7 @@ export function GlassModal({
     const now = new Date();
     const formattedDate = `${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
     const newEntry: GuestbookEntry = {
-      id: `gb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: generateRecordId(),
       author: guestAuthorInput.trim() || "Anonymous",
       message: trimmedMessage,
       date: formattedDate,
@@ -413,6 +428,7 @@ export function GlassModal({
   };
 
   const handleDeleteGuestbookEntry = (entryId: string) => {
+    if (!adminSession.isAdmin) return;
     persistGuestbook(guestbookEntries.filter((entry) => entry.id !== entryId));
     if (replyingToId === entryId) {
       setReplyingToId(null);
@@ -428,7 +444,7 @@ export function GlassModal({
     const now = new Date();
     const formattedDate = `${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
     const newReply: GuestbookReply = {
-      id: `gbr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: generateRecordId(),
       author: replyAuthorInput.trim() || "Anonymous",
       message: trimmedMessage,
       date: formattedDate,
@@ -446,6 +462,7 @@ export function GlassModal({
   };
 
   const handleDeleteGuestbookReply = (entryId: string, replyId: string) => {
+    if (!adminSession.isAdmin) return;
     persistGuestbook(
       guestbookEntries.map((entry) =>
         entry.id === entryId
@@ -453,6 +470,48 @@ export function GlassModal({
           : entry,
       ),
     );
+  };
+
+  const handleExportBackup = () => {
+    if (!adminSession.isAdmin) return;
+    try {
+      const json = createLocalBackupJson();
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `sugarfreehouse-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setBackupNotice({ kind: "ok", text: "Backup JSON downloaded." });
+    } catch {
+      setBackupNotice({ kind: "error", text: "Could not export backup." });
+    }
+  };
+
+  const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!adminSession.isAdmin) return;
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const result = restoreLocalBackupJson(text);
+      if (!result.ok) {
+        setBackupNotice({ kind: "error", text: result.error ?? "Import failed." });
+        return;
+      }
+      setBackupNotice({
+        kind: "ok",
+        text: `Restored ${result.restoredCount} datasets. Reloading...`,
+      });
+      window.setTimeout(() => window.location.reload(), 650);
+    } catch {
+      setBackupNotice({ kind: "error", text: "Could not read backup file." });
+    }
   };
 
   const handleAdminSubmit = (e: React.FormEvent) => {
@@ -482,7 +541,14 @@ export function GlassModal({
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
 
-  const selectedDayEvents = eventsByDate[selectedDateKey] ?? [];
+  const getVisibleEventsForDate = (dateKey: string) => {
+    const rawList = eventsByDate[dateKey] ?? [];
+    return adminSession.isAdmin
+      ? rawList
+      : rawList.filter((item) => item.visibility !== "private");
+  };
+
+  const selectedDayEvents = getVisibleEventsForDate(selectedDateKey);
   const todayFullLabel = `${MONTHS_SHORT[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
 
   const visibleUpdates = updates.slice(0, visibleUpdatesCount);
@@ -757,7 +823,7 @@ export function GlassModal({
                         const cellKey = toDateKey(displayYear, displayMonth, dayNum);
                         const isTodayCell = cellKey === todayKey;
                         const isSelectedCell = cellKey === selectedDateKey;
-                        const hasEvents = (eventsByDate[cellKey]?.length ?? 0) > 0;
+                        const hasEvents = getVisibleEventsForDate(cellKey).length > 0;
                         const dayOfWeek = idx % 7;
 
                         return (
@@ -814,64 +880,131 @@ export function GlassModal({
                     {/* Event List */}
                     {selectedDayEvents.length === 0 ? (
                       <p className="mb-3 rounded-lg border border-dashed border-white/65 bg-white/15 px-3 py-2.5 text-center text-[11px] text-sky-900/60">
-                        No schedule yet. Add an event below.
+                        {adminSession.isAdmin
+                          ? "No schedule yet. Add a public or private event below."
+                          : "No public schedule for this date."}
                       </p>
                     ) : (
                       <ul className="aero-scroll mb-3 max-h-[116px] space-y-1.5 overflow-y-auto pr-0.5">
-                        {selectedDayEvents.map((evt) => (
-                          <li
-                            key={evt.id}
-                            className="group flex items-center justify-between gap-2 rounded-lg border border-white/65 bg-white/32 px-2.5 py-1.5 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
-                              {evt.time && (
-                                <span className="shrink-0 font-mono text-[10px] font-semibold text-sky-800/80">
-                                  {evt.time}
-                                </span>
-                              )}
-                              <span className="truncate font-medium text-sky-950">{evt.title}</span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteEvent(selectedDateKey, evt.id)}
-                              aria-label={`Delete ${evt.title}`}
-                              className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-sky-900/45 transition-colors hover:bg-rose-400/80 hover:text-white"
+                        {selectedDayEvents.map((evt) => {
+                          const isPrivate = evt.visibility === "private";
+                          return (
+                            <li
+                              key={evt.id}
+                              className="group flex items-center justify-between gap-2 rounded-lg border border-white/65 bg-white/32 px-2.5 py-1.5 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
                             >
-                              ×
-                            </button>
-                          </li>
-                        ))}
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    isPrivate ? "bg-amber-400" : "bg-sky-500"
+                                  }`}
+                                />
+                                {evt.time && (
+                                  <span className="shrink-0 font-mono text-[10px] font-semibold text-sky-800/80">
+                                    {evt.time}
+                                  </span>
+                                )}
+                                <span className="truncate font-medium text-sky-950">
+                                  {evt.title}
+                                </span>
+                                {isPrivate && (
+                                  <span className="shrink-0 rounded border border-amber-200/90 bg-amber-50/75 px-1.5 py-0.2 font-mono text-[9px] font-normal text-amber-800">
+                                    Private
+                                  </span>
+                                )}
+                              </div>
+                              {adminSession.isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteEvent(selectedDateKey, evt.id)}
+                                  aria-label={`Delete ${evt.title}`}
+                                  className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-sky-900/45 transition-colors hover:bg-rose-400/80 hover:text-white"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
 
-                    {/* Add Event Form (24h time input without AM/PM, mobile Safari safe) */}
-                    <form onSubmit={handleAddEvent} className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={5}
-                        value={eventTimeInput}
-                        onChange={(e) => setEventTimeInput(format24hDraft(e.target.value))}
-                        placeholder="14:00"
-                        aria-label="Event time (01:00 to 24:00)"
-                        className="h-9 w-[66px] shrink-0 rounded-lg border border-white/70 bg-white/35 px-2 text-center font-mono text-[15px] text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
-                      />
-                      <input
-                        type="text"
-                        value={eventInput}
-                        onChange={(e) => setEventInput(e.target.value)}
-                        placeholder="Add an event..."
-                        aria-label="Event title"
-                        className="h-9 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/35 px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
-                      />
-                      <button
-                        type="submit"
-                        className="aero-aqua-btn flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg px-3 text-xs font-bold text-white transition-transform hover:scale-[1.03] active:scale-[0.97] sm:h-8"
-                      >
-                        <span className="relative z-10">Add</span>
-                      </button>
-                    </form>
+                    {/* Owner-Only Add Event Form (Public / Private split + 24h time input) */}
+                    {adminSession.isAdmin ? (
+                      <form onSubmit={handleAddEvent} className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] font-light text-sky-900/60">
+                            Visibility
+                          </span>
+                          <div
+                            role="group"
+                            aria-label="Event visibility"
+                            className="inline-flex rounded-lg border border-white/75 bg-white/30 p-0.5"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setEventVisibility("public")}
+                              aria-pressed={eventVisibility === "public"}
+                              className={`cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] transition-all ${
+                                eventVisibility === "public"
+                                  ? "bg-white/90 font-normal text-sky-950 shadow-xs"
+                                  : "font-light text-sky-900/60 hover:text-sky-950"
+                              }`}
+                            >
+                              Public
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEventVisibility("private")}
+                              aria-pressed={eventVisibility === "private"}
+                              className={`cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] transition-all ${
+                                eventVisibility === "private"
+                                  ? "bg-amber-100/90 font-normal text-amber-950 shadow-xs"
+                                  : "font-light text-sky-900/60 hover:text-sky-950"
+                              }`}
+                            >
+                              Private
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={5}
+                            value={eventTimeInput}
+                            onChange={(e) => setEventTimeInput(format24hDraft(e.target.value))}
+                            placeholder="14:00"
+                            aria-label="Event time (01:00 to 24:00)"
+                            className="h-9 w-[66px] shrink-0 rounded-lg border border-white/70 bg-white/35 px-2 text-center font-mono text-[15px] text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
+                          />
+                          <input
+                            type="text"
+                            maxLength={80}
+                            value={eventInput}
+                            onChange={(e) => setEventInput(e.target.value)}
+                            placeholder={
+                              eventVisibility === "private"
+                                ? "Add a private event..."
+                                : "Add a public event..."
+                            }
+                            aria-label="Event title"
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/35 px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white/60 sm:h-8 sm:text-xs"
+                          />
+                          <button
+                            type="submit"
+                            className="aero-aqua-btn flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg px-3 text-xs font-bold text-white transition-transform hover:scale-[1.03] active:scale-[0.97] sm:h-8"
+                          >
+                            <span className="relative z-10">Add</span>
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <p className="text-center font-mono text-[10px] font-light text-sky-900/50">
+                        Public schedule · Owner sign-in required to add or view private events
+                      </p>
+                    )}
                   </div>
                   </div>
 
@@ -1101,14 +1234,16 @@ export function GlassModal({
                             <span className="font-mono text-[10px] text-sky-900/60">
                               {entry.date}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteGuestbookEntry(entry.id)}
-                              aria-label={`Delete note by ${entry.author}`}
-                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md text-sky-900/40 transition-colors hover:bg-rose-400/80 hover:text-white"
-                            >
-                              ×
-                            </button>
+                            {adminSession.isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGuestbookEntry(entry.id)}
+                                aria-label={`Delete note by ${entry.author}`}
+                                className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md text-sky-900/40 transition-colors hover:bg-rose-400/80 hover:text-white"
+                              >
+                                ×
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -1152,16 +1287,18 @@ export function GlassModal({
                                     <span className="font-mono text-[9px] text-sky-900/55">
                                       {reply.date}
                                     </span>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleDeleteGuestbookReply(entry.id, reply.id)
-                                      }
-                                      aria-label={`Delete reply by ${reply.author}`}
-                                      className="flex h-4 w-4 cursor-pointer items-center justify-center rounded text-sky-900/40 transition-colors hover:bg-rose-400/80 hover:text-white"
-                                    >
-                                      ×
-                                    </button>
+                                    {adminSession.isAdmin && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleDeleteGuestbookReply(entry.id, reply.id)
+                                        }
+                                        aria-label={`Delete reply by ${reply.author}`}
+                                        className="flex h-4 w-4 cursor-pointer items-center justify-center rounded text-sky-900/40 transition-colors hover:bg-rose-400/80 hover:text-white"
+                                      >
+                                        ×
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
                                 <p className="text-[11px] leading-relaxed text-sky-950/85">
@@ -1233,12 +1370,60 @@ export function GlassModal({
                   </div>
 
                   <div className="space-y-1.5 rounded-[10px] border border-white/65 bg-white/25 p-3.5 text-xs">
-                    <p className="font-medium text-sky-950/85">Owner Permissions (Upcoming)</p>
+                    <p className="font-medium text-sky-950/85">Owner Permissions</p>
                     <ul className="space-y-1 font-light text-sky-900/75">
-                      <li>· Add &amp; edit internal archive entries (Book notes, Logs)</li>
-                      <li>· Manage calendar schedules &amp; guestbook moderation</li>
-                      <li>· Public visitors remain view-only + guestbook comments</li>
+                      <li>· Add &amp; edit archives (Cinema, Reading, Dining)</li>
+                      <li>· Manage public/private calendar schedules &amp; guestbook moderation</li>
+                      <li>· Public visitors remain read-only + guestbook comments</li>
                     </ul>
+                  </div>
+
+                  {/* Local Data Backup / Restore (JSON) — prevents localStorage loss before DB migration */}
+                  <div className="space-y-2 rounded-[10px] border border-white/65 bg-white/25 p-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-medium text-sky-950/85">Local Data Backup</p>
+                      <span className="font-mono text-[9px] font-light text-sky-900/55">
+                        JSON · v1
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-light text-sky-900/68">
+                      Export all local archive logs, tags, calendar &amp; guestbook data before DB
+                      migration.
+                    </p>
+                    <input
+                      ref={backupFileInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      onChange={handleImportBackup}
+                      className="hidden"
+                    />
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={handleExportBackup}
+                        className="flex h-8 cursor-pointer items-center justify-center rounded-lg border border-white/80 bg-white/48 font-mono text-[11px] font-normal text-sky-950 transition-all hover:bg-white/75 active:scale-[0.99]"
+                      >
+                        Export JSON
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => backupFileInputRef.current?.click()}
+                        className="flex h-8 cursor-pointer items-center justify-center rounded-lg border border-white/70 bg-white/28 font-mono text-[11px] font-light text-sky-950 transition-all hover:bg-white/58 active:scale-[0.99]"
+                      >
+                        Import JSON
+                      </button>
+                    </div>
+                    {backupNotice && (
+                      <p
+                        className={`rounded-md border px-2.5 py-1 font-mono text-[10px] ${
+                          backupNotice.kind === "ok"
+                            ? "border-emerald-200/80 bg-emerald-50/70 text-emerald-800"
+                            : "border-rose-200/80 bg-rose-50/70 text-rose-700"
+                        }`}
+                      >
+                        {backupNotice.text}
+                      </p>
+                    )}
                   </div>
 
                   <button

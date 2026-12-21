@@ -9,6 +9,7 @@ import {
   type FoodEntry,
   type FoodStatus,
 } from "@/data/foods";
+import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const FOODS_STORAGE_KEY = "sugarfreehouse_foods_v1";
 const CUSTOM_FOOD_TAGS_STORAGE_KEY = "sugarfreehouse_food_custom_tags_v1";
@@ -127,11 +128,7 @@ export function useFoodArchive(): FoodArchiveController {
   );
 
   const persistCustomTags = useCallback((nextTags: string[]) => {
-    try {
-      window.localStorage.setItem(CUSTOM_FOOD_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
-    } catch {
-      // Ignore storage errors
-    }
+    safeLocalStorageSet(CUSTOM_FOOD_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
   const addCustomTag = useCallback(
@@ -178,16 +175,12 @@ export function useFoodArchive(): FoodArchiveController {
 
       const entry: FoodEntry = {
         ...draft,
-        id: `food-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: generateRecordId(),
         createdAt: Date.now(),
       };
       setFoods((prev) => {
         const next = [entry, ...prev];
-        try {
-          window.localStorage.setItem(FOODS_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
+        safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
         return next;
       });
       return entry;
@@ -212,11 +205,7 @@ export function useFoodArchive(): FoodArchiveController {
 
       setFoods((prev) => {
         const next = prev.map((f) => (f.id === id ? { ...f, ...patch } : f));
-        try {
-          window.localStorage.setItem(FOODS_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
+        safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
         return next;
       });
     },
@@ -226,11 +215,7 @@ export function useFoodArchive(): FoodArchiveController {
   const deleteFood = useCallback((id: string) => {
     setFoods((prev) => {
       const next = prev.filter((f) => f.id !== id);
-      try {
-        window.localStorage.setItem(FOODS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -238,11 +223,7 @@ export function useFoodArchive(): FoodArchiveController {
   const toggleFavorite = useCallback((id: string) => {
     setFoods((prev) => {
       const next = prev.map((f) => (f.id === id ? { ...f, isFavorite: !f.isFavorite } : f));
-      try {
-        window.localStorage.setItem(FOODS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -252,11 +233,7 @@ export function useFoodArchive(): FoodArchiveController {
       const next = prev.map((f) =>
         f.id === id ? { ...f, visitCount: Math.max(1, f.visitCount) + 1 } : f,
       );
-      try {
-        window.localStorage.setItem(FOODS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -276,11 +253,7 @@ export function useFoodArchive(): FoodArchiveController {
             }
           : f,
       );
-      try {
-        window.localStorage.setItem(FOODS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
+      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);

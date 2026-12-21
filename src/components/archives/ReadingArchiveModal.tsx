@@ -18,7 +18,7 @@ import {
 } from "@/data/books";
 import type { BookDraftInput, ReadingArchiveController } from "@/hooks/useReadingArchive";
 import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
-import { compressAspectImage } from "@/lib/archiveImage";
+import { ACCEPTED_IMAGE_INPUT, compressAspectImage } from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
 interface ReadingArchiveModalProps {
@@ -493,8 +493,12 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
     try {
       const dataUrl = await compressAspectImage(file);
       setDraft((prev) => ({ ...prev, coverUrl: dataUrl }));
-    } catch {
-      setFormError("Could not process that image file. Try a JPG or PNG.");
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "Could not process that image file. Try a JPG, PNG, or WebP.",
+      );
     } finally {
       setCoverBusy(false);
       e.target.value = "";
@@ -2045,7 +2049,7 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept={ACCEPTED_IMAGE_INPUT}
                         onChange={handleCoverUpload}
                         className="hidden"
                       />

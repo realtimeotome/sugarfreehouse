@@ -1,14 +1,40 @@
+export const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+export const ACCEPTED_IMAGE_INPUT = "image/jpeg,image/png,image/webp";
+export const MAX_IMAGE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB safety cap
+
 /**
- * Compresses an uploaded image file to a lightweight JPEG data URL while strictly
- * preserving original aspect ratio (no stretching, no cropping — longest edge max 540px).
+ * Validates and compresses an uploaded raster image (JPEG/PNG/WebP only — blocks SVG/scripts)
+ * to a lightweight JPEG data URL while strictly preserving original aspect ratio
+ * (no stretching, no cropping — longest edge max 540px) and stripping EXIF metadata via Canvas.
  */
 export async function compressAspectImage(file: File, maxDim = 540): Promise<string> {
+  const mime = (file.type || "").toLowerCase();
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+
+  if (mime === "image/svg+xml" || ext === "svg") {
+    throw new Error("SVG files are not allowed. Please upload a JPG, PNG, or WebP image.");
+  }
+
+  const allowedByExt = ext === "jpg" || ext === "jpeg" || ext === "png" || ext === "webp";
+  if ((mime && !ALLOWED_IMAGE_MIME_TYPES.has(mime)) || (!mime && !allowedByExt)) {
+    throw new Error("Unsupported format. Please upload a JPG, PNG, or WebP image.");
+  }
+
+  if (file.size > MAX_IMAGE_FILE_BYTES) {
+    throw new Error("Image is too large (max 10 MB). Please choose a smaller file.");
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.onerror = () => reject(new Error("Failed to read image file."));
     reader.onload = () => {
       const img = new window.Image();
-      img.onerror = () => reject(new Error("Invalid image file"));
+      img.onerror = () => reject(new Error("Invalid or corrupted image file."));
       img.onload = () => {
         const longest = Math.max(img.width, img.height);
         const scale = longest > maxDim ? maxDim / longest : 1;
@@ -19,7 +45,7 @@ export async function compressAspectImage(file: File, maxDim = 540): Promise<str
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          resolve(String(reader.result ?? ""));
+          reject(new Error("Could not process image in this browser."));
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);

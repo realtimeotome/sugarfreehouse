@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useAdminSession } from "@/hooks/useAdminSession";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useFoodArchive } from "@/hooks/useFoodArchive";
@@ -8,6 +8,11 @@ import { useMovieArchive } from "@/hooks/useMovieArchive";
 import { useReadingArchive } from "@/hooks/useReadingArchive";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
+import {
+  clearStorageWarning,
+  getLastStorageWarning,
+  subscribeStorageWarning,
+} from "@/lib/localStorageSafety";
 import type { ViewMode, WidgetId } from "@/types/desktop";
 import { FoodArchiveModal } from "./archives/FoodArchiveModal";
 import { MovieArchiveModal } from "./archives/MovieArchiveModal";
@@ -36,6 +41,11 @@ export function SugarFreeDesktop() {
   const movieArchive = useMovieArchive();
   const readingArchive = useReadingArchive();
   const foodArchive = useFoodArchive();
+  const storageWarning = useSyncExternalStore(
+    subscribeStorageWarning,
+    getLastStorageWarning,
+    () => null,
+  );
 
   const enterHouse = () => {
     setActiveWidget(null);
@@ -249,6 +259,24 @@ export function SugarFreeDesktop() {
           onClose={() => setActiveArchive(null)}
         />
       )}
+      {/* 7. Non-intrusive Browser Storage Quota Warning Toast */}
+      {storageWarning && (
+        <div
+          role="alert"
+          className="animate-fade-soft fixed top-14 left-1/2 z-[60] flex max-w-md -translate-x-1/2 items-center gap-2.5 rounded-xl border border-amber-200/90 bg-white/92 px-3.5 py-2.5 text-xs text-amber-950 shadow-[0_14px_34px_-8px_rgba(20,76,104,0.22)] backdrop-blur-xl"
+        >
+          <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+          <p className="min-w-0 flex-1 leading-snug font-normal">{storageWarning}</p>
+          <button
+            type="button"
+            onClick={clearStorageWarning}
+            aria-label="Dismiss storage warning"
+            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-amber-900/60 hover:bg-amber-100/80 hover:text-amber-950"
+          >
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -263,6 +291,24 @@ function BrandTitle() {
       <h1 className="aero-title-glass text-[34px] leading-none font-normal tracking-[0.09em] sm:text-[42px] lg:text-[42px] lg:tracking-[0.08em] xl:text-[56px] xl:tracking-[0.1em]">
         SUGARFREEHOUSE
       </h1>
+      {/* 7. Non-intrusive Browser Storage Quota Warning Toast */}
+      {storageWarning && (
+        <div
+          role="alert"
+          className="animate-fade-soft fixed top-14 left-1/2 z-[60] flex max-w-md -translate-x-1/2 items-center gap-2.5 rounded-xl border border-amber-200/90 bg-white/92 px-3.5 py-2.5 text-xs text-amber-950 shadow-[0_14px_34px_-8px_rgba(20,76,104,0.22)] backdrop-blur-xl"
+        >
+          <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+          <p className="min-w-0 flex-1 leading-snug font-normal">{storageWarning}</p>
+          <button
+            type="button"
+            onClick={clearStorageWarning}
+            aria-label="Dismiss storage warning"
+            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-amber-900/60 hover:bg-amber-100/80 hover:text-amber-950"
+          >
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }

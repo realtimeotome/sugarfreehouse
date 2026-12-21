@@ -11,7 +11,7 @@ import {
 } from "@/data/movies";
 import type { MovieArchiveController, MovieDraftInput } from "@/hooks/useMovieArchive";
 import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
-import { compressAspectImage } from "@/lib/archiveImage";
+import { ACCEPTED_IMAGE_INPUT, compressAspectImage } from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
 interface MovieArchiveModalProps {
@@ -392,8 +392,12 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
     try {
       const dataUrl = await compressAspectImage(file);
       setDraft((prev) => ({ ...prev, posterUrl: dataUrl }));
-    } catch {
-      setFormError("Could not process that image file. Try a JPG or PNG.");
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "Could not process that image file. Try a JPG, PNG, or WebP.",
+      );
     } finally {
       setPosterBusy(false);
       e.target.value = "";
@@ -1558,7 +1562,7 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept={ACCEPTED_IMAGE_INPUT}
                         onChange={handlePosterUpload}
                         className="hidden"
                       />
