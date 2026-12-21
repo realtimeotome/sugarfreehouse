@@ -18,7 +18,7 @@
   - [x] 글래스모피즘 OS 레이아웃(`DesktopBackground`, `TopBar`, `BottomTaskbar`), EN/KO/JP 통일 폰트 스택, Safari 호환성
   - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리, **기본값 `private`**), `Guestbook` (파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
-  - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 실제 누끼 PNG 16종(`public/images/manual/`) + `( PNG )` 목차·원형 카탈로그·아스키 배경·포춘 쪽지·실제 6곡 아이팟 화보·절취선 홀로그램 입주증·Y2K 수호 부적 엔딩 (독자용 본호 vs 편집장 교정지 LV.99 실시간 용량/보안 검표표 분리)
+  - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 경량 WebP 누끼 16종(`public/images/manual/`, 388KB) + 로컬 셀프호스팅 `야르체(Yareu)` 한글 디스플레이 폰트 + `P.06` 아이팟 라이브 재생 + `P.07` 취향 3문항 홀로그램 입주증 (독자본 vs 편집장 교정지 LV.99 원클릭 JSON 백업·마지막 백업 시각·실배포 체크리스트 분리)
 - **1단계 · 내부 대형 아카이브 UI (완료 3종)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
   - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, `Index`↔`Shelf` 유리 책등 뷰, 밑줄 인용구, 재독, 원클릭 상태 전환)
@@ -59,7 +59,7 @@
 - **UI 언어**: 전체 UI 텍스트 **100% 영어** 유지 *(단, 음악 트랙 원제·아티스트는 일본어 곡의 경우 원제/원곡가수 일본어 표기)*
 - **다국어(영어·한글·일본어) 통일 폰트 규칙 *(필수 엄수)***:
   - 모든 폰트 스택은 **영어(Latin) · 한글(KO) · 일본어(JP) 3개 언어 모두 통일된 톤으로 렌더링**되도록 구성한다.
-  - 디스플레이/타이틀/큰 숫자: `Instrument Serif` (로컬 셀프 호스팅) + **`Noto Serif KR` / `Noto Serif JP`** (400, *현재 코드 기준 Google Fonts 로드*)
+  - 디스플레이/타이틀/큰 숫자: `Instrument Serif` (로컬 셀프 호스팅) + **`야르체(Yareu)`** (로컬 셀프 호스팅 `src/app/fonts/yareu-400.woff2`, SIL OFL, 세로장체 명조) + `Noto Serif JP` (400, *현재 코드 기준 Google Fonts 로드*)
   - 본문 UI: `DM Sans` (로컬 셀프 호스팅, Light 300 중심) + **`IBM Plex Sans KR` / `IBM Plex Sans JP`** (300/400/500, *현재 코드 기준 Google Fonts 로드*)
   - 고정폭/주소란/시계/태그: `IBM Plex Mono` (로컬 셀프 호스팅, Light 300 중심) + **`IBM Plex Sans KR` / `IBM Plex Sans JP`** (*현재 코드 기준 Google Fonts 로드*)
 - **이미지 비율 보존 규칙 *(필수 엄수)***:

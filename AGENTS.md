@@ -20,3 +20,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - Whenever you finish implementing a feature, archive, or meaningful milestone and prepare to commit, **always update Section `0. 현재 진행 현황 & 다음 할 일` at the top of `PROJECT_SPEC.md`** (date, completed checkboxes, next items, and any newly added `LOCAL_BACKUP_KEYS` or architecture notes) in the same commit so the spec stays an accurate, cross-review-ready snapshot.
 - Whenever you add a new `localStorage`-backed archive or dataset, always register its storage keys in `LOCAL_BACKUP_KEYS` in `src/lib/localStorageSafety.ts` and check the boolean return value of `safeLocalStorageSet` to prevent state/storage drift.
+- Whenever you add a new interior archive room (e.g. `My Recipes`, `Beauty & Scent`, etc.), also update the `P.04` room directory (`roomItems`) inside `src/components/ManualModal.tsx` so `SUGARFREE ZINE` stays synchronized with the house.

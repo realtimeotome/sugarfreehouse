@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PLAYLIST } from "@/data/playlist";
-import { LOCAL_BACKUP_KEYS } from "@/lib/localStorageSafety";
+import type { AudioPlayerController } from "@/hooks/useAudioPlayer";
+import {
+  createLocalBackupJson,
+  getLastBackupTimestamp,
+  LOCAL_BACKUP_KEYS,
+  recordLastBackupTimestamp,
+} from "@/lib/localStorageSafety";
 
 export interface ManualStats {
   moviesCount: number;
@@ -12,6 +18,7 @@ export interface ManualStats {
 
 interface ManualModalProps {
   isAdmin: boolean;
+  audioPlayer: AudioPlayerController;
   stats: ManualStats;
   onClose: () => void;
   onOpenGuestbook: () => void;
@@ -23,9 +30,15 @@ type ManualEdition = "guest" | "admin";
 type CatalogKey = "ipod" | "apple" | "key" | "water";
 type RoomKey = "cinema" | "reading" | "dining" | "upcoming";
 
+interface TasteSelection {
+  drink: "FIZZ" | "STILL" | null;
+  time: "MIDNIGHT" | "DAYLIGHT" | null;
+  room: "CINEMA" | "READING" | null;
+}
+
 interface CertificatePopup {
-  kind: "resident" | "architect";
   holderName: string;
+  vibeCode: string;
   serialNo: string;
   issuedAt: string;
 }
@@ -48,16 +61,33 @@ const FORTUNE_SLIPS = [
   "Reading Archive 우상단 Shelf 버튼을 누르면 책등이 쪽수만큼 두꺼워집니다.",
   "원래 찾으면 안 되는 주소였는데, 와이파이가 여기까지 닿아버렸습니다.",
   "알고리즘에게 여기 왔다고 말하지 마세요. 검색엔진 출입금지 구역입니다.",
-  "노래를 틀어둔 채 3D 빌라 구역으로 넘어가도 음악은 끊기지 않습니다.",
+  "P.06 아이팟 트랙을 누르면 잡지 안에서 진짜 노래가 바로 나옵니다.",
   "만지지는 말고, 다 구경해. (단, 파란 사과는 마음껏 눌러도 됩니다.)",
 ] as const;
 
-const FILE_DROPDOWN_ITEMS = [
+const GUEST_FILE_DROPDOWN = [
+  { name: "mood_today_final.jpg", note: "구름 많고 맑음" },
+  { name: "secret_playlist.m3u", note: "P.06에서 바로 재생 가능" },
+  { name: "glass_water_00.png", note: "당분 0.00g · 얼음 가득" },
+  { name: "wifi_signal.log", note: "닿는 동안 자유 체류" },
+  { name: "do_not_click.txt", note: "결국 눌러보셨군요" },
+] as const;
+
+const ADMIN_FILE_DROPDOWN = [
   { name: "house.glb", note: "초안 · 벽이 없음" },
   { name: "house_final.glb", note: "수영장 물이 자꾸 샘" },
   { name: "house_final2.glb", note: "유리 투명도 0.02 조절" },
   { name: "house_realfinal_ok.glb", note: "3단계 연결 예정" },
-  { name: "dont_open.png", note: "사실 아무것도 없음" },
+  { name: "dont_open.png", note: ".env는 절대 올리지 말 것" },
+] as const;
+
+const OWNER_LAUNCH_CHECKLIST = [
+  { id: "stage1", stage: "1단계", text: "남은 아카이브 6종 완성 (다음: 1F My Recipes)" },
+  { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
+  { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
+  { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
+  { id: "stage4c", stage: "4c", text: "Vercel 배포 · Private Updates PAT(만료일 달력 기재)" },
+  { id: "stage5", stage: "5단계", text: "2호점(my-cyworld-chat) 별도 폴더·DB 완전 분리" },
 ] as const;
 
 function measureLocalStorageKb(): { usedKb: number; perKey: { key: string; kb: number }[] } {
@@ -90,6 +120,7 @@ function formatIssuedDate(): string {
 
 export function ManualModal({
   isAdmin,
+  audioPlayer,
   stats,
   onClose,
   onOpenGuestbook,
@@ -104,31 +135,30 @@ export function ManualModal({
   const closeTimerRef = useRef<number | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Interactive Zine Toys
+  // Interactive Zine State
   const [blinkieNote, setBlinkieNote] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<(typeof FILE_DROPDOWN_ITEMS)[number]>(
-    FILE_DROPDOWN_ITEMS[2],
-  );
+  const [guestFileIdx, setGuestFileIdx] = useState(1);
+  const [adminFileIdx, setAdminFileIdx] = useState(2);
   const [selectedCatalog, setSelectedCatalog] = useState<CatalogKey>("ipod");
   const [selectedRoom, setSelectedRoom] = useState<RoomKey>("cinema");
   const [fortuneIdx, setFortuneIdx] = useState(0);
   const [pcBubbleAlt, setPcBubbleAlt] = useState(false);
 
-  // Appendix Holographic Card State
-  const [guestChecks, setGuestChecks] = useState<[boolean, boolean, boolean]>([
-    false,
-    false,
-    false,
-  ]);
-  const [adminChecks, setAdminChecks] = useState<[boolean, boolean, boolean]>([
-    true,
-    false,
-    false,
-  ]);
+  // Guest Taste Pass State
+  const [taste, setTaste] = useState<TasteSelection>({
+    drink: null,
+    time: null,
+    room: null,
+  });
   const [nickname, setNickname] = useState("");
   const [passNotice, setPassNotice] = useState<string | null>(null);
   const [certPopup, setCertPopup] = useState<CertificatePopup | null>(null);
+
+  // Admin Practical Backup & Pre-Launch Checklist State
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => getLastBackupTimestamp());
+  const [quickBackupFeedback, setQuickBackupFeedback] = useState<string | null>(null);
+  const [doneChecklist, setDoneChecklist] = useState<Set<string>>(() => new Set());
 
   const totalSpreads = 4;
   const totalLogs = stats.moviesCount + stats.booksCount + stats.foodsCount;
@@ -144,7 +174,7 @@ export function ManualModal({
     { left: "P.01", right: "P.02", topic: edition === "admin" ? "EDITOR'S PROOF" : "COVER & INDEX" },
     { left: "P.03", right: "P.04", topic: "CATALOG & ROOMS" },
     { left: "P.05", right: "P.06", topic: edition === "admin" ? "STORAGE & GUARD" : "FEATURE & SOUND" },
-    { left: "P.07", right: "P.08", topic: "SPECIAL APPENDIX" },
+    { left: "P.07", right: "P.08", topic: edition === "admin" ? "OPS CHECKLIST" : "SPECIAL APPENDIX" },
   ] as const;
 
   const catalogItems: Record<
@@ -160,12 +190,13 @@ export function ManualModal({
     }
   > = {
     ipod: {
-      img: "/images/manual/ipod-classic.png",
+      img: "/images/manual/ipod-classic.webp",
       tag: "music",
       stamp: "6 TRACKS",
       micro: "audio",
-      title: "3세대 아이팟 · 우측 플레이어",
-      copy: "우측 하단 Music 위젯을 누르면 6곡 플레이리스트가 흐릅니다. 3D 빌라 구역으로 넘어가도 노래는 끊기지 않습니다. 무음의 유리는 조금 적적하니까요.",
+      title: "3세대 아이팟 · 6곡 사운드 플레이어",
+      copy: "우측 하단 Music 위젯이나 이 잡지 P.06에서 바로 재생할 수 있습니다. 3D 빌라 구역으로 넘어가도 노래는 끊기지 않습니다. 무음의 유리는 조금 적적하니까요.",
+      action: { label: "P.06에서 노래 틀기 →", run: () => setSpreadIdx(2) },
     },
     apple: {
       img: "/images/guestbook-apple-blue.png",
@@ -177,7 +208,7 @@ export function ManualModal({
       action: { label: "방명록 바로 열기 ↗", run: () => jumpTo(onOpenGuestbook) },
     },
     key: {
-      img: "/images/manual/first-car-key.png",
+      img: "/images/manual/first-car-key.webp",
       tag: "key",
       stamp: edition === "admin" ? "UNLOCKED" : "OWNER ONLY",
       micro: "access",
@@ -189,7 +220,7 @@ export function ManualModal({
       action: { label: "3D 빌라 구역 입장 ↗", run: () => jumpTo(onEnterHouse) },
     },
     water: {
-      img: "/images/manual/sparkling-glass.png",
+      img: "/images/manual/sparkling-glass.webp",
       tag: "clear",
       stamp: "0.00g",
       micro: "sky ×",
@@ -198,6 +229,7 @@ export function ManualModal({
     },
   };
 
+  // NOTE: Whenever a new archive is added (e.g. My Recipes), update this room directory too!
   const roomItems: Record<
     RoomKey,
     {
@@ -216,7 +248,7 @@ export function ManualModal({
       name: "영화 기록실",
       en: "Cinema Archive",
       count: `${stats.moviesCount}편`,
-      img: "/images/manual/cd-disc.png",
+      img: "/images/manual/cd-disc.webp",
       storageKey: "sugarfreehouse_movies_v1",
       guestNote: "목록에서는 포스터를 숨겨두었습니다. 제목을 눌러 안으로 들어가야 유리 케이스와 긴 감상문이 열립니다.",
       adminNote: "Watched/Watchlist 2탭 · 재관람(+1) · 영구 무드 태그. 4a단계 Supabase movies 이관 예정.",
@@ -226,7 +258,7 @@ export function ManualModal({
       name: "독서 기록실",
       en: "Reading Archive",
       count: `${stats.booksCount}권`,
-      img: "/images/manual/mint-soap.png",
+      img: "/images/manual/mint-soap.webp",
       storageKey: "sugarfreehouse_books_v1",
       guestNote: "팝업 우상단 Shelf 아이콘을 누르면 쪽수에 비례해 두께가 달라지는 투명 유리 책장이 펼쳐집니다.",
       adminNote: "Finished/Reading/To Read 3탭 · 밑줄 인용구 · 원클릭 상태 전환. 4a단계 books 이관 예정.",
@@ -236,7 +268,7 @@ export function ManualModal({
       name: "먹은 거 · 카페",
       en: "Dining Archive",
       count: `${stats.foodsCount}곳`,
-      img: "/images/manual/green-grapes.png",
+      img: "/images/manual/green-grapes.webp",
       storageKey: "sugarfreehouse_foods_v1",
       guestNote: "사진 비율을 1픽셀도 자르지 않는 0칼로리 메뉴판. Open Map ↗ 링크로 실제 골목 좌표까지 연결됩니다.",
       adminNote: "Cards↔Index 뷰 · nofollow 지도 링크 완료. 4a단계 동네/날짜 항목별 비공개 옵션 추가 예정.",
@@ -246,10 +278,10 @@ export function ManualModal({
       name: "해동 중인 6개 구역",
       en: "Defrosting Rooms",
       count: "6종 대기",
-      img: "/images/manual/ufo-silver.png",
+      img: "/images/manual/ufo-silver.webp",
       storageKey: "NEXT: My Recipes → 3D .glb → 2호점",
       guestNote: "주방 레시피, 파우더룸 향수, 작업실 스크랩, 드레스룸 옷장, 침실 새벽 메모, 그리고 2층 유리 빌라 3D 본체가 준비 중입니다.",
-      adminNote: "다음 제작은 1F KitchenBar 'My Recipes'! 새 아카이브마다 LOCAL_BACKUP_KEYS 등록 필수. 2F 비밀 포털(2호점)은 5단계 분리.",
+      adminNote: "다음 제작은 1F KitchenBar 'My Recipes'! 새 아카이브 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
     },
   };
 
@@ -295,35 +327,59 @@ export function ManualModal({
     fn();
   };
 
-  const guestCheckedCount = guestChecks.filter(Boolean).length;
-  const adminCheckedCount = adminChecks.filter(Boolean).length;
+  const handleDirectExportJson = () => {
+    if (!isAdmin) return;
+    try {
+      const json = createLocalBackupJson();
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `sugarfreehouse-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      const savedAt = recordLastBackupTimestamp();
+      setLastBackupAt(savedAt);
+      setQuickBackupFeedback(`백업 저장 완료 (${savedAt})`);
+    } catch {
+      setQuickBackupFeedback("백업 파일 생성에 실패했습니다.");
+    }
+  };
 
-  const issuePass = () => {
-    if (edition === "guest" && guestCheckedCount < 3) {
-      setPassNotice("3개 스위치를 모두 켜야 부록 카드의 서리가 완전히 걷힙니다.");
+  const tasteCount = [taste.drink, taste.time, taste.room].filter(Boolean).length;
+  const vibeCode = [taste.time ?? "???", taste.drink ?? "???", taste.room ?? "???"].join(" · ");
+
+  const issueTastePass = () => {
+    if (tasteCount < 3) {
+      setPassNotice("취향 3가지를 모두 고르면 부록 카드의 서리가 완전히 걷힙니다.");
       return;
     }
     setPassNotice(null);
-    setCertPopup(
-      edition === "admin"
-        ? {
-            kind: "architect",
-            holderName: "SUGARFREE · EDITOR",
-            serialNo: "LV99-PROOF",
-            issuedAt: formatIssuedDate(),
-          }
-        : {
-            kind: "resident",
-            holderName: nickname.trim() || "READER NO.01",
-            serialNo: `SFH-${String(totalLogs + 101).padStart(4, "0")}`,
-            issuedAt: formatIssuedDate(),
-          },
-    );
+    setCertPopup({
+      holderName: nickname.trim() || "READER NO.01",
+      vibeCode,
+      serialNo: `SFH-${String(totalLogs + 101).padStart(4, "0")}`,
+      issuedAt: formatIssuedDate(),
+    });
+  };
+
+  const handleTrackClick = (idx: number) => {
+    if (audioPlayer.currentIndex === idx) {
+      audioPlayer.togglePlay();
+    } else {
+      audioPlayer.selectTrack(idx, true);
+    }
   };
 
   const activeCatalog = catalogItems[selectedCatalog];
   const activeRoom = roomItems[selectedRoom];
   const folio = spreadFolios[spreadIdx];
+  const fileList = edition === "admin" ? ADMIN_FILE_DROPDOWN : GUEST_FILE_DROPDOWN;
+  const selectedFile =
+    edition === "admin" ? ADMIN_FILE_DROPDOWN[adminFileIdx] : GUEST_FILE_DROPDOWN[guestFileIdx];
 
   return (
     <div
@@ -342,26 +398,23 @@ export function ManualModal({
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* === SUBTLE TRANSLUCENT PAPER BLEED-THROUGH LAYER (透け感: mirrored backside ink!) === */}
+        {/* === SUBTLE TRANSLUCENT PAPER BLEED-THROUGH LAYER (透け感) === */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden select-none"
         >
-          {/* Ghost mirrored typography bleeding very faintly from the backside of the paper */}
           <div className="absolute top-12 right-10 -scale-x-100 font-display text-[88px] leading-none text-sky-900/[0.04]">
             SUGARFREE
           </div>
           <div className="absolute bottom-16 left-12 -scale-x-100 font-mono text-[11px] tracking-[0.28em] text-sky-900/[0.05]">
             ISSUE 01 · ZERO GRAVITY · OFF-GRID ARCHIVE
           </div>
-          {/* Ghost swimming dolphin bleeding faintly behind paper */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/manual/dolphin.png"
+            src="/images/manual/dolphin.webp"
             alt=""
             className="absolute right-[14%] bottom-8 w-56 -scale-x-100 object-contain opacity-[0.075] mix-blend-multiply"
           />
-          {/* Open-book center spine shadow on desktop 2-page spread */}
           <div className="zine-spine-shadow absolute inset-y-0 left-1/2 hidden w-12 -translate-x-1/2 md:block" />
         </div>
 
@@ -383,7 +436,6 @@ export function ManualModal({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {/* Folio Indicator */}
             <span className="hidden font-mono text-[10px] text-sky-900/65 sm:inline">
               {folio.left} — {folio.right}
             </span>
@@ -394,6 +446,7 @@ export function ManualModal({
                 onClick={() => {
                   setAdminPreviewGuest((prev) => !prev);
                   setSpreadIdx(0);
+                  setDropdownOpen(false);
                   setCertPopup(null);
                   setPassNotice(null);
                 }}
@@ -424,14 +477,13 @@ export function ManualModal({
              ================================================================= */}
           {spreadIdx === 0 && (
             <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
-              {/* LEFT PAGE (P.01): MAGAZINE COVER + MIXED PNG TYPO + BLINKIES */}
+              {/* LEFT PAGE (P.01) */}
               <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
-                {/* Top Bleed Pale Summer Sky Photo Strip + Floating Cloud */}
                 <div className="relative">
                   <div className="relative h-36 w-full overflow-hidden border border-sky-900/15 sm:h-40">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/manual/sky-clouds.jpg"
+                      src="/images/manual/sky-clouds.webp"
                       alt="Japanese summer sky"
                       className="h-full w-full object-cover opacity-90"
                     />
@@ -443,16 +495,15 @@ export function ManualModal({
                     </span>
                   </div>
 
-                  {/* Overlapping Floating Cloud & Sparkling Water Glass */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/images/manual/sparkling-glass.png"
+                    src="/images/manual/sparkling-glass.webp"
                     alt="Sparkling glass"
                     className="pointer-events-none absolute -right-2 -bottom-9 h-24 w-auto object-contain drop-shadow-[0_10px_14px_rgba(14,116,144,0.22)]"
                   />
                 </div>
 
-                {/* Mixed-Typography Cover Headline WITH REAL CD PNG REPLACING LETTER "O" */}
+                {/* Mixed-Typography Cover Headline (Instrument Serif + Yareu KR + Real CD PNG) */}
                 <div className="relative mt-6">
                   {edition === "admin" && (
                     <span className="mb-1.5 inline-block -rotate-2 border-2 border-emerald-600/80 px-2 py-0.5 font-mono text-[10px] font-bold tracking-widest text-emerald-700">
@@ -464,15 +515,14 @@ export function ManualModal({
                     <span className="block">SUGAR FREE</span>
                     <span className="mt-1 flex items-center gap-0.5">
                       <span>H</span>
-                      {/* Real iridescent CD-ROM replacing the O! */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src="/images/manual/cd-disc.png"
+                        src="/images/manual/cd-disc.webp"
                         alt="O"
                         className="inline-block h-[42px] w-[42px] object-contain sm:h-[48px] sm:w-[48px]"
                       />
                       <span>USE</span>
-                      <span className="ml-2 self-end pb-1 font-mono text-[10px] font-light tracking-normal text-sky-800/75">
+                      <span className="ml-2 self-end pb-1 font-display text-lg font-normal tracking-normal text-sky-800/85">
                         (가이드)
                       </span>
                     </span>
@@ -485,15 +535,13 @@ export function ManualModal({
                   </p>
                 </div>
 
-                {/* Tight Japanese Magazine Bottom-Left Editorial Column */}
                 <div className="mt-5 space-y-3 border-t border-sky-900/15 pt-3.5">
                   <p className="text-[12px] leading-[1.82] font-normal text-sky-950/90">
                     {edition === "admin"
-                      ? "편집장 로그인 확인됨. 현재 영화·독서·음식 전 구역의 생성·수정·삭제, 캘린더 비공개(Private) 일정, 방명록 청소 권한이 열려 있습니다. 4a단계 진짜 로그인을 붙이기 전까지 이 교정지는 로컬호스트에서만 열어두시고, 월 1회 Export JSON 백업을 잊지 마세요."
+                      ? "편집장 로그인 확인됨. 현재 영화·독서·음식 전 구역의 생성·수정·삭제, 캘린더 비공개(Private) 일정, 방명록 청소 권한이 열려 있습니다. 4a단계 진짜 로그인을 붙이기 전까지 이 교정지는 로컬호스트에서만 열어두시고, P.05에서 원클릭 JSON 백업을 챙겨두세요."
                       : "원래 찾으면 안 되는 주소였는데, 결국 여기까지 와버리셨습니다. 신발과 알고리즘은 문 앞에 벗어두고 천천히 페이지를 넘겨보세요. 당분 0.00g의 탄산수와 수상할 정도로 깔끔한 폴더들, 그리고 만질 순 없지만 다 훔쳐볼 수 있는 기록들이 실온 보관 중입니다."}
                   </p>
 
-                  {/* Y2K Silver-Aqua Mini Blinkie Stamp Strips (Clickable!) */}
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     <button
                       type="button"
@@ -511,7 +559,7 @@ export function ManualModal({
                       onClick={() =>
                         setBlinkieNote(
                           edition === "admin"
-                            ? `현재 총 ${totalLogs}건의 기록이 로컬에 보관 중입니다. (P.05에서 용량 확인)`
+                            ? `현재 총 ${totalLogs}건 보관 중 · 마지막 백업: ${lastBackupAt ?? "기록 없음"}`
                             : "수분 섭취 잊지 마세요 · 이 유리온실은 탄산수로 구동 중입니다.",
                         )
                       }
@@ -527,17 +575,16 @@ export function ManualModal({
                 </div>
               </section>
 
-              {/* RIGHT PAGE (P.02): TABLE OF CONTENTS WITH REAL ( PNG ) COLUMN + FILE DROPDOWN */}
+              {/* RIGHT PAGE (P.02): TABLE OF CONTENTS + ( WEBP ) CUTOUTS + FILE DROPDOWN */}
               <section className="relative flex flex-col justify-between p-5 sm:p-7">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <h4 className="font-display text-2xl tracking-wide text-sky-950">
+                    <h4 className="font-display text-[26px] leading-none tracking-wide text-sky-950">
                       TABLE OF CONTENTS
                     </h4>
-                    <span className="font-mono text-[10px] text-sky-900/60">P.02 · 목차</span>
+                    <span className="font-display text-sm text-sky-900/70">P.02 · 목차</span>
                   </div>
 
-                  {/* Two-Column Zine TOC: Left Blue Hyperlinked Subjects / Right ( PNG ) Cutouts */}
                   <div className="mt-5 grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
                     <div className="space-y-3.5">
                       {(edition === "admin"
@@ -556,13 +603,13 @@ export function ManualModal({
                             },
                             {
                               sub: "Subject 03",
-                              title: "(03) 실시간 용량·메모리 & 보안 교정표",
+                              title: "(03) 실시간 용량·원클릭 백업 & 보안표",
                               page: "P.05–06",
                               target: 2,
                             },
                             {
                               sub: "Subject 04",
-                              title: "(04) 특별 부록 · 건축가 인증서 & 축복",
+                              title: "(04) 실배포 체크리스트 & 주인장 퀵 콘솔",
                               page: "P.07–08",
                               target: 3,
                             },
@@ -582,13 +629,13 @@ export function ManualModal({
                             },
                             {
                               sub: "Subject 03",
-                              title: "(03) 이상한 체류 수칙 & 6곡 사운드 화보",
+                              title: "(03) 되는 것·안 되는 것 & 6곡 바로 재생",
                               page: "P.05–06",
                               target: 2,
                             },
                             {
                               sub: "Subject 04",
-                              title: "(04) 특별 부록 · 오려 쓰는 투명 입주증",
+                              title: "(04) 특별 부록 · 취향 각인 투명 입주증",
                               page: "P.07–08",
                               target: 3,
                             },
@@ -615,13 +662,13 @@ export function ManualModal({
                       ))}
                     </div>
 
-                    {/* Right Vertical Column of Real PNG Cutouts inside Tall Thin Parentheses ( PNG )! */}
+                    {/* Right Vertical Column of Real Cutouts inside Tall Serif Parentheses */}
                     <div className="flex flex-col items-center gap-2.5">
                       {[
-                        { src: "/images/manual/ipod-classic.png", alt: "iPod", target: 1 },
-                        { src: "/images/manual/retro-pc.png", alt: "Retro PC", target: 2 },
-                        { src: "/images/manual/first-car-key.png", alt: "Key", target: 1 },
-                        { src: "/images/manual/water-jug.png", alt: "Water", target: 3 },
+                        { src: "/images/manual/ipod-classic.webp", alt: "iPod", target: 1 },
+                        { src: "/images/manual/retro-pc.webp", alt: "Retro PC", target: 2 },
+                        { src: "/images/manual/first-car-key.webp", alt: "Key", target: 1 },
+                        { src: "/images/manual/water-jug.webp", alt: "Water", target: 3 },
                       ].map((obj) => (
                         <button
                           key={obj.src}
@@ -648,11 +695,11 @@ export function ManualModal({
                   </div>
                 </div>
 
-                {/* Bottom Raw 90s/00s Windows File Dropdown Easter Egg! */}
+                {/* Bottom Raw 90s File Dropdown (Cute Visitor Files vs Owner .glb Dev Files!) */}
                 <div className="mt-5 border-t border-sky-900/15 pt-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[9.5px] text-sky-900/60">
-                      ARCHIVE_FILE_INDEX.EXE
+                      {edition === "admin" ? "DEV_BUILD_INDEX.EXE" : "POCKET_FILES.EXE"}
                     </span>
                     <span className="font-mono text-[9.5px] text-sky-800/75">
                       {selectedFile.note}
@@ -673,12 +720,13 @@ export function ManualModal({
 
                     {dropdownOpen && (
                       <div className="absolute right-0 bottom-full left-0 z-30 mb-0.5 border border-sky-900/40 bg-white shadow-md">
-                        {FILE_DROPDOWN_ITEMS.map((item) => (
+                        {fileList.map((item, idx) => (
                           <button
                             key={item.name}
                             type="button"
                             onClick={() => {
-                              setSelectedFile(item);
+                              if (edition === "admin") setAdminFileIdx(idx);
+                              else setGuestFileIdx(idx);
                               setDropdownOpen(false);
                             }}
                             className={`flex w-full cursor-pointer items-center justify-between px-2.5 py-1 text-left font-mono text-[11px] ${
@@ -704,7 +752,7 @@ export function ManualModal({
              ================================================================= */}
           {spreadIdx === 1 && (
             <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
-              {/* LEFT PAGE (P.03): 2000s CIRCULAR SPOTLIGHT OBJECT CATALOG */}
+              {/* LEFT PAGE (P.03) */}
               <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
@@ -712,14 +760,13 @@ export function ManualModal({
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
                         OBJECT SPECIMENS
                       </span>
-                      <h3 className="font-display text-2xl leading-tight text-sky-950">
+                      <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         이 집의 주요 사물 4종
                       </h3>
                     </div>
                     <span className="font-mono text-[10px] text-sky-900/55">P.03 · TAP ITEM</span>
                   </div>
 
-                  {/* 4 Circular Ice-Blue Spotlight Medallions (Y2K Circular Catalog Energy!) */}
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     {(["ipod", "apple", "key", "water"] as const).map((k) => {
                       const item = catalogItems[k];
@@ -738,7 +785,6 @@ export function ManualModal({
                                 : "border-sky-900/15 bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#eef8fe_70%,#e0f2fe_100%)] hover:border-sky-400"
                             }`}
                           >
-                            {/* Micro label sitting right on circle rim */}
                             <span className="absolute -top-2 left-2 bg-white/95 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-sky-900">
                               {item.micro}
                             </span>
@@ -749,6 +795,7 @@ export function ManualModal({
                             <img
                               src={item.img}
                               alt={item.title}
+                              loading="lazy"
                               className="h-[72px] w-[72px] object-contain drop-shadow-[0_6px_10px_rgba(14,116,144,0.2)] transition-transform duration-200 group-hover:scale-105"
                             />
                           </div>
@@ -767,7 +814,6 @@ export function ManualModal({
                   </div>
                 </div>
 
-                {/* Editorial Hairline Footnote Caption (No SaaS card box!) */}
                 <div className="mt-4 border-t border-b border-sky-900/20 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-bold text-sky-950">{activeCatalog.title}</p>
@@ -787,9 +833,8 @@ export function ManualModal({
                 </div>
               </section>
 
-              {/* RIGHT PAGE (P.04): BLUE ASCII ART BACKDROP + IKEA-MAGAZINE ROOM INDEX */}
+              {/* RIGHT PAGE (P.04) */}
               <section className="relative flex flex-col justify-between overflow-hidden p-5 sm:p-6">
-                {/* Subtle Electric Blue Monospace ASCII Art Background Texture */}
                 <pre
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-10 overflow-hidden font-mono text-[10px] leading-[1.35] text-sky-500/[0.15] select-none"
@@ -803,15 +848,14 @@ export function ManualModal({
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
                         THE GLASS ROOMS · 3 / 9 OPEN
                       </span>
-                      <h3 className="font-display text-2xl leading-tight text-sky-950">
+                      <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
                       </h3>
                     </div>
                     <span className="font-mono text-[10px] text-sky-900/55">P.04</span>
                   </div>
 
-                  {/* Clean Hairline Editorial Room Directory with Real Cutout Thumbnails */}
-                  <div className="mt-4 divide-y divide-sky-900/12 border-b border-sky-900/15">
+                  <div className="mt-3.5 divide-y divide-sky-900/12 border-b border-sky-900/15">
                     {(["cinema", "reading", "dining", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
@@ -820,7 +864,7 @@ export function ManualModal({
                           key={rk}
                           type="button"
                           onClick={() => setSelectedRoom(rk)}
-                          className={`group flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition-colors ${
+                          className={`group flex w-full cursor-pointer items-center justify-between gap-3 py-2 text-left transition-colors ${
                             active ? "bg-sky-100/55 px-2" : "hover:bg-white/60 hover:px-1.5"
                           }`}
                         >
@@ -829,7 +873,8 @@ export function ManualModal({
                             <img
                               src={rm.img}
                               alt={rm.name}
-                              className="h-10 w-10 shrink-0 object-contain drop-shadow-xs"
+                              loading="lazy"
+                              className="h-9 w-9 shrink-0 object-contain drop-shadow-xs"
                             />
                             <div className="min-w-0">
                               <p className="font-mono text-[9.5px] text-sky-800/75">{rm.floor}</p>
@@ -849,23 +894,21 @@ export function ManualModal({
                     })}
                   </div>
 
-                  {/* Selected Room Editorial Note */}
-                  <div className="mt-3.5 flex items-start gap-3 bg-white/70 p-3 border-l-2 border-sky-500">
+                  <div className="mt-3 flex items-start gap-3 border-l-2 border-sky-500 bg-white/70 p-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-[9.5px] font-semibold text-sky-800">
                         {edition === "admin"
                           ? `STORAGE KEY: ${activeRoom.storageKey}`
                           : `EDITOR'S NOTE · ${activeRoom.floor}`}
                       </p>
-                      <p className="mt-1 text-[12px] leading-relaxed text-sky-950/90">
+                      <p className="mt-1 text-[11.5px] leading-relaxed text-sky-950/90">
                         {edition === "admin" ? activeRoom.adminNote : activeRoom.guestNote}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Bottom Magazine Lime-Mint Strip (Ref: SONGS 4 U editorial footer bar!) */}
-                <div className="relative z-10 mt-5 flex items-center justify-between gap-2 bg-gradient-to-r from-lime-200/90 via-emerald-200/85 to-sky-200/85 px-3.5 py-2 text-sky-950">
+                <div className="relative z-10 mt-4 flex items-center justify-between gap-2 bg-gradient-to-r from-lime-200/90 via-emerald-200/85 to-sky-200/85 px-3.5 py-2 text-sky-950">
                   <div className="font-mono text-[10.5px] font-bold tracking-wider">
                     ROOMS 4 U : <span className="font-normal">1F TV · 2F SHELF · 1F TABLE</span>
                   </div>
@@ -882,28 +925,27 @@ export function ManualModal({
           )}
 
           {/* =================================================================
-              SPREAD 3 (P.05 — P.06):
-              GUEST -> FEATURE ESSAY + RETRO PC SPEECH + FORTUNE SLIP + IPOD PLAYLIST
-              ADMIN -> EDITOR'S STORAGE TELEMETRY + 32-SECTOR MEMORY + PROOF STAMPS
+              SPREAD 3 (P.05 — P.06) — GUEST: SHARP DO/DON'T COLUMN + LIVE IPOD PLAYER!
              ================================================================= */}
           {spreadIdx === 2 && edition === "guest" && (
             <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
-              {/* LEFT PAGE (P.05): RETRO PC SPEECH BUBBLE + 2-COL ESSAY + FORTUNE PAPER SLIP */}
-              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
+              {/* LEFT PAGE (P.05) */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
-                      FEATURE // 체류 수칙 (아닐수도)
+                      FEATURE // 되는 것 & 안 되는 것
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
                   </div>
 
-                  {/* Real Retro PC Cutout + Crisp Oval White Speech Bubble with Blue Underlined Text */}
+                  {/* Real Retro PC Cutout + Oval Speech Bubble */}
                   <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/manual/retro-pc.png"
+                      src="/images/manual/retro-pc.webp"
                       alt="Retro Desktop PC"
+                      loading="lazy"
                       className="h-28 w-auto shrink-0 object-contain drop-shadow-[0_8px_14px_rgba(12,74,110,0.18)]"
                     />
                     <button
@@ -911,7 +953,7 @@ export function ManualModal({
                       onClick={() => setPcBubbleAlt((prev) => !prev)}
                       className="cursor-pointer rounded-[999px] border border-sky-900/25 bg-white px-4 py-3 text-center shadow-xs transition-transform hover:scale-[1.02] active:scale-95"
                     >
-                      <p className="font-display text-[15px] leading-snug text-[#1d4ed8] underline decoration-[#1d4ed8]/60 underline-offset-4">
+                      <p className="font-display text-[17px] leading-snug text-[#1d4ed8] underline decoration-[#1d4ed8]/60 underline-offset-4">
                         {pcBubbleAlt
                           ? "Don't tell the algorithm you're here."
                           : "You are allowed to wander around whatever you'd like."}
@@ -922,30 +964,39 @@ export function ManualModal({
                     </button>
                   </div>
 
-                  {/* Tight 2-Column Japanese Magazine Editorial Copy */}
-                  <div className="mt-4 grid grid-cols-1 gap-3.5 border-t border-sky-900/15 pt-3.5 text-[11.5px] leading-[1.78] text-sky-950/90 sm:grid-cols-2">
-                    <p>
-                      <strong className="block font-semibold text-sky-950">
-                        01. 유리창 너머의 규칙
-                      </strong>
-                      이 집의 모든 기록은 눈으로 읽고, 검색하고, 태그로 걸러내는 용도로 열려
-                      있습니다. 수정과 삭제 자물쇠는 평행우주 침실의 주인장만 열 수 있도록 잠겨
-                      있습니다.
-                    </p>
-                    <p>
-                      <strong className="block font-semibold text-sky-950">
-                        02. 오래 머물러도 괜찮음
-                      </strong>
-                      아무것도 사지 않아도 되며, 가입할 필요도 없습니다. 가끔 너무 투명해서 어지러울
-                      때는 상단 우측 × 버튼을 눌러 위젯을 전부 접어두세요.
-                    </p>
+                  {/* Sharper, Drier Japanese Magazine "되는 것 / 안 되는 것" 2-Col List */}
+                  <div className="mt-4 grid grid-cols-1 gap-3.5 border-t border-sky-900/15 pt-3.5 text-[11.5px] leading-[1.82] text-sky-950/90 sm:grid-cols-2">
+                    <div>
+                      <p className="mb-1 font-display text-base text-emerald-800">
+                        이 집에서 되는 것 ○
+                      </p>
+                      <ul className="space-y-0.5 font-normal">
+                        <li>· 숨겨둔 영화 포스터 훔쳐보기</li>
+                        <li>· 유리 책등 두께 눈으로 재보기</li>
+                        <li>· 파란 사과에 생존신고 붙이기</li>
+                        <li>· × 눌러 하늘만 보고 멍 때리기</li>
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="mb-1 font-display text-base text-sky-900">
+                        이 집에서 안 되는 것 ×
+                      </p>
+                      <ul className="space-y-0.5 font-normal">
+                        <li>· 검색엔진·알고리즘 데려오기</li>
+                        <li>· 자물쇠 열어서 남의 글 고치기</li>
+                        <li>· 음식 아카이브 칼로리 따지기</li>
+                        <li>· 유리창 너무 세게 두드리기</li>
+                      </ul>
+                    </div>
                   </div>
                 </div>
 
-                {/* Interactive Fortune-Cookie Paper Slip (Pull a New Note!) */}
+                {/* Interactive Fortune Paper Slip */}
                 <div className="mt-5">
                   <div className="flex items-center justify-between font-mono text-[9.5px] text-sky-900/60">
-                    <span>LUCKY PAPER SLIP · #{fortuneIdx + 1} / {FORTUNE_SLIPS.length}</span>
+                    <span>
+                      LUCKY PAPER SLIP · #{fortuneIdx + 1} / {FORTUNE_SLIPS.length}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setFortuneIdx((i) => (i + 1) % FORTUNE_SLIPS.length)}
@@ -970,78 +1021,120 @@ export function ManualModal({
                 </div>
               </section>
 
-              {/* RIGHT PAGE (P.06): 3RD-GEN IPOD SOUND EDITORIAL + REAL 6-TRACK PLAYLIST */}
-              <section className="relative flex flex-col justify-between p-5 sm:p-7">
+              {/* RIGHT PAGE (P.06): 3RD-GEN IPOD LIVE PLAYABLE SOUND SPREAD! */}
+              <section className="relative flex flex-col justify-between p-5 sm:p-6">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
-                      SOUND FEATURE // NOW IN ROTATION
+                      SOUND FEATURE // CLICK TO PLAY LIVE
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.06</span>
                   </div>
 
-                  {/* Overlapping Real 3rd-Gen iPod + Blue Ice Cutout */}
-                  <div className="relative mt-4 flex items-center justify-center py-2">
+                  {/* Overlapping Real 3rd-Gen iPod + Blue Ice + Cloud */}
+                  <div className="relative mt-3 flex items-center justify-center py-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/manual/cloud-cumulus.png"
+                      src="/images/manual/cloud-cumulus.webp"
                       alt=""
+                      loading="lazy"
                       aria-hidden="true"
                       className="pointer-events-none absolute top-0 right-2 w-40 object-contain opacity-55"
                     />
+                    <button
+                      type="button"
+                      onClick={() => audioPlayer.togglePlay()}
+                      title={audioPlayer.isPlaying ? "Pause music" : "Play music"}
+                      className="relative z-10 cursor-pointer transition-transform hover:scale-105 active:scale-95"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/images/manual/ipod-classic.webp"
+                        alt="3rd Gen iPod"
+                        loading="lazy"
+                        className="h-32 w-auto -rotate-3 object-contain drop-shadow-[0_14px_18px_rgba(12,74,110,0.25)]"
+                      />
+                    </button>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/manual/ipod-classic.png"
-                      alt="3rd Gen iPod"
-                      className="relative z-10 h-36 w-auto -rotate-3 object-contain drop-shadow-[0_14px_18px_rgba(12,74,110,0.25)]"
-                    />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/images/manual/blue-ice.png"
+                      src="/images/manual/blue-ice.webp"
                       alt="Blue Ice"
-                      className="relative z-20 -ml-5 mt-14 h-16 w-auto object-contain drop-shadow-md"
+                      loading="lazy"
+                      className="relative z-20 -ml-5 mt-12 h-14 w-auto object-contain drop-shadow-md"
                     />
                   </div>
 
-                  {/* Crisp Magazine Tracklist from Real PLAYLIST */}
-                  <div className="mt-3 border-t border-sky-900/20 pt-2.5">
-                    <p className="mb-2 font-mono text-[9.5px] font-bold tracking-widest text-sky-800 uppercase">
-                      SONGS 4 U · 6 TRACKS IN HOUSE PLAYER
+                  {/* Live Now-Playing Strip */}
+                  <div className="mt-2 flex items-center justify-between gap-2 bg-sky-100/70 px-3 py-1.5 font-mono text-[10px]">
+                    <span className="truncate font-semibold text-sky-950">
+                      {audioPlayer.isPlaying ? "▶ PLAYING: " : "⏸ PAUSED: "}
+                      {audioPlayer.currentTrack.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => audioPlayer.togglePlay()}
+                      className="shrink-0 cursor-pointer font-bold text-[#1d4ed8] underline"
+                    >
+                      {audioPlayer.isPlaying ? "정지" : "재생"}
+                    </button>
+                  </div>
+
+                  {/* Clickable Live 6-Track Playlist */}
+                  <div className="mt-2.5 border-t border-sky-900/20 pt-2">
+                    <p className="mb-1.5 font-mono text-[9.5px] font-bold tracking-widest text-sky-800 uppercase">
+                      SONGS 4 U · 곡을 누르면 바로 재생됩니다
                     </p>
                     <ol className="divide-y divide-sky-900/10 font-mono text-[11px]">
-                      {PLAYLIST.map((track, idx) => (
-                        <li
-                          key={track.id}
-                          className="flex items-center justify-between gap-2 py-1 text-sky-950"
-                        >
-                          <span className="truncate">
-                            <span className="mr-2 text-sky-700/70">0{idx + 1}</span>
-                            <span className="font-sans font-medium">{track.title}</span>
-                            <span className="ml-1.5 text-[10px] text-sky-900/55">
-                              — {track.artist}
-                            </span>
-                          </span>
-                          <span className="shrink-0 text-[10px] text-sky-900/50">
-                            {track.durationLabel}
-                          </span>
-                        </li>
-                      ))}
+                      {PLAYLIST.map((track, idx) => {
+                        const isCurrent = audioPlayer.currentIndex === idx;
+                        const isPlayingThis = isCurrent && audioPlayer.isPlaying;
+                        return (
+                          <li key={track.id}>
+                            <button
+                              type="button"
+                              onClick={() => handleTrackClick(idx)}
+                              className={`flex w-full cursor-pointer items-center justify-between gap-2 px-1.5 py-1.5 text-left transition-colors ${
+                                isCurrent
+                                  ? "bg-sky-500/12 text-[#1d4ed8]"
+                                  : "text-sky-950 hover:bg-white/75"
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center truncate">
+                                <span className="mr-2 w-4 shrink-0 text-[10px] font-bold">
+                                  {isPlayingThis ? "▶" : `0${idx + 1}`}
+                                </span>
+                                <span className="truncate font-sans font-medium">
+                                  {track.title}
+                                </span>
+                                <span className="ml-1.5 shrink-0 text-[10px] text-sky-900/55">
+                                  — {track.artist}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-[10px] opacity-65">
+                                {isPlayingThis ? "ON AIR" : track.durationLabel}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ol>
                   </div>
                 </div>
 
-                <p className="mt-4 border-t border-sky-900/15 pt-2.5 font-mono text-[10px] text-sky-900/70">
-                  ※ 바탕화면 우측 하단 Music 위젯에서 재생하면 방을 이동해도 음악이 이어집니다.
+                <p className="mt-3 border-t border-sky-900/15 pt-2 font-mono text-[9.5px] text-sky-900/68">
+                  ※ 잡지를 닫거나 3D 빌라로 넘어가도 지금 튼 노래가 그대로 이어집니다.
                 </p>
               </section>
             </div>
           )}
 
-          {/* ADMIN SPREAD 3 (P.05 — P.06): EDITOR'S STORAGE & BACKUP PROOF SHEET */}
+          {/* =================================================================
+              SPREAD 3 (P.05 — P.06) — ADMIN: DIRECT EXPORT BACKUP + SECURITY PROOF
+             ================================================================= */}
           {spreadIdx === 2 && edition === "admin" && (
             <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
-              {/* LEFT PAGE (P.05): LIVE STORAGE TELEMETRY & 32-SECTOR CRYSTAL MEMORY */}
-              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
+              {/* LEFT PAGE (P.05): LIVE STORAGE + 1-CLICK DIRECT EXPORT JSON */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
@@ -1050,8 +1143,10 @@ export function ManualModal({
                     <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
                   </div>
 
-                  <div className="mt-4 flex items-baseline justify-between">
-                    <h3 className="font-display text-2xl text-sky-950">실시간 용량 검표표</h3>
+                  <div className="mt-3.5 flex items-baseline justify-between">
+                    <h3 className="font-display text-[28px] leading-none text-sky-950">
+                      실시간 용량 검표표
+                    </h3>
                     <span className="font-mono text-xs font-bold text-emerald-800">
                       {storageInfo.usedKb} KB / 5,000 KB ({Math.round(storagePercent)}%)
                     </span>
@@ -1073,8 +1168,7 @@ export function ManualModal({
                     </div>
                   </div>
 
-                  {/* 8-Key Hairline Print Table */}
-                  <div className="mt-4 divide-y divide-sky-900/12 border-t border-b border-sky-900/20 font-mono text-[10.5px]">
+                  <div className="mt-3.5 divide-y divide-sky-900/12 border-t border-b border-sky-900/20 font-mono text-[10.5px]">
                     {storageInfo.perKey.map((item) => (
                       <div key={item.key} className="flex items-center justify-between py-1.5">
                         <span className="text-sky-900/80">{item.key}</span>
@@ -1084,32 +1178,63 @@ export function ManualModal({
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between gap-2 bg-emerald-100/75 px-3.5 py-2.5">
-                  <span className="text-xs font-semibold text-emerald-950">
-                    원본 = 월 1회 Export JSON (이중 보관)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => jumpTo(onOpenAdmin)}
-                    className="cursor-pointer font-mono text-[10.5px] font-bold text-[#1d4ed8] underline underline-offset-2"
-                  >
-                    백업 창 열기 ↗
-                  </button>
+                {/* Direct 1-Click Export JSON + Last Backup Timestamp */}
+                <div className="mt-4 space-y-2 border border-emerald-400/50 bg-emerald-50/80 p-3">
+                  <div className="flex items-center justify-between font-mono text-[10px] text-emerald-950">
+                    <span className="font-bold">LAST BACKUP</span>
+                    <span>{lastBackupAt ?? "백업 기록 없음 (지금 권장)"}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDirectExportJson}
+                      className="aero-start-btn cursor-pointer rounded-full px-4 py-1.5 font-mono text-[11px] font-bold text-white"
+                    >
+                      <span className="relative z-10">Export JSON 바로 저장 ↓</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(onOpenAdmin)}
+                      className="cursor-pointer font-mono text-[10.5px] font-semibold text-[#1d4ed8] underline underline-offset-2"
+                    >
+                      Import/복구 창 열기 ↗
+                    </button>
+                  </div>
+                  {quickBackupFeedback && (
+                    <p className="font-mono text-[10px] text-emerald-800">
+                      ✓ {quickBackupFeedback}
+                    </p>
+                  )}
                 </div>
               </section>
 
-              {/* RIGHT PAGE (P.06): PROOF STAMPS & NEXT ISSUE SCHEDULE */}
-              <section className="relative flex flex-col justify-between p-5 sm:p-7">
+              {/* RIGHT PAGE (P.06): PROOF STAMPS & WATER JUG REMINDER */}
+              <section className="relative flex flex-col justify-between p-5 sm:p-6">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
-                      SECURITY PROOF & NEXT ISSUE
+                      SECURITY PROOF & DATA SUMMARY
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.06</span>
                   </div>
 
-                  {/* Active Guard Stamp Checklist */}
-                  <div className="mt-4 space-y-2">
+                  {/* Live Counts Strip */}
+                  <div className="mt-3.5 grid grid-cols-3 gap-2 border-b border-sky-900/15 pb-3.5 text-center font-mono">
+                    <div className="border border-sky-900/15 bg-white/75 py-2">
+                      <p className="text-[9px] text-sky-900/55">CINEMA</p>
+                      <p className="font-display text-2xl text-sky-950">{stats.moviesCount}</p>
+                    </div>
+                    <div className="border border-sky-900/15 bg-white/75 py-2">
+                      <p className="text-[9px] text-sky-900/55">READING</p>
+                      <p className="font-display text-2xl text-sky-950">{stats.booksCount}</p>
+                    </div>
+                    <div className="border border-sky-900/15 bg-white/75 py-2">
+                      <p className="text-[9px] text-sky-900/55">DINING</p>
+                      <p className="font-display text-2xl text-sky-950">{stats.foodsCount}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3.5 space-y-2">
                     {[
                       "쓰기 실패 롤백 · 안전 Merge 백업 복구",
                       "이미지 EXIF 제거 · 1MB 상한 · SVG 차단",
@@ -1134,133 +1259,149 @@ export function ManualModal({
                       </div>
                     ))}
                   </div>
-
-                  {/* Next Issue Editorial Schedule with Real Water Jug + UFO Cutouts */}
-                  <div className="mt-5 flex items-center gap-3.5 border border-sky-900/15 bg-white/75 p-3.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/images/manual/water-jug.png"
-                      alt="Water Jug"
-                      className="h-20 w-auto shrink-0 object-contain"
-                    />
-                    <div className="space-y-1 text-[11.5px] leading-relaxed text-sky-950">
-                      <p className="font-mono text-[9.5px] font-bold text-sky-700">
-                        NEXT ISSUE SCHEDULE
-                      </p>
-                      <p>· 다음 아카이브: 1F KitchenBar &apos;My Recipes&apos;</p>
-                      <p>· 3단계: 블렌더 2층 빌라 .glb + 터치 이동</p>
-                      <p>· 4a→4b→4c: Supabase · R2 · Vercel 실배포</p>
-                      <p>· 5단계: 2호점(my-cyworld-chat) 완전 분리</p>
-                    </div>
-                  </div>
                 </div>
 
-                <p className="mt-4 font-mono text-[9.5px] text-sky-900/60">
-                  ※ .env 비밀 키는 채팅창·GitHub 절대 업로드 금지 · 4c 토큰 만료일은 달력에 기록
-                </p>
+                <div className="mt-4 flex items-center gap-3 border border-sky-900/15 bg-white/75 p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/manual/water-jug.webp"
+                    alt="Water Jug"
+                    loading="lazy"
+                    className="h-14 w-auto shrink-0 object-contain"
+                  />
+                  <p className="text-[11px] leading-relaxed text-sky-950/88">
+                    <strong>유지보수 규칙:</strong> 새 아카이브를 만들 때마다{" "}
+                    <code className="font-mono text-[10px]">LOCAL_BACKUP_KEYS</code>와 이 잡지{" "}
+                    <strong>P.04 방 목록</strong>, 그리고{" "}
+                    <code className="font-mono text-[10px]">PROJECT_SPEC.md</code> 최상단을 함께
+                    갱신합니다.
+                  </p>
+                </div>
               </section>
             </div>
           )}
 
           {/* =================================================================
-              SPREAD 4 (P.07 — P.08): SPECIAL APPENDIX PASS & Y2K GUARDIAN ENDING
+              SPREAD 4 (P.07 — P.08) — GUEST: TASTE PASS & Y2K GUARDIAN CHARM
              ================================================================= */}
-          {spreadIdx === 3 && (
+          {spreadIdx === 3 && edition === "guest" && (
             <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
-              {/* LEFT PAGE (P.07): SCISSORS-CUT MAGAZINE APPENDIX HOLOGRAPHIC PASS */}
-              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
+              {/* LEFT PAGE (P.07): 3 TASTE QUESTIONS -> CUSTOM VIBE HOLOGRAPHIC PASS! */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
-                      ✂ SPECIAL APPENDIX // 특별 부록
+                      ✂ SPECIAL APPENDIX // 취향 각인 입주증
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.07</span>
                   </div>
 
-                  {/* Dashed Scissors-Cut Coupon Frame */}
                   <div className="mt-4 border border-dashed border-sky-900/35 bg-white/65 p-4">
                     <div className="flex items-center justify-between font-mono text-[10px]">
-                      <span className="font-bold text-sky-950">
-                        {edition === "admin" ? "마스터 건축가 부록 카드" : "오려 쓰는 투명 입주증"}
-                      </span>
-                      <span className="text-sky-700">
-                        {edition === "admin"
-                          ? `${adminCheckedCount}/3`
-                          : `${guestCheckedCount}/3`}
-                      </span>
+                      <span className="font-bold text-sky-950">취향 3가지를 골라보세요</span>
+                      <span className="text-sky-700">{tasteCount} / 3</span>
                     </div>
 
-                    {/* 3 Clean Switches */}
-                    <div className="mt-3 space-y-1.5">
-                      {(edition === "admin"
-                        ? [
-                            "01 · 아카이브 9종 채우기 (현재 3/9)",
-                            "02 · 블렌더 3D 비치 빌라(.glb) 연결",
-                            "03 · 4a→4b→4c 1호점 실배포 가동",
-                          ]
-                        : [
-                            "01 · 우측 플레이어에서 노래를 틀어보았다",
-                            "02 · 1층 혹은 2층 아카이브를 구경했다",
-                            "03 · 파란 유리 사과 방명록에 인사했다",
-                          ]
-                      ).map((label, idx) => {
-                        const on = edition === "admin" ? adminChecks[idx] : guestChecks[idx];
-                        return (
+                    {/* 3 Playful 2-Choice Taste Pickers */}
+                    <div className="mt-3 space-y-2 font-mono text-[11px]">
+                      <div className="grid grid-cols-[54px_1fr_1fr] items-center gap-1.5">
+                        <span className="text-[9.5px] font-bold text-sky-900/60">DRINK</span>
+                        {(
+                          [
+                            { val: "FIZZ", label: "탄산 · FIZZ" },
+                            { val: "STILL", label: "맹물 · STILL" },
+                          ] as const
+                        ).map((opt) => (
                           <button
-                            key={label}
+                            key={opt.val}
                             type="button"
                             onClick={() => {
                               setPassNotice(null);
-                              if (edition === "admin") {
-                                setAdminChecks((prev) => {
-                                  const next: [boolean, boolean, boolean] = [...prev];
-                                  next[idx] = !next[idx];
-                                  return next;
-                                });
-                              } else {
-                                setGuestChecks((prev) => {
-                                  const next: [boolean, boolean, boolean] = [...prev];
-                                  next[idx] = !next[idx];
-                                  return next;
-                                });
-                              }
+                              setTaste((p) => ({ ...p, drink: opt.val }));
                             }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 border px-3 py-1.5 text-left text-[11.5px] transition-colors ${
-                              on
-                                ? "border-emerald-400/80 bg-emerald-50/75 font-medium text-sky-950"
-                                : "border-sky-900/15 bg-white/80 text-sky-900/80 hover:bg-sky-50/60"
+                            className={`cursor-pointer border py-1.5 text-center transition-colors ${
+                              taste.drink === opt.val
+                                ? "border-sky-500 bg-sky-500 font-bold text-white"
+                                : "border-sky-900/18 bg-white text-sky-950 hover:bg-sky-50"
                             }`}
                           >
-                            <span>{label}</span>
-                            <span className="font-mono text-[10px] font-bold text-emerald-700">
-                              {on ? "[✓]" : "[ ]"}
-                            </span>
+                            {opt.label}
                           </button>
-                        );
-                      })}
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-[54px_1fr_1fr] items-center gap-1.5">
+                        <span className="text-[9.5px] font-bold text-sky-900/60">TIME</span>
+                        {(
+                          [
+                            { val: "MIDNIGHT", label: "새벽 · 02:00" },
+                            { val: "DAYLIGHT", label: "대낮 · 14:00" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.val}
+                            type="button"
+                            onClick={() => {
+                              setPassNotice(null);
+                              setTaste((p) => ({ ...p, time: opt.val }));
+                            }}
+                            className={`cursor-pointer border py-1.5 text-center transition-colors ${
+                              taste.time === opt.val
+                                ? "border-sky-500 bg-sky-500 font-bold text-white"
+                                : "border-sky-900/18 bg-white text-sky-950 hover:bg-sky-50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-[54px_1fr_1fr] items-center gap-1.5">
+                        <span className="text-[9.5px] font-bold text-sky-900/60">ROOM</span>
+                        {(
+                          [
+                            { val: "CINEMA", label: "영화 · 1F TV" },
+                            { val: "READING", label: "독서 · 2F 책장" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.val}
+                            type="button"
+                            onClick={() => {
+                              setPassNotice(null);
+                              setTaste((p) => ({ ...p, room: opt.val }));
+                            }}
+                            className={`cursor-pointer border py-1.5 text-center transition-colors ${
+                              taste.room === opt.val
+                                ? "border-sky-500 bg-sky-500 font-bold text-white"
+                                : "border-sky-900/18 bg-white text-sky-950 hover:bg-sky-50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
-                    {edition === "guest" && (
-                      <input
-                        type="text"
-                        maxLength={20}
-                        value={nickname}
-                        onChange={(e) => setNickname(e.target.value)}
-                        placeholder="부록 카드에 새길 닉네임 (선택)"
-                        aria-label="Nickname for pass"
-                        className="mt-2.5 h-8 w-full border border-sky-900/25 bg-white px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-500 sm:text-xs"
-                      />
-                    )}
+                    <input
+                      type="text"
+                      maxLength={20}
+                      value={nickname}
+                      onChange={(e) => setNickname(e.target.value)}
+                      placeholder="카드에 새길 닉네임 (선택)"
+                      aria-label="Nickname for pass"
+                      className="mt-2.5 h-8 w-full border border-sky-900/25 bg-white px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-500 sm:text-xs"
+                    />
 
-                    {/* Live Frost-Clearing Collector Card Preview */}
+                    {/* Live Frost-Clearing Custom Vibe Card */}
                     <div
                       className={`relative mt-3 overflow-hidden border border-sky-300/80 p-3.5 transition-all duration-500 ${
-                        edition === "admin" || guestCheckedCount === 3
+                        tasteCount === 3
                           ? "bg-gradient-to-br from-white via-sky-100/90 to-emerald-100/85 shadow-md"
                           : "bg-sky-50/55"
                       }`}
                     >
-                      {(edition === "admin" || guestCheckedCount === 3) && (
+                      {tasteCount === 3 && (
                         <div
                           aria-hidden="true"
                           className="animate-holo-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent"
@@ -1268,9 +1409,9 @@ export function ManualModal({
                       )}
                       <div
                         className={`relative z-10 flex items-center justify-between gap-3 transition-all duration-500 ${
-                          edition === "admin" || guestCheckedCount === 3
+                          tasteCount === 3
                             ? "blur-0 opacity-100"
-                            : guestCheckedCount === 2
+                            : tasteCount === 2
                               ? "blur-[1px] opacity-85"
                               : "blur-[3px] opacity-60"
                         }`}
@@ -1280,16 +1421,15 @@ export function ManualModal({
                           <img
                             src="/images/guestbook-apple-blue.png"
                             alt="Apple"
+                            loading="lazy"
                             className="h-10 w-auto shrink-0 object-contain"
                           />
                           <div className="min-w-0">
-                            <p className="font-mono text-[8.5px] font-bold tracking-widest text-sky-700">
-                              {edition === "admin" ? "LV99-PROOF" : `SFH-${String(totalLogs + 101).padStart(4, "0")}`}
+                            <p className="truncate font-mono text-[8.5px] font-bold tracking-wider text-sky-700">
+                              {vibeCode}
                             </p>
-                            <p className="truncate font-display text-lg text-sky-950">
-                              {edition === "admin"
-                                ? "SUGARFREE · EDITOR"
-                                : nickname.trim() || "READER NO.01"}
+                            <p className="truncate font-display text-xl leading-tight text-sky-950">
+                              {nickname.trim() || "READER NO.01"}
                             </p>
                           </div>
                         </div>
@@ -1301,22 +1441,22 @@ export function ManualModal({
 
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="font-mono text-[9.5px] text-sky-900/60">
-                        {passNotice ?? "※ 3개 체크 시 서리가 걷힙니다"}
+                        {passNotice ?? "※ 3가지 선택 시 나만의 코드 각인"}
                       </span>
                       <button
                         type="button"
-                        onClick={issuePass}
+                        onClick={issueTastePass}
                         className="aero-start-btn shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-[11px] font-bold text-white"
                       >
-                        <span className="relative z-10">크게 보기 / 소장 ✦</span>
+                        <span className="relative z-10">입주증 확대 ✦</span>
                       </button>
                     </div>
                   </div>
                 </div>
               </section>
 
-              {/* RIGHT PAGE (P.08): NOSTALGIC Y2K GUARDIAN CHARM ENDING */}
-              <section className="relative flex flex-col items-center justify-between p-5 text-center sm:p-7">
+              {/* RIGHT PAGE (P.08): Y2K GUARDIAN CHARM ENDING */}
+              <section className="relative flex flex-col items-center justify-between p-5 text-center sm:p-6">
                 <div className="flex w-full items-baseline justify-between border-b border-sky-900/20 pb-2">
                   <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
                     BACK COVER // STAY HYDRATED
@@ -1324,26 +1464,27 @@ export function ManualModal({
                   <span className="font-mono text-[10px] text-sky-900/55">P.08</span>
                 </div>
 
-                {/* Soft Inner-Bevel Y2K Guardian Charm Frame */}
                 <div className="relative my-4 flex w-full max-w-[330px] flex-col items-center overflow-hidden border-4 border-sky-200/80 bg-gradient-to-b from-sky-100/80 via-white/90 to-emerald-50/75 px-5 py-6 shadow-[inset_0_0_24px_rgba(14,165,233,0.18),0_12px_28px_-12px_rgba(14,116,144,0.22)]">
-                  {/* Real Wings + Milk Bottle + Rainbow Bubble Still-Life Composition */}
                   <div className="relative flex h-36 w-full items-center justify-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/manual/angel-wings.png"
+                      src="/images/manual/angel-wings.webp"
                       alt="White Angel Wings"
+                      loading="lazy"
                       className="h-32 w-auto object-contain opacity-95 drop-shadow-[0_6px_14px_rgba(14,165,233,0.22)]"
                     />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/manual/milk-bottle.png"
+                      src="/images/manual/milk-bottle.webp"
                       alt="Glass Milk Bottle"
+                      loading="lazy"
                       className="absolute h-24 w-auto object-contain drop-shadow-[0_10px_14px_rgba(12,74,110,0.22)]"
                     />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/images/manual/bubble-rainbow.png"
+                      src="/images/manual/bubble-rainbow.webp"
                       alt="Rainbow Soap Bubble"
+                      loading="lazy"
                       className="animate-bubble-mid pointer-events-none absolute top-1 right-6 h-11 w-11 object-contain"
                     />
                   </div>
@@ -1359,7 +1500,6 @@ export function ManualModal({
                   </p>
                 </div>
 
-                {/* Bottom Quick Actions */}
                 <div className="flex w-full flex-wrap items-center justify-center gap-3 border-t border-sky-900/15 pt-3 font-mono text-[11px]">
                   <button
                     type="button"
@@ -1380,6 +1520,158 @@ export function ManualModal({
               </section>
             </div>
           )}
+
+          {/* =================================================================
+              SPREAD 4 (P.07 — P.08) — ADMIN: PRE-LAUNCH CHECKLIST & QUICK OPS CONSOLE
+             ================================================================= */}
+          {spreadIdx === 3 && edition === "admin" && (
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+              {/* LEFT PAGE (P.07): PRACTICAL PRE-LAUNCH CHECKLIST */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
+                <div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                      PRE-LAUNCH CHECKLIST // 1~5단계
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-900/55">
+                      P.07 · {doneChecklist.size}/{OWNER_LAUNCH_CHECKLIST.length}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3.5 font-display text-[26px] leading-tight text-sky-950">
+                    배포 전 실전 체크리스트
+                  </h3>
+                  <p className="mt-1 text-[11.5px] font-light text-sky-900/75">
+                    끝낸 단계를 눌러 점검하세요. (실제 기록은 PROJECT_SPEC.md 최상단 자동 갱신)
+                  </p>
+
+                  <div className="mt-3.5 space-y-1.5">
+                    {OWNER_LAUNCH_CHECKLIST.map((item) => {
+                      const done = doneChecklist.has(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setDoneChecklist((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(item.id)) next.delete(item.id);
+                              else next.add(item.id);
+                              return next;
+                            });
+                          }}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 border px-3 py-2 text-left text-xs transition-colors ${
+                            done
+                              ? "border-emerald-400/80 bg-emerald-50/80 text-emerald-950"
+                              : "border-sky-900/15 bg-white/80 text-sky-950 hover:bg-sky-50/70"
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="shrink-0 bg-sky-950 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                              {item.stage}
+                            </span>
+                            <span className={done ? "line-through opacity-70" : ""}>
+                              {item.text}
+                            </span>
+                          </span>
+                          <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-700">
+                            {done ? "[✓]" : "[ ]"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <p className="mt-4 font-mono text-[9.5px] text-sky-900/60">
+                  ※ 4b R2 커스텀 도메인 DNS 및 5단계 Vercel Auth Hobby 프로덕션 여부는 해당 단계 전
+                  직접 확인
+                </p>
+              </section>
+
+              {/* RIGHT PAGE (P.08): OWNER QUICK CONSOLE */}
+              <section className="relative flex flex-col justify-between p-5 sm:p-6">
+                <div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                      OWNER QUICK CONSOLE // LV.99
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.08</span>
+                  </div>
+
+                  <div className="mt-4 flex items-center gap-4 border border-sky-900/15 bg-white/75 p-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/ufo-silver.webp"
+                      alt="Silver UFO"
+                      loading="lazy"
+                      className="h-16 w-auto shrink-0 object-contain"
+                    />
+                    <div>
+                      <p className="font-display text-2xl leading-tight text-sky-950">
+                        주인장 바로가기 콘솔
+                      </p>
+                      <p className="mt-0.5 font-mono text-[10px] text-sky-900/65">
+                        TOTAL {totalLogs} LOGS · LAST BACKUP: {lastBackupAt ?? "NONE"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Practical Quick Launchers */}
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={handleDirectExportJson}
+                      className="aero-start-btn cursor-pointer rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-white"
+                    >
+                      <span className="relative z-10">Export JSON 바로 받기 ↓</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(onOpenAdmin)}
+                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-semibold text-sky-950 hover:bg-sky-50"
+                    >
+                      Owner 복구 · 잠금 창 ↗
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(onEnterHouse)}
+                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-semibold text-sky-950 hover:bg-sky-50"
+                    >
+                      3D 빌라 아카이브 구역 ↗
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => jumpTo(onOpenGuestbook)}
+                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-semibold text-sky-950 hover:bg-sky-50"
+                    >
+                      방명록 확인 · 청소 ↗
+                    </button>
+                  </div>
+
+                  {quickBackupFeedback && (
+                    <p className="mt-2.5 font-mono text-[10.5px] font-semibold text-emerald-800">
+                      ✓ {quickBackupFeedback}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-sky-900/15 pt-3 font-mono text-[10.5px]">
+                  <span className="text-sky-900/60">방문자 화면이 궁금하다면?</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminPreviewGuest(true);
+                      setSpreadIdx(0);
+                    }}
+                    className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-4"
+                  >
+                    독자용 본호 미리보기 →
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
         </div>
 
         {/* === 3. WII-STYLE GLOSSY ROUNDED BACK / NEXT FOOTER BAR === */}
@@ -1393,7 +1685,6 @@ export function ManualModal({
             ‹ Back
           </button>
 
-          {/* Page Spread Dots */}
           <div className="flex items-center gap-2">
             {spreadFolios.map((f, idx) => (
               <button
@@ -1423,7 +1714,7 @@ export function ManualModal({
           </button>
         </footer>
 
-        {/* === 4. FULL-SIZE HOLOGRAPHIC APPENDIX CARD POPUP === */}
+        {/* === 4. FULL-SIZE HOLOGRAPHIC TASTE RESIDENT PASS POPUP (Guest Only) === */}
         {certPopup && (
           <div
             className="animate-backdrop-in absolute inset-0 z-30 flex items-center justify-center bg-sky-950/24 p-4 backdrop-blur-[5px]"
@@ -1440,9 +1731,7 @@ export function ManualModal({
               <div className="relative z-10">
                 <div className="flex items-center justify-between font-mono text-[9.5px] font-bold text-sky-900">
                   <span className="rounded-full border border-white bg-white/85 px-2.5 py-0.5 uppercase">
-                    {certPopup.kind === "architect"
-                      ? "EDITOR · ARCHITECT PASS"
-                      : "SPECIAL APPENDIX PASS"}
+                    SPECIAL APPENDIX PASS
                   </span>
                   <span>{certPopup.serialNo}</span>
                 </div>
@@ -1457,17 +1746,19 @@ export function ManualModal({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-mono text-[9px] text-sky-900/55 uppercase">ISSUED TO</p>
-                    <p className="truncate font-display text-2xl text-sky-950">
+                    <p className="font-mono text-[9px] font-bold tracking-wider text-sky-700">
+                      {certPopup.vibeCode}
+                    </p>
+                    <p className="truncate font-display text-3xl leading-tight text-sky-950">
                       {certPopup.holderName}
                     </p>
                   </div>
                 </div>
 
                 <p className="mt-4 text-xs leading-relaxed font-normal text-sky-950/90">
-                  {certPopup.kind === "architect"
-                    ? "SUGARFREE ZINE 창간호 특별 부록 — 본 카드는 2층 유리 비치 빌라 편집장의 최고 권한을 증명합니다. 월 1회 JSON 백업과 함께 평온한 개발 되세요."
-                    : "SUGARFREE ZINE 창간호 특별 부록 — 귀하는 이 유리온실의 모든 페이지를 훔쳐본 정식 입주민입니다. 와이파이가 닿는 날 다시 놀러 오세요."}
+                  SUGARFREE ZINE 창간호 특별 부록 — 귀하는{" "}
+                  <strong className="font-mono">{certPopup.vibeCode}</strong> 주파수로 등록된 정식
+                  무가당 입주민입니다. 와이파이가 닿는 날 다시 놀러 오세요.
                 </p>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-white/95 bg-white/65 p-2.5 text-center font-mono text-[10px]">
@@ -1486,15 +1777,13 @@ export function ManualModal({
                 </div>
 
                 <div className="mt-4 flex justify-end gap-2">
-                  {certPopup.kind === "resident" && (
-                    <button
-                      type="button"
-                      onClick={() => jumpTo(onOpenGuestbook)}
-                      className="cursor-pointer rounded-full border border-white bg-white/85 px-3.5 py-1.5 text-xs font-medium text-sky-950 hover:bg-white"
-                    >
-                      방명록에 인사하기
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(onOpenGuestbook)}
+                    className="cursor-pointer rounded-full border border-white bg-white/85 px-3.5 py-1.5 text-xs font-medium text-sky-950 hover:bg-white"
+                  >
+                    방명록에 인사하기
+                  </button>
                   <button
                     type="button"
                     onClick={() => setCertPopup(null)}

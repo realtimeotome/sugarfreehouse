@@ -282,6 +282,7 @@ export function SugarFreeDesktop() {
       {isManualOpen && (
         <ManualModal
           isAdmin={adminSession.isAdmin}
+          audioPlayer={audioPlayer}
           stats={{
             moviesCount: movieArchive.movies.length,
             booksCount: readingArchive.books.length,

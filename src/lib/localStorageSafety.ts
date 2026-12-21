@@ -15,6 +15,29 @@ export const LOCAL_BACKUP_KEYS = [
 
 export type LocalBackupKey = (typeof LOCAL_BACKUP_KEYS)[number];
 
+const LAST_BACKUP_AT_KEY = "sugarfreehouse_last_backup_at_v1";
+
+export function recordLastBackupTimestamp(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const stamp = `${y}.${m}.${d} ${hh}:${mm}`;
+  safeLocalStorageSet(LAST_BACKUP_AT_KEY, stamp);
+  return stamp;
+}
+
+export function getLastBackupTimestamp(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(LAST_BACKUP_AT_KEY);
+  } catch {
+    return null;
+  }
+}
+
 type StorageWarningListener = (message: string | null) => void;
 
 const warningListeners = new Set<StorageWarningListener>();

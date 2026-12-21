@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-sans-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
-  --font-display: var(--font-display-ui), "Noto Serif KR", "Noto Serif JP", Georgia, serif;
+  --font-display: var(--font-display-ui), var(--font-display-kr), "Noto Serif JP", "Noto Serif KR", Georgia, serif;
   --font-mono: var(--font-mono-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -202,9 +202,9 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.72);
 }
 
-/* Temporary Translucent Glass Title for SUGARFREEHOUSE (Instrument Serif + Noto Serif KR/JP) */
+/* Temporary Translucent Glass Title for SUGARFREEHOUSE (Instrument Serif + Yareu KR + Noto Serif JP) */
 .aero-title-glass {
-  font-family: var(--font-display-ui), "Noto Serif KR", "Noto Serif JP", Georgia, serif;
+  font-family: var(--font-display-ui), var(--font-display-kr), "Noto Serif JP", "Noto Serif KR", Georgia, serif;
   font-weight: 400;
   background: linear-gradient(
     180deg,

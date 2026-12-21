@@ -9,6 +9,7 @@ import { describeWeatherCode } from "@/hooks/useSeoulWeather";
 import {
   createLocalBackupJson,
   generateRecordId,
+  recordLastBackupTimestamp,
   restoreLocalBackupJson,
   safeLocalStorageSet,
 } from "@/lib/localStorageSafety";
@@ -488,6 +489,7 @@ export function GlassModal({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      recordLastBackupTimestamp();
       setBackupNotice({ kind: "ok", text: "Backup JSON downloaded." });
     } catch {
       setBackupNotice({ kind: "error", text: "Could not export backup." });

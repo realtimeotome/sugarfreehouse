@@ -27,6 +27,14 @@ const instrumentSerif = localFont({
   display: "swap",
 });
 
+const yareuKr = localFont({
+  src: "./fonts/yareu-400.woff2",
+  variable: "--font-display-kr",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+});
+
 const ibmPlexMono = localFont({
   src: [
     {
@@ -66,7 +74,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${instrumentSerif.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${dmSans.variable} ${instrumentSerif.variable} ${yareuKr.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
