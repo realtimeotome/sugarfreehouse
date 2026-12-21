@@ -41,7 +41,7 @@
 3. **3단계 · Three.js 3D 뷰어 · 터치 이동 · 블렌더 `.glb` 연동**
    - [ ] `src/config/houseConfig.ts` 분리 세팅, `scripts/check-glb-nodes.mjs`, 1인칭 포인트 이동, 가구 클릭 시 3D 좌상단 미니 창 축소 + 렌더링 일시 정지, `PoolWater` 셰이더 & 360° Skybox
 4. **4단계 · 1호점 실배포 (4a Supabase → 4b R2 → 4c Vercel 분할 진행)**
-   - [ ] **4a**: Supabase 스키마·RLS(`public.is_owner()` 단일화, 방명록 승인 후 공개, 캘린더 `is_public default false`, 방문자 RPC `anon` 권한 회수)·관리자 Auth(가입 차단 전 계정 생성 + MFA) 로컬 검증
+   - [ ] **4a**: Supabase 스키마·RLS(`public.is_owner()` 단일화, 방명록 즉시 공개 + 서버 API 경유, 캘린더 `is_public default false`, 방문자 RPC `anon` 권한 회수)·관리자 Auth(가입 차단 전 계정 생성 + MFA) 로컬 검증
    - [ ] **4b**: Cloudflare R2 일원화(버킷·서버 전용 키, 이미지 1080px WebP/Safari JPEG 폴백 + 변환 후 ~1MB, MP3·GLB 이전, \$1 청구 알림)
    - [ ] **4c**: Vercel `icn1` 첫 Preview 빌드(Linux 대소문자·파일명 검증), Private GitHub `Updates` 읽기 토큰(만료일 달력 기재)·5분 캐시·본문 비노출, M1 Air·iPad Air Safari 최종 검수
 5. **5단계 · 2호점 (`my-cyworld-chat`) & 2F `SecretPortal` 연결**
@@ -216,7 +216,7 @@
 | **1단계** | **내부 대형 아카이브 UI 제작** *(진행 중)* | • 완료: `1F TV` 영화(`Cinema Archive`), `2F Bookshelf` 독서(`Reading Archive`), `1F DiningTable` 먹은 거·카페(`Dining Archive`)<br>• 예정: `1F KitchenBar` 내 레시피, `1F PowderVanity` 뷰티·향수, `2F WorkDesk` 스크랩북, `2F Closet` 위시리스트·룩북, `2F Bed` 짧은 일기, **중앙 홀 통합 디렉토리 런처**<br>• 임시 `House` 화면에서 인터랙티브 버튼으로 즉시 테스트 *(3D `.glb` 연결 시 임시 버튼 제거)* | **진행 중** *(영화·독서·먹은거 완료)* |
 | **2단계** | **메인 화면 비주얼 완성** *(병행 가능)* | • 실제 배경 이미지 적용 (`DesktopBackground`)<br>• 상단 `SUGARFREEHOUSE` 텍스트 → 로고 이미지 교체<br>• `About me` 네모 프사 이미지 교체 | 예정 |
 | **3단계** | **Three.js 3D 뷰어 · 터치 이동 · `.glb` 연동** | • `src/config/houseConfig.ts` 분리 세팅 & Placeholder 3D 뷰어 구축<br>• 1인칭 포인트 이동, 가구 터치 가능 표시, 클릭 시 3D 좌상단 미니 창 축소 + 1단계 아카이브 팝업 연결<br>• 블렌더 `.glb` 뼈대 → `PoolWater` 물 셰이더 & 360° Skybox → 가구 완성본 덮어쓰기 | 예정 |
-| **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`)<br>• 관리자 계정 먼저 생성 후 회원가입 비활성화 + MFA 권장, **`public.is_owner()` 단일화**(`app_admins` 이중 제거)<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 승인 후 공개(`approved default false`), 방문자 RPC `anon` 권한 회수, `{ online, country }` Heartbeat<br>• *완료 기준*: 로컬에서 비로그인/로그인 전환 시 읽기·쓰기·비공개 격리가 DB 레벨에서 통과 | 예정 |
+| **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`)<br>• 관리자 계정 먼저 생성 후 회원가입 비활성화 + MFA 권장, **`public.is_owner()` 단일화**(`app_admins` 이중 제거)<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 **즉시 공개(본인 결정)** + 서버 API 경유(글자 수 제한·관리자 단독 삭제), 방문자 RPC `anon` 권한 회수, `{ online, country }` Heartbeat<br>• *완료 기준*: 로컬에서 비로그인/로그인 전환 시 읽기·쓰기·비공개 격리가 DB 레벨에서 통과 | 예정 |
 | **4b단계** | **Cloudflare R2 업로드 & 에셋 이전** | • 버킷 전용·서버 전용 R2 키 발급, 월 \$1 청구 알림 설정<br>• 이미지 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증, 비공개 이미지는 공개 R2 버킷 금지<br>• MP3 6곡(30.7MB)·`.glb` R2 이전 및 `public/audio/` 제거, DB에는 URL만 저장<br>• *완료 기준*: 이미지·MP3·GLB가 R2에서 정상 로드되고 DB에는 URL만 저장 | 예정 |
 | **4c단계** | **Vercel 배포 · 보안 헤더 · Updates 연동** | • Vercel(`icn1` Seoul) 첫 Preview 빌드(Linux 대소문자·파일명 검증)<br>• `noindex` + 기본 보안 헤더 확인, 엄격 CSP는 배포 후 선택(`Report-Only` 먼저)<br>• Private GitHub `Updates` 서버 전용 읽기 토큰(만료일 달력 기재) + 5분 CDN 캐시 + 커밋 본문 비노출 + 프로덕션 폴링 제거<br>• 파비콘, OG, M1 Air·iPad Air Safari 최종 검수<br>• *완료 기준*: 실배포 URL에서 전 기능 동작, `noindex` 헤더 확인, 비공개 저장소 Updates 정상 표시 | 예정 |
 | **5단계** | **2호점(`my-cyworld-chat`) & 비밀 포털** | • **별도 폴더(`port 3001`, `cyworld_*` 쿠키) + 별도 GitHub + 별도 Vercel + 별도 Supabase 프로젝트(`ap-northeast-2`)**<br>• 자체 비밀번호 시스템 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(Hobby 프로덕션 지원 여부 직접 확인)* + 세션 쿠키 서명·만료·로그아웃 서버 무효화 + `noindex`<br>• AI API는 OpenRouter ZDR(도구·웹검색 끄기) 또는 공식 1차 API + 월간 달러 하드캡 + 대화 보관 기간·전체 삭제·AI 응답 안전 표시<br>• 1호점 관리자 로그인 시에만 2F `SecretPortal` 노출 (2호점 직접 URL 접속 시에도 독립 인증 필수) | 예정 |
@@ -253,17 +253,34 @@
 - **이중 백업 습관 (원본 = 내 JSON)**: **월 1회 JSON 내보내기 파일을 원본**으로 삼고 Supabase·R2는 사본으로 본다. 내보내기 JSON은 **맥 + 다른 클라우드 1곳에 이중 보관**하고, `.blend` 원본도 별도 백업한다. *(이유: 무료 DB 절전·실수 삭제 대비)*
 
 ### [단순화] — 개인·소수 지인 규모에 맞게 가볍게 운영
-- **방명록 "승인 후 공개"**: `approved boolean not null default false`, 방문자에게는 `approved = true`만 `SELECT` 허용. 방문자 직접 `INSERT`/`UPDATE` 정책 없이 서버가 `sb_secret_*` 키로 검증 후 저장. *(이유: 복잡한 스팸 방지 인프라 없이 원치 않는 글 노출 100% 차단)*
+- **방명록 즉시 공개 *(본인 결정)***: 방문자가 바로 글을 남기면 즉시 표시되도록 유지한다. 단, 방문자 직접 `INSERT`/`UPDATE` RLS 정책은 열지 않고 서버 API가 `sb_secret_*` 키로 글자 수 검증 후 저장하며, 삭제는 관리자 단독 권한으로 제한한다. *(스팸 발생 시 재검토 트리거에 따라 Turnstile 또는 승인제 전환)*
 - **방문자 수 단순 카운터**: 서버 `increment_visitor_count()` RPC에 `REVOKE EXECUTE ... FROM anon, authenticated` 한 줄로 직접 호출만 차단. *(이유: 단순 구조 유지 + 조작 방지)*
 - **캘린더 & 공개 아카이브 프라이버시**: `calendar_events.is_public` 기본값은 **`false`(비공개)**(로컬 코드도 `private` 기본값 반영 완료). 음식 아카이브의 동네·지도 링크·날짜는 항목별 공개 여부 선택지(월 단위 날짜 / 동네·지도 링크 관리자만 보기) 지원. *(이유: 생활 동선·개인 일정 실수 노출 방지)*
 - **2호점 인증 단순화**: 자체 비번 해시·로그인 제한·킬스위치 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(확인 필요: Vercel Authentication의 Hobby 프로덕션 차단 여부 직접 확인)*. *(이유: 커스텀 인증 유지보수 부담·버그 제거)*
 - **Online · 국가 표시** *(국가 항상 표시: 본인 결정)*: 방문자용 API는 `{ online, country }`만 반환 + 60초 단일 폴링, 로컬에서는 `x-vercel-ip-country` 폴백. *(이유: 최소 데이터 공개 & 부하 절감)*
-- **MP3 6곡 공개 호스팅 (저작권 위험 인지 항목)**: 저작권 위험을 알고 가는 항목으로 명시하고 오디오 경로 `noindex` 적용, 링크 확산 시 재검토 트리거에 따라 교체·비공개 전환. *(이유: 법적 리스크를 명시적으로 관리)*
+- **MP3 6곡 현행 유지 *(본인 결정 · 저작권 위험 인지 항목)***: 일단 현재 6곡 구성을 유지하고 오디오 경로 `noindex`를 적용한다. 4b단계에서 R2로 이전하며, 링크 확산이나 문제 발생 시 재검토 트리거에 따라 교체·비공개 전환한다.
 
 ### [보류] — 재검토 트리거 발동 시 도입
-- **Cloudflare Turnstile (방명록 봇 방지)**: 승인 후 공개 방식이라 초기 선택 사항. *(이유: 소수 지인 방문 시 불필요한 마찰 제거)*
+- **Cloudflare Turnstile & 방명록 승인제**: 소수 지인 공유 단계에서는 즉시 공개의 자연스러움을 우선해 보류하고, 스팸 유입 시 도입. *(이유: 초기 방문자 마찰 최소화)*
 - **IP 해시 Rate Limit & 외부 Redis**: 스팸·과다 호출 징후 시 도입. *(이유: 외부 인프라 복잡도 최소화)*
 - **엄격한 Content-Security-Policy (CSP)**: 배포 안정화 후 선택 적용(적용 시 `Report-Only`로 먼저 테스트). 현재 코드 기준 CJK 폰트가 Google Fonts이므로 유지 시 허용, 로컬 전환 시 삭제. 3D/Base64용 `blob:`·`data:`·`worker-src blob:` 필요 여부 확인. *(이유: 초기 디버깅 비용 방지)*
+
+### 현재 보안 · 안정성 점검 현황 요약 *(2026.12.21 기준)*
+
+| 항목 | 상태 | 비고 / 해결 시점 |
+| --- | --- | --- |
+| `noindex` 검색 차단 & 기본 보안 헤더 (`nosniff`, `Referrer-Policy`, `DENY`) | ✅ 해결됨 | `layout.tsx`, `next.config.ts` 적용 완료 |
+| 캘린더 기본값 `private` (비공개) 전환 | ✅ 해결됨 | `GlassModal.tsx` 적용 완료 |
+| `localStorage` 쓰기 실패 롤백 · `Merge` 복구 · URL/길이 검증 | ✅ 해결됨 | `localStorageSafety.ts` 및 아카이브 훅 적용 완료 |
+| 이미지 SVG/URL 차단 · EXIF 제거 · 투명 PNG 보정 · 변환 후 ~1MB/형식 검증 | ✅ 해결됨 | `archiveImage.ts` 및 아카이브 모달 적용 완료 |
+| 외부 지도 링크 `noopener noreferrer nofollow` & `.gitignore` 블렌더 제외 | ✅ 해결됨 | `FoodArchiveModal.tsx`, `.gitignore` 적용 완료 |
+| `next 16.5.3` / `react 19.3.1` (`npm audit` 0건) · Git `noreply` · 비밀 키 유출 0건 | ✅ 정상 | GitHub Dependabot 기존 저장소 `Enable all` 활성화 권장 |
+| 임시 `sessionStorage` 관리자 자물쇠 | ⚠️ 남은 위험 *(배포 시 높음)* | **4a단계** Supabase Auth + RLS 교체 전까지 공개 배포 금지 |
+| `Updates` 위젯 비공개 GitHub 미작동 & 커밋 본문 노출 | ⚠️ 남은 위험 *(보통)* | **4c단계** 서버 전용 읽기 토큰(만료일 달력 기재)·5분 캐시·본문 제거 |
+| 음식 아카이브 동네·정확한 날짜·지도 링크 노출 | ⚠️ 남은 위험 *(보통)* | **4a단계** 항목별 공개 옵션(월 단위 날짜 / 동네 관리자만 보기) 추가 |
+| MP3 6곡 Git 용량(31MB) & 저작권 리스크 *(현행 유지 · 본인 결정)* | ⚠️ 남은 위험 *(보통)* | **4b단계** R2 이전, 링크 확산 시 재검토 트리거 발동 |
+| 한글·일본어 4종 Google Fonts 외부 요청 | ℹ️ 참고 *(낮음)* | **4c단계** 엄격 CSP 도입 시 허용 또는 로컬 전환 결정 |
+| 과거 커밋 16개 구 이메일 흔적 | ℹ️ 참고 *(낮음)* | 비공개(Private) 저장소 유지 시 조치 불필요 |
 
 ### 무료 플랜 한도 · 절전 · 비용 요약 (2026~2027 공식 요금 기준)
 - **예상 고정 서버비: 월 \$0** (권장 소액 지출: 개인 도메인 1개 연 ~1.4만 원 + 2호점 AI API 사용료)
