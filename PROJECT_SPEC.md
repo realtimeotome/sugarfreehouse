@@ -4,6 +4,44 @@
 
 ---
 
+## 0. 현재 진행 현황 & 다음 할 일 *(매 기능 완료 · 커밋 시 최상단 갱신)*
+
+> **마지막 업데이트**: 2026.12.21 (KST) · **현재 단계**: **1단계 — 내부 대형 아카이브 UI 제작 (3 / 9 완료)** · **저장 방식**: 로컬 `localStorage` 임시 운영 (UUID · 쓰기 실패 롤백 · `Merge` JSON 백업/복구 적용)
+
+### ✅ 완료된 작업
+- **0단계 · 메인 OS 데스크톱 뼈대 & 위젯**
+  - [x] 글래스모피즘 OS 레이아웃(`DesktopBackground`, `TopBar`, `BottomTaskbar`), EN/KO/JP 통일 폰트 스택, Safari 호환성
+  - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리), `Guestbook` (파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
+  - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
+- **1단계 · 내부 대형 아카이브 UI (완료 3종)**
+  - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
+  - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, `Index`↔`Shelf` 유리 책등 뷰, 밑줄 인용구, 재독, 원클릭 상태 전환)
+  - [x] `1F Dining · DiningTable` — **먹은 거 · 카페 (`Dining Archive`)** (`Visited`/`Want to Try`, `Cards`↔`Index` 뷰, 카테고리·지도 링크·재방문)
+- **보안 · 안정성 사전 보강 (1호점 1·2차 교차검증 반영)**
+  - [x] `localStorage` 쓰기 실패 시 상태 롤백 & `Import JSON` 스냅샷 원자 롤백 + `id` 기준 중복 방지 `Merge`
+  - [x] 이미지 업로드 SVG/URL 차단, 10MB 제한, EXIF 제거, 투명 PNG 흰 배경 보정, 인라인 에러 표시, 깨진 이미지 `onError` 폴백
+  - [x] `next 16.5.3` / `react 19.3.1` (`npm audit` 취약점 0건), Git `noreply` 공식 이메일 설정 완료
+
+### 🔜 다음에 할 일 (순서대로)
+1. **1단계 · 남은 내부 아카이브 UI 제작 (6종)**
+   - [ ] **`1F KitchenBar` — 내 레시피 북 (`My Recipes`)** *(다음 진행 예정)*: 재료 체크리스트 + 단계별 레시피 + 조리시간/완성 사진
+   - [ ] `1F PowderVanity` — **뷰티 · 향수 & 루틴 (`Beauty & Scent`)**
+   - [ ] `2F WorkDesk / Monitor` — **작업물 · 스크랩북 (`Scrapbook / Works`)**
+   - [ ] `2F Closet / DressMirror` — **위시리스트 & 룩북 (`Wishlist & Lookbook`)**
+   - [ ] `2F Bed` — **짧은 일기 · 꿈 기록 (`Night Notes`)**
+   - [ ] `1F/2F Central Hall` — **통합 아카이브 디렉토리 런처 (`Central Hall Directory`)**
+2. **2단계 · 메인 화면 비주얼 완성** *(병행 가능)*
+   - [ ] 실제 배경 이미지, 상단 `SUGARFREEHOUSE` 로고 이미지, `About me` 프사 이미지 교체
+3. **3단계 · Three.js 3D 뷰어 · 터치 이동 · 블렌더 `.glb` 연동**
+   - [ ] `src/config/houseConfig.ts` 분리 세팅, 1인칭 포인트 이동, 가구 클릭 시 3D 좌상단 미니 창 축소 + 렌더링 일시 정지, `PoolWater` 셰이더 & 360° Skybox
+4. **4단계 · 1호점 실배포 (Vercel `icn1` + Supabase `ap-northeast-2` + Cloudflare R2 일원화)**
+   - [ ] Supabase Auth + RLS + 전 아카이브 DB 이관(시드 UUID 정규화) + 실시간 `Online · Kr/Jp` Heartbeat + 방문자 RPC + 방명록 Turnstile/Rate Limit
+   - [ ] MP3·GLB·아카이브 이미지 전부 R2 이관(`1080px` WebP, Magic Bytes 검증, \$1 청구 알림) + Private GitHub PAT/CDN 캐싱/본문 필터링 + `next.config.ts` 보안 헤더
+5. **5단계 · 2호점 (`my-cyworld-chat`) & 2F `SecretPortal` 연결**
+   - [ ] 별도 폴더·저장소·Vercel·Supabase 프로젝트로 비밀 AI 채팅방 분리 구축
+
+---
+
 ## 1. 프로젝트 개요 및 시스템 아키텍처
 
 프루티거 에어로(Frutiger Aero) + Y2K 데스크톱 OS(`SUGARFREE OS`) + 현대 애플 글래스모피즘 감성의 2층 곡선형 유리 비치 빌라를 웹 3D로 구현하고, 보안을 위해 공개 아카이브(1호점)와 비밀 AI 채팅방(2호점)을 완전히 분리해 운영하는 2-사이트 구조입니다.

@@ -15,3 +15,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project Spec & Commit Workflow Rules
+
+- Whenever you finish implementing a feature, archive, or meaningful milestone and prepare to commit, **always update Section `0. 현재 진행 현황 & 다음 할 일` at the top of `PROJECT_SPEC.md`** (date, completed checkboxes, next items, and any newly added `LOCAL_BACKUP_KEYS` or architecture notes) in the same commit so the spec stays an accurate, cross-review-ready snapshot.
+- Whenever you add a new `localStorage`-backed archive or dataset, always register its storage keys in `LOCAL_BACKUP_KEYS` in `src/lib/localStorageSafety.ts` and check the boolean return value of `safeLocalStorageSet` to prevent state/storage drift.
