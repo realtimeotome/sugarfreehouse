@@ -9,6 +9,8 @@ export const LOCAL_BACKUP_KEYS = [
   "sugarfreehouse_book_custom_tags_v1",
   "sugarfreehouse_foods_v1",
   "sugarfreehouse_food_custom_tags_v1",
+  "sugarfreehouse_recipes_v1",
+  "sugarfreehouse_recipe_custom_tags_v1",
   "sugarfreehouse_calendar_events_v1",
   "sugarfreehouse_guestbook_v1",
 ] as const;
@@ -150,6 +152,7 @@ const RECORD_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_movies_v1",
   "sugarfreehouse_books_v1",
   "sugarfreehouse_foods_v1",
+  "sugarfreehouse_recipes_v1",
   "sugarfreehouse_guestbook_v1",
 ]);
 
@@ -157,6 +160,7 @@ const TAG_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_movie_custom_tags_v1",
   "sugarfreehouse_book_custom_tags_v1",
   "sugarfreehouse_food_custom_tags_v1",
+  "sugarfreehouse_recipe_custom_tags_v1",
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -167,7 +171,7 @@ const MAX_RESTORE_TEXT_CHARS = 50_000;
 const MAX_RESTORE_DATA_URL_CHARS = 1_500_000; // ~1.1 MB base64 ceiling
 const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
 const IMAGE_URL_FIELDS = new Set(["posterUrl", "coverUrl", "photoUrl"]);
-const HTTP_URL_FIELDS = new Set(["mapUrl"]);
+const HTTP_URL_FIELDS = new Set(["mapUrl", "sourceUrl"]);
 
 function isSafeHttpUrl(raw: string): boolean {
   try {
@@ -211,8 +215,8 @@ function sanitizeRecordObject(obj: Record<string, unknown>): Record<string, unkn
       clean[field] = val.map((el) =>
         isPlainObject(el)
           ? sanitizeRecordObject(el)
-          : typeof el === "string" && el.length > 200
-            ? el.slice(0, 200)
+          : typeof el === "string" && el.length > 2000
+            ? el.slice(0, 2000)
             : el,
       );
     } else {

@@ -6,6 +6,7 @@ import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useFoodArchive } from "@/hooks/useFoodArchive";
 import { useMovieArchive } from "@/hooks/useMovieArchive";
 import { useReadingArchive } from "@/hooks/useReadingArchive";
+import { useRecipeArchive } from "@/hooks/useRecipeArchive";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
 import {
@@ -17,6 +18,7 @@ import type { ViewMode, WidgetId } from "@/types/desktop";
 import { FoodArchiveModal } from "./archives/FoodArchiveModal";
 import { MovieArchiveModal } from "./archives/MovieArchiveModal";
 import { ReadingArchiveModal } from "./archives/ReadingArchiveModal";
+import { RecipeArchiveModal } from "./archives/RecipeArchiveModal";
 import { BottomTaskbar } from "./BottomTaskbar";
 import { DesktopBackground } from "./DesktopBackground";
 import { GlassModal } from "./GlassModal";
@@ -35,7 +37,9 @@ export function SugarFreeDesktop() {
   const [viewMode, setViewMode] = useState<ViewMode>("main");
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
-  const [activeArchive, setActiveArchive] = useState<"movies" | "books" | "foods" | null>(null);
+  const [activeArchive, setActiveArchive] = useState<
+    "movies" | "books" | "foods" | "recipes" | null
+  >(null);
   const [isManualOpen, setIsManualOpen] = useState(false);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
@@ -45,6 +49,7 @@ export function SugarFreeDesktop() {
   const movieArchive = useMovieArchive();
   const readingArchive = useReadingArchive();
   const foodArchive = useFoodArchive();
+  const recipeArchive = useRecipeArchive();
   const storageWarning = useSyncExternalStore(
     subscribeStorageWarning,
     getLastStorageWarning,
@@ -234,6 +239,7 @@ export function SugarFreeDesktop() {
             onOpenMovies={() => setActiveArchive("movies")}
             onOpenBooks={() => setActiveArchive("books")}
             onOpenFoods={() => setActiveArchive("foods")}
+            onOpenRecipes={() => setActiveArchive("recipes")}
           />
         </div>
       </main>
@@ -279,6 +285,13 @@ export function SugarFreeDesktop() {
           onClose={() => setActiveArchive(null)}
         />
       )}
+      {activeArchive === "recipes" && (
+        <RecipeArchiveModal
+          archive={recipeArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
       {/* 6.5 Interactive Y2K / Frutiger Aero OS Manual (Separate Guest & Admin Editions) */}
       {isManualOpen && (
         <ManualModal
@@ -288,6 +301,7 @@ export function SugarFreeDesktop() {
             moviesCount: movieArchive.movies.length,
             booksCount: readingArchive.books.length,
             foodsCount: foodArchive.foods.length,
+            recipesCount: recipeArchive.recipes.length,
           }}
           onClose={() => setIsManualOpen(false)}
           onOpenGuestbook={() => {

@@ -6,7 +6,7 @@
 
 ## 0. 현재 진행 현황 & 다음 할 일 *(매 기능 완료 · 커밋 시 최상단 갱신)*
 
-> **마지막 업데이트**: 2026.12.22 (KST) · **현재 단계**: **1단계 — 내부 대형 아카이브 UI 제작 (3 / 9 완료)** · **저장 방식**: 로컬 `localStorage` 임시 운영 (UUID · 쓰기 실패 롤백 · `Merge` JSON 백업/복구 + URL/길이 검증 적용)
+> **마지막 업데이트**: 2026.12.22 (KST) · **현재 단계**: **1단계 — 내부 대형 아카이브 UI 제작 (4 / 9 완료)** · **저장 방식**: 로컬 `localStorage` 임시 운영 (UUID · 쓰기 실패 롤백 · `Merge` JSON 백업/복구 + URL/길이 검증 적용)
 
 ### 서비스 성격과 보안 수준 *(기준 전제)*
 - **운영 목적**: 개인 백업 및 자기만족용 아카이브. 소수 지인(인스타그램 맞팔 등)에게만 공유하며 검색 노출은 원하지 않음(`noindex` 적용).
@@ -21,10 +21,11 @@
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
   - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 경량 투명 WebP 누끼 15종(`public/images/manual/`, 238KB) + 로컬 `야르체(Yareu 400)` 한글 디스플레이 + 잡지 본문 `에스코어드림 Light(300)` + 가짜 볼드 완전 제거(`500` 이하) + `P.02` 점선 리더 인쇄물 목차 + 하단 맑은 파랑 유리 알약 통일 · 독자본(`P.04` 유리 말풍선 안내, `P.05` `되는 것/안 되는 것`·보그체 `HOUSE WHISPER` 숨은 팁 8종, `P.06` 아이팟 라이브 재생, `P.07` 아쿠아 유리 취향 3문항 홀로그램 입주증) & 편집장 교정지 LV.99(`P.05` 눈금 투명 유리관 항목별 스택 용량 게이지·원클릭 JSON 백업·마지막 백업 시각, `P.07–08` 실배포 체크리스트·퀵 콘솔) 분리
   - [x] 공용 경량 WebP 사진 누끼 소재 창고 구축 (`public/images/cutouts/` 22종 `685KB` + `public/images/manual/` 15종 `238KB` = 총 37종, `public/images/cutouts/INDEX.md` 카탈로그 & `AGENTS.md` 활용/신규 요청 지침 등록)
-- **1단계 · 내부 대형 아카이브 UI (완료 3종)**
+- **1단계 · 내부 대형 아카이브 UI (완료 4종)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
-  - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, `Index`↔`Shelf` 유리 책등 뷰, 밑줄 인용구, 재독, 원클릭 상태 전환)
+  - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, **기본 연속 단일 유리 책장 `Shelf`**↔연도별 `Index`, 밑줄 인용구, 재독, 원클릭 상태 전환)
   - [x] `1F Dining · DiningTable` — **먹은 거 · 카페 (`Dining Archive`)** (`Visited`/`Want to Try`, `Cards`↔`Index` 뷰, 카테고리·지도 링크 `noopener noreferrer nofollow`·재방문)
+  - [x] `1F Kitchen · KitchenBar` — **내 레시피 북 (`My Recipes`)** (`My Kitchen`/`Want to Cook`, `Cards`↔`Index` 뷰, 인터랙티브 재료 체크리스트·단계별 하이라이트·`My Twist`·줄바꿈 복붙 입력·`+1 Cooked`·`noopener noreferrer nofollow` 출처 링크·`LOCAL_BACKUP_KEYS` 등록)
 - **보안 · 안정성 사전 보강 (1호점 1·2차 교차검증 반영)**
   - [x] `localStorage` 쓰기 실패 롤백 + `Import JSON` 스냅샷 원자 롤백 + `id` 기준 `Merge` + 내부 URL/길이 검증
   - [x] 이미지 업로드 SVG/URL 차단, EXIF 제거, 투명 PNG 흰 배경 보정, 변환 후 결과 형식 확인 & ~1MB 상한, 인라인 에러, `onError` 폴백
@@ -32,9 +33,8 @@
   - [x] `.gitignore`에 `*.blend`, `*.blend1` 추가, `next 16.5.3` / `react 19.3.1` (`npm audit` 0건), 공식 Git `noreply` 이메일 설정 완료
 
 ### 🔜 다음에 할 일 (순서대로)
-1. **1단계 · 남은 내부 아카이브 UI 제작 (6종)**
-   - [ ] **`1F KitchenBar` — 내 레시피 북 (`My Recipes`)** *(다음 진행 예정)*: 재료 체크리스트 + 단계별 레시피 + 조리시간/완성 사진
-   - [ ] `1F PowderVanity` — **뷰티 · 향수 & 루틴 (`Beauty & Scent`)**
+1. **1단계 · 남은 내부 아카이브 UI 제작 (5종)**
+   - [ ] **`1F PowderVanity` — 뷰티 · 향수 & 루틴 (`Beauty & Scent`)** *(다음 진행 예정)*
    - [ ] `2F WorkDesk / Monitor` — **작업물 · 스크랩북 (`Scrapbook / Works`)**
    - [ ] `2F Closet / DressMirror` — **위시리스트 & 룩북 (`Wishlist & Lookbook`)**
    - [ ] `2F Bed` — **짧은 일기 · 꿈 기록 (`Night Notes`)**
@@ -227,7 +227,7 @@
 | 단계 | 작업 파트 | 세부 구현 내용 | 상태 |
 | --- | --- | --- | --- |
 | **0단계** | **메인 OS 데스크톱 뼈대 & 핵심 위젯** | 글래스모피즘 OS 레이아웃, 로컬 폰트 3종, 서울 날씨·캘린더 일정, 파란 사과 방명록·답글, 실시간 Git 업데이트, MP3 6곡 플레이어, 관리자 자물쇠 뼈대, Safari 호환성 | **완료** |
-| **1단계** | **내부 대형 아카이브 UI 제작** *(진행 중)* | • 완료: `1F TV` 영화(`Cinema Archive`), `2F Bookshelf` 독서(`Reading Archive`), `1F DiningTable` 먹은 거·카페(`Dining Archive`)<br>• 예정: `1F KitchenBar` 내 레시피, `1F PowderVanity` 뷰티·향수, `2F WorkDesk` 스크랩북, `2F Closet` 위시리스트·룩북, `2F Bed` 짧은 일기, **중앙 홀 통합 디렉토리 런처**<br>• 임시 `House` 화면에서 인터랙티브 버튼으로 즉시 테스트 *(3D `.glb` 연결 시 임시 버튼 제거)* | **진행 중** *(영화·독서·먹은거 완료)* |
+| **1단계** | **내부 대형 아카이브 UI 제작** *(진행 중)* | • 완료: `1F TV` 영화(`Cinema Archive`), `2F Bookshelf` 독서(`Reading Archive`), `1F DiningTable` 먹은 거·카페(`Dining Archive`), `1F KitchenBar` 내 레시피(`My Recipes`)<br>• 예정: `1F PowderVanity` 뷰티·향수, `2F WorkDesk` 스크랩북, `2F Closet` 위시리스트·룩북, `2F Bed` 짧은 일기, **중앙 홀 통합 디렉토리 런처**<br>• 임시 `House` 화면에서 인터랙티브 버튼으로 즉시 테스트 *(3D `.glb` 연결 시 임시 버튼 제거)* | **진행 중** *(4 / 9 완료)* |
 | **2단계** | **메인 화면 비주얼 완성** *(병행 가능)* | • 실제 배경 이미지 적용 (`DesktopBackground`)<br>• 상단 `SUGARFREEHOUSE` 텍스트 → 로고 이미지 교체<br>• `About me` 네모 프사 이미지 교체 | 예정 |
 | **3단계** | **Three.js 3D 뷰어 · 터치 이동 · `.glb` 연동** | • `src/config/houseConfig.ts` 분리 세팅 & Placeholder 3D 뷰어 구축<br>• 1인칭 포인트 이동, 가구 터치 가능 표시, 클릭 시 3D 좌상단 미니 창 축소 + 1단계 아카이브 팝업 연결<br>• 블렌더 `.glb` 뼈대 → `PoolWater` 물 셰이더 & 360° Skybox → 가구 완성본 덮어쓰기 | 예정 |
 | **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`)<br>• 관리자 계정 먼저 생성 후 회원가입 비활성화 + MFA 권장, **`public.is_owner()` 단일화**(`app_admins` 이중 제거)<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 **즉시 공개(본인 결정)** + 서버 API 경유(글자 수 제한·관리자 단독 삭제), 방문자 RPC `anon` 권한 회수, `{ online, country }` Heartbeat<br>• *완료 기준*: 로컬에서 비로그인/로그인 전환 시 읽기·쓰기·비공개 격리가 DB 레벨에서 통과 | 예정 |

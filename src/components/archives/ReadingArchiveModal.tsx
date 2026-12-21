@@ -190,7 +190,7 @@ function createDraftFromBook(book: BookEntry): FormDraft {
 
 export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiveModalProps) {
   const [activeStatus, setActiveStatus] = useState<BookStatus>("finished");
-  const [browseDisplay, setBrowseDisplay] = useState<BrowseDisplayMode>("index");
+  const [browseDisplay, setBrowseDisplay] = useState<BrowseDisplayMode>("shelf");
   const [selectedYear, setSelectedYear] = useState<number | "all">("all");
   const [selectedTag, setSelectedTag] = useState<string | "all">("all");
   const [tagsExpanded, setTagsExpanded] = useState(false);
@@ -844,6 +844,25 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
               >
                 <button
                   type="button"
+                  onClick={() => setBrowseDisplay("shelf")}
+                  aria-pressed={browseDisplay === "shelf"}
+                  title="Glass bookshelf view"
+                  className={`flex h-full cursor-pointer items-center gap-1 rounded-[6px] px-2 font-mono text-[10px] transition-all ${
+                    browseDisplay === "shelf"
+                      ? "bg-white/90 font-normal text-sky-950 shadow-xs"
+                      : "font-light text-sky-900/65 hover:text-sky-950"
+                  }`}
+                >
+                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                    <rect x="2.8" y="3" width="2.4" height="9" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                    <rect x="6.5" y="4" width="3" height="8" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                    <rect x="10.8" y="2.6" width="2.4" height="9.4" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+                    <path d="M2 13.5H14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                  <span className="hidden sm:inline">Shelf</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setBrowseDisplay("index")}
                   aria-pressed={browseDisplay === "index"}
                   title="Index list view"
@@ -862,25 +881,6 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                     />
                   </svg>
                   <span className="hidden sm:inline">Index</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBrowseDisplay("shelf")}
-                  aria-pressed={browseDisplay === "shelf"}
-                  title="Glass bookshelf view"
-                  className={`flex h-full cursor-pointer items-center gap-1 rounded-[6px] px-2 font-mono text-[10px] transition-all ${
-                    browseDisplay === "shelf"
-                      ? "bg-white/90 font-normal text-sky-950 shadow-xs"
-                      : "font-light text-sky-900/65 hover:text-sky-950"
-                  }`}
-                >
-                  <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
-                    <rect x="2.8" y="3" width="2.4" height="9" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
-                    <rect x="6.5" y="4" width="3" height="8" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
-                    <rect x="10.8" y="2.6" width="2.4" height="9.4" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
-                    <path d="M2 13.5H14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                  </svg>
-                  <span className="hidden sm:inline">Shelf</span>
                 </button>
               </div>
             )}
@@ -1190,11 +1190,9 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                   </p>
                 </div>
               ) : browseDisplay === "shelf" ? (
-                /* === GLASS BOOKSHELF MODE (Proportional Spine Thickness by Page Count) === */
+                /* === GLASS BOOKSHELF MODE (Continuous Single Shelf, Proportional Spine Thickness) === */
                 <div className="animate-fade-soft space-y-5">
-                  {groupedByYear
-                    ? groupedByYear.map(([yr, items]) => renderShelfRow(items, String(yr)))
-                    : renderShelfRow(filteredBooks)}
+                  {renderShelfRow(filteredBooks)}
                 </div>
               ) : groupedByYear ? (
                 <div className="animate-fade-soft space-y-5">

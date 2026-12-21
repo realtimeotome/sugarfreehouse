@@ -14,6 +14,7 @@ export interface ManualStats {
   moviesCount: number;
   booksCount: number;
   foodsCount: number;
+  recipesCount: number;
 }
 
 interface ManualModalProps {
@@ -28,7 +29,7 @@ interface ManualModalProps {
 
 type ManualEdition = "guest" | "admin";
 type CatalogKey = "ipod" | "apple" | "key" | "water";
-type RoomKey = "cinema" | "reading" | "dining" | "upcoming";
+type RoomKey = "cinema" | "reading" | "dining" | "recipes" | "upcoming";
 
 interface TasteSelection {
   drink: "FIZZ" | "STILL" | null;
@@ -82,7 +83,7 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "남은 아카이브 6종 완성 (다음: 1F My Recipes)" },
+  { id: "stage1", stage: "1단계", text: "남은 아카이브 5종 완성 (다음: 1F Beauty & Scent)" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
@@ -161,7 +162,8 @@ export function ManualModal({
   const [doneChecklist, setDoneChecklist] = useState<Set<string>>(() => new Set());
 
   const totalSpreads = 4;
-  const totalLogs = stats.moviesCount + stats.booksCount + stats.foodsCount;
+  const totalLogs =
+    stats.moviesCount + stats.booksCount + stats.foodsCount + stats.recipesCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
   const storagePercentExact = Math.min(100, (storageInfo.usedKb / 5000) * 100);
@@ -187,6 +189,12 @@ export function ManualModal({
       return {
         bar: "bg-gradient-to-b from-cyan-300 via-teal-300 to-teal-400/90",
         dot: "bg-teal-400",
+      };
+    }
+    if (key.includes("recipe")) {
+      return {
+        bar: "bg-gradient-to-b from-amber-200 via-lime-200 to-emerald-300/90",
+        dot: "bg-lime-400",
       };
     }
     if (key.includes("food")) {
@@ -294,7 +302,7 @@ export function ManualModal({
       img: "/images/manual/mint-soap.webp",
       storageKey: "sugarfreehouse_books_v1",
       guestNote:
-        "목록으로 훑어보는 것도 좋지만, 팝업 오른쪽 위의 Shelf(책장) 버튼을 꼭 눌러보세요. 실제 책 쪽수에 맞춰 두께가 달라지는 투명 유리 책등이 나란히 펼쳐지고, 밑줄 그어둔 문장들도 함께 읽으실 수 있답니다.",
+        "문을 열면 실제 책 쪽수에 맞춰 두께가 달라지는 투명 유리 책장이 연도 구분 없이 한 줄로 쭈르륵 펼쳐집니다. 우측 상단 Index 버튼으로 연도별 목록 보기로 전환해 밑줄 문장도 함께 훑어볼 수 있어요.",
       adminNote:
         "Finished / Reading / To Read 3개 탭과 원클릭 상태 전환, 밑줄 인용구 기록을 지원해요. (로컬 저장 키: sugarfreehouse_books_v1)",
     },
@@ -310,17 +318,29 @@ export function ManualModal({
       adminNote:
         "Cards↔Index 전환과 외부 지도 링크(nofollow)가 적용되어 있어요. 추후 4a단계에서 동네·방문일별 공개 여부를 선택하는 옵션이 추가될 예정입니다.",
     },
+    recipes: {
+      floor: "1F · KITCHEN",
+      name: "내 레시피 북",
+      en: "My Recipes",
+      count: `${stats.recipesCount}개`,
+      img: "/images/cutouts/egg-carton.webp",
+      storageKey: "sugarfreehouse_recipes_v1",
+      guestNote:
+        "직접 만들어 먹는 집밥·홈카페 레시피를 모아둔 아크릴 카드함이에요. 상세 화면에서 재료를 하나씩 체크하거나 조리 단계를 눌러 하이라이트하면서 따라 만들어 볼 수 있답니다.",
+      adminNote:
+        "My Kitchen/Want to Cook 2탭 · 줄바꿈 복붙 재료/순서 · My Twist · +1 Cooked · nofollow 출처 링크 지원. (키: sugarfreehouse_recipes_v1)",
+    },
     upcoming: {
       floor: "1F·2F · ?????",
-      name: "해동 중인 6개 구역",
+      name: "해동 중인 5개 구역",
       en: "Defrosting Rooms",
-      count: "6종 대기",
+      count: "5종 대기",
       img: "/images/manual/ufo-silver.webp",
-      storageKey: "NEXT: My Recipes → 3D .glb → 2호점",
+      storageKey: "NEXT: Beauty & Scent → 3D .glb → 2호점",
       guestNote:
-        "지금은 3개의 방이 먼저 열려 있고, 나머지 6개 공간은 천천히 해동 중이에요. 주방 레시피 북, 파우더룸 향수, 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 그리고 2층 유리 빌라 3D 공간까지 차례대로 채워질 예정입니다.",
+        "지금은 4개의 방이 열려 있고, 나머지 5개 공간은 천천히 해동 중이에요. 파우더룸 향수, 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 그리고 2층 유리 빌라 3D 본체까지 차례대로 채워질 예정입니다.",
       adminNote:
-        "다음으로 만들 공간은 1F KitchenBar '내 레시피 북(My Recipes)'이에요. 새 아카이브를 열 때마다 LOCAL_BACKUP_KEYS와 이 P.04 방 안내도 함께 업데이트해 주세요.",
+        "다음으로 만들 공간은 1F PowderVanity '뷰티 · 향수 & 루틴(Beauty & Scent)'이에요. 새 아카이브를 열 때마다 LOCAL_BACKUP_KEYS와 이 P.04 방 안내도 함께 업데이트해 주세요.",
     },
   };
 
@@ -881,7 +901,7 @@ export function ManualModal({
               </section>
 
               {/* RIGHT PAGE (P.04) */}
-              <section className="relative flex flex-col justify-between overflow-hidden p-5 sm:p-6">
+              <section className="relative flex min-h-0 flex-col justify-between overflow-hidden p-5 sm:p-6">
                 <pre
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-10 overflow-hidden font-mono text-[10px] leading-[1.35] text-sky-500/[0.15] select-none"
@@ -889,11 +909,11 @@ export function ManualModal({
                   {ASCII_WAVE_BG}
                 </pre>
 
-                <div className="relative z-10">
-                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between">
+                  <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        THE GLASS ROOMS · 3 / 9 OPEN
+                        THE GLASS ROOMS · 4 / 9 OPEN
                       </span>
                       <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
@@ -902,8 +922,9 @@ export function ManualModal({
                     <span className="font-mono text-[10px] text-sky-900/55">P.04</span>
                   </div>
 
-                  <div className="mt-3.5 divide-y divide-sky-900/12 border-b border-sky-900/15">
-                    {(["cinema", "reading", "dining", "upcoming"] as const).map((rk) => {
+                  {/* Inner Scrollable Room List (keeps header & speech bubble pinned) */}
+                  <div className="aero-scroll mt-3 max-h-[246px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1">
+                    {(["cinema", "reading", "dining", "recipes", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
                       return (
@@ -942,7 +963,7 @@ export function ManualModal({
                   </div>
 
                   {/* Friendly Translucent Glass Speech Bubble */}
-                  <div className="relative mt-5 rounded-[20px] border border-sky-300/75 bg-gradient-to-b from-white/92 to-sky-50/80 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_6px_18px_-10px_rgba(14,116,144,0.22)]">
+                  <div className="relative mt-4 shrink-0 rounded-[20px] border border-sky-300/75 bg-gradient-to-b from-white/92 to-sky-50/80 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_6px_18px_-10px_rgba(14,116,144,0.22)]">
                     {/* Speech Bubble Pointer Tail */}
                     <span
                       aria-hidden="true"
@@ -1124,7 +1145,7 @@ export function ManualModal({
                     <p className="mb-1.5 font-mono text-[9.5px] font-medium tracking-widest text-sky-800 uppercase">
                       SONGS 4 U · 곡을 누르면 바로 재생됩니다
                     </p>
-                    <ol className="divide-y divide-sky-900/10 font-mono text-[11px]">
+                    <ol className="aero-scroll max-h-[210px] divide-y divide-sky-900/10 overflow-y-auto overscroll-contain pr-1 font-mono text-[11px]">
                       {PLAYLIST.map((track, idx) => {
                         const isCurrent = audioPlayer.currentIndex === idx;
                         const isPlayingThis = isCurrent && audioPlayer.isPlaying;
@@ -1174,16 +1195,16 @@ export function ManualModal({
           {spreadIdx === 2 && edition === "admin" && (
             <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
               {/* LEFT PAGE (P.05): LIVE STORAGE + 1-CLICK DIRECT EXPORT JSON */}
-              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
-                <div>
-                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+              <section className="relative flex min-h-0 flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <span className="font-mono text-[10px] font-medium tracking-widest text-emerald-800 uppercase">
                       EDITOR&apos;S PROOF // LOCAL STORAGE
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
                   </div>
 
-                  <div className="mt-3.5 flex items-baseline justify-between gap-2">
+                  <div className="mt-3.5 flex shrink-0 items-baseline justify-between gap-2">
                     <h3 className="font-display text-[28px] leading-none text-sky-950">
                       실시간 용량 검표표
                     </h3>
@@ -1198,7 +1219,7 @@ export function ManualModal({
                   </div>
 
                   {/* Graduated Crystal Water-Tube Stacked Category Gauge */}
-                  <div className="mt-3">
+                  <div className="mt-3 shrink-0">
                     <div className="mb-1 flex justify-between px-0.5 font-mono text-[8.5px] text-sky-900/45">
                       <span>0%</span>
                       <span>25%</span>
@@ -1242,7 +1263,8 @@ export function ManualModal({
                     </div>
                   </div>
 
-                  <div className="mt-3 divide-y divide-sky-900/12 border-t border-b border-sky-900/20 font-mono text-[10.5px]">
+                  {/* Inner Scrollable Storage Key List (keeps gauge & backup card pinned) */}
+                  <div className="aero-scroll mt-3 max-h-[224px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-t border-b border-sky-900/20 pr-1.5 font-mono text-[10.5px]">
                     {storageInfo.perKey.map((item) => {
                       const st = getStorageKeyStyle(item.key);
                       return (
@@ -1262,7 +1284,7 @@ export function ManualModal({
                 </div>
 
                 {/* Direct 1-Click Export JSON + Last Backup Timestamp */}
-                <div className="mt-4 space-y-2 border border-emerald-400/50 bg-emerald-50/80 p-3">
+                <div className="mt-3.5 shrink-0 space-y-2 border border-emerald-400/50 bg-emerald-50/80 p-3">
                   <div className="flex items-center justify-between font-mono text-[10px] text-emerald-950">
                     <span className="font-medium tracking-wider">LAST BACKUP</span>
                     <span className="font-light">{lastBackupAt ?? "백업 기록 없음 (지금 권장)"}</span>
@@ -1302,18 +1324,22 @@ export function ManualModal({
                   </div>
 
                   {/* Live Counts Strip */}
-                  <div className="mt-3.5 grid grid-cols-3 gap-2 border-b border-sky-900/15 pb-3.5 text-center font-mono">
+                  <div className="mt-3.5 grid grid-cols-4 gap-1.5 border-b border-sky-900/15 pb-3.5 text-center font-mono">
                     <div className="border border-sky-900/15 bg-white/75 py-2">
-                      <p className="text-[9px] text-sky-900/55">CINEMA</p>
+                      <p className="text-[8.5px] text-sky-900/55">CINEMA</p>
                       <p className="font-display text-2xl text-sky-950">{stats.moviesCount}</p>
                     </div>
                     <div className="border border-sky-900/15 bg-white/75 py-2">
-                      <p className="text-[9px] text-sky-900/55">READING</p>
+                      <p className="text-[8.5px] text-sky-900/55">READING</p>
                       <p className="font-display text-2xl text-sky-950">{stats.booksCount}</p>
                     </div>
                     <div className="border border-sky-900/15 bg-white/75 py-2">
-                      <p className="text-[9px] text-sky-900/55">DINING</p>
+                      <p className="text-[8.5px] text-sky-900/55">DINING</p>
                       <p className="font-display text-2xl text-sky-950">{stats.foodsCount}</p>
+                    </div>
+                    <div className="border border-sky-900/15 bg-white/75 py-2">
+                      <p className="text-[8.5px] text-sky-900/55">RECIPES</p>
+                      <p className="font-display text-2xl text-sky-950">{stats.recipesCount}</p>
                     </div>
                   </div>
 
