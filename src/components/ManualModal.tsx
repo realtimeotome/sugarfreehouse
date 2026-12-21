@@ -522,7 +522,7 @@ export function ManualModal({
                         className="inline-block h-[42px] w-[42px] object-contain sm:h-[48px] sm:w-[48px]"
                       />
                       <span>USE</span>
-                      <span className="ml-2 self-end pb-1 font-display text-lg font-normal tracking-normal text-sky-800/85">
+                      <span className="ml-2 self-end pb-0.5 font-display text-[22px] leading-none font-normal tracking-normal text-sky-800/85">
                         (가이드)
                       </span>
                     </span>
@@ -582,7 +582,7 @@ export function ManualModal({
                     <h4 className="font-display text-[26px] leading-none tracking-wide text-sky-950">
                       TABLE OF CONTENTS
                     </h4>
-                    <span className="font-display text-sm text-sky-900/70">P.02 · 목차</span>
+                    <span className="font-display text-base font-normal text-sky-900/75">P.02 · 목차</span>
                   </div>
 
                   <div className="mt-5 grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
@@ -655,7 +655,7 @@ export function ManualModal({
                               {row.page}
                             </span>
                           </div>
-                          <p className="mt-1 text-[13px] font-medium text-[#1d4ed8] underline decoration-[#1d4ed8]/45 underline-offset-4 transition-colors group-hover:text-sky-600 group-hover:decoration-sky-500">
+                          <p className="mt-1 font-display text-[15.5px] leading-snug font-normal text-[#1d4ed8] underline decoration-[#1d4ed8]/45 underline-offset-4 transition-colors group-hover:text-sky-600 group-hover:decoration-sky-500">
                             {row.title}
                           </p>
                         </button>

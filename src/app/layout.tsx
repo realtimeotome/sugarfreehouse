@@ -25,6 +25,7 @@ const instrumentSerif = localFont({
   ],
   variable: "--font-display-ui",
   display: "swap",
+  adjustFontFallback: false,
 });
 
 const yareuKr = localFont({
@@ -33,6 +34,7 @@ const yareuKr = localFont({
   weight: "400",
   style: "normal",
   display: "swap",
+  adjustFontFallback: false,
 });
 
 const ibmPlexMono = localFont({
