@@ -200,7 +200,11 @@ export function GuestbookIcon({ onClick, enableDrag = false }: GuestbookIconProp
       onPointerUp={finishDrag}
       onPointerCancel={finishDrag}
       aria-label="Open Guestbook"
-      title={enableDrag ? "Guestbook (클릭해서 열기 · 드래그해서 이동)" : "Guestbook"}
+      data-tooltip={
+        enableDrag
+          ? "파란 사과 방명록 · 클릭해서 인사 남기기 (끌어서 이동 가능)"
+          : "파란 사과 방명록 · 클릭해서 인사 남기기"
+      }
       style={
         enableDrag
           ? {

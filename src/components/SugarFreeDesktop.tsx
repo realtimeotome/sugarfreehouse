@@ -25,6 +25,7 @@ import { ManualModal } from "./ManualModal";
 import { TopBar } from "./TopBar";
 import { AboutMeWidget } from "./widgets/AboutMeWidget";
 import { CalendarWeatherWidget } from "./widgets/CalendarWeatherWidget";
+import { DesktopCursorEffects } from "./DesktopCursorEffects";
 import { GuestbookIcon } from "./widgets/GuestbookIcon";
 import { ManualIcon } from "./widgets/ManualIcon";
 import { MusicWidget } from "./widgets/MusicWidget";
@@ -318,6 +319,8 @@ export function SugarFreeDesktop() {
           </button>
         </div>
       )}
+      {/* 8. Desktop Custom Frosted-Glass Selective Tooltips & Click Aqua Ripple */}
+      <DesktopCursorEffects />
     </div>
   );
 }

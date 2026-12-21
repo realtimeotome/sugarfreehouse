@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" fill="none">
+  <defs>
+    <linearGradient id="aeroGlassFill" x1="3" y1="2" x2="18" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="48%" stop-color="#d7f3fe" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="aeroGlassSheen" x1="4" y1="3" x2="12" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="aeroDrop" x="0" y="0" width="28" height="28" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0.8" dy="1.4" stdDeviation="1.1" flood-color="#0c4a6e" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g filter="url(#aeroDrop)">
+    <path
+      d="M2.5 2.5L2.5 21.8L7.6 17.1L11.2 24.4L14.2 23L10.7 15.8L17.4 15.4L2.5 2.5Z"
+      fill="url(#aeroGlassFill)"
+      stroke="#0c4a6e"
+      stroke-opacity="0.72"
+      stroke-width="1.25"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M3.7 4.6L3.7 15.8L12.7 13.8L3.7 4.6Z"
+      fill="url(#aeroGlassSheen)"
+    />
+    <path
+      d="M3.5 4.2L3.5 19.4L7.4 15.8"
+      stroke="#ffffff"
+      stroke-opacity="0.85"
+      stroke-width="0.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

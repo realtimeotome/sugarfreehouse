@@ -69,7 +69,7 @@ export function TopBar({
             type="button"
             onClick={onManualClick}
             aria-label={isAdmin ? "Open Owner Manual" : "Open User Manual"}
-            title={isAdmin ? "Owner Manual (Admin)" : "User Manual"}
+            data-tooltip={isAdmin ? "편집장 교정지 펼치기" : "사용설명서 잡지 펼치기"}
             className="group flex h-7 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/60 bg-white/20 font-mono text-xs font-medium text-sky-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] transition-all duration-200 hover:bg-white/48 hover:text-sky-950 active:scale-95"
           >
             <span className="transition-transform duration-200 group-hover:scale-110">?</span>
@@ -80,7 +80,11 @@ export function TopBar({
             type="button"
             onClick={onAdminClick}
             aria-label={isAdmin ? "Admin mode active" : "Admin login"}
-            title={isAdmin ? "Admin Mode (Unlocked)" : "Admin Login"}
+            data-tooltip={
+              isAdmin
+                ? "Owner Mode ON · 백업 & 잠금 관리"
+                : "주인장 전용 열쇠 · 살짝 잠겨 있음"
+            }
             className={`group flex h-7 w-8 cursor-pointer items-center justify-center rounded-lg border transition-all duration-200 ${
               isAdmin
                 ? "border-emerald-300/85 bg-gradient-to-b from-lime-200/75 to-emerald-300/60 text-emerald-950 shadow-[0_0_10px_rgba(52,211,153,0.35)]"
@@ -145,7 +149,11 @@ export function TopBar({
             type="button"
             onClick={onToggleDesktopHidden}
             aria-label={isDesktopHidden ? "Show widgets and title" : "Hide widgets and title"}
-            title={isDesktopHidden ? "Show desktop widgets" : "Hide widgets (Wallpaper Mode)"}
+            data-tooltip={
+              isDesktopHidden
+                ? "숨긴 바탕화면 위젯 다시 꺼내기"
+                : "위젯을 수증기처럼 숨기고 하늘만 보기"
+            }
             className={`group flex h-7 w-8 cursor-pointer items-center justify-center rounded-lg border transition-all duration-200 ${
               isDesktopHidden
                 ? "border-emerald-300/85 bg-gradient-to-b from-lime-200/75 to-emerald-300/60 text-emerald-950 shadow-[0_0_10px_rgba(52,211,153,0.35)]"

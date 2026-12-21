@@ -11,7 +11,11 @@ export function ManualIcon({ isAdmin, onClick }: ManualIconProps) {
       type="button"
       onClick={onClick}
       aria-label={isAdmin ? "Open Owner Manual" : "Open User Manual"}
-      title={isAdmin ? "Owner Manual (Admin)" : "User Manual"}
+      data-tooltip={
+        isAdmin
+          ? "편집장 교정지 · LV.99 용량 검표 & 원클릭 백업"
+          : "SUGARFREE ZINE · 이 집의 비밀 사용설명서"
+      }
       className="group inline-flex w-fit cursor-pointer flex-col items-center justify-center gap-1 bg-transparent p-1 outline-none focus-visible:opacity-90 active:scale-95"
     >
       <div className="relative flex h-[96px] w-[94px] items-center justify-center transition-all duration-250 group-hover:-translate-y-1.5 group-hover:scale-105">

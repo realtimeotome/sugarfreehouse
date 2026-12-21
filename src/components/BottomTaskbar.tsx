@@ -40,6 +40,9 @@ export function BottomTaskbar({ viewMode, onStartClick }: BottomTaskbarProps) {
             type="button"
             onClick={onStartClick}
             aria-label={viewMode === "main" ? "Enter 3D Space" : "Return to Main"}
+            data-tooltip={
+              viewMode === "main" ? "2층 유리 빌라 안으로 입장하기" : "메인 바탕화면으로 돌아가기"
+            }
             className="aero-start-btn flex h-8 cursor-pointer items-center justify-center rounded-lg px-3.5 text-xs font-bold tracking-wide text-white sm:h-8.5 sm:px-4.5 sm:text-sm"
           >
             <span className="relative z-10 drop-shadow-[0_1px_1px_rgba(11,94,45,0.45)]">

@@ -476,3 +476,57 @@ body {
     transparent 100%
   );
 }
+
+/* Frutiger Aero Translucent Glass Custom Cursors (Desktop / Fine Pointer Only) */
+@media (hover: hover) and (pointer: fine) {
+  html,
+  body {
+    cursor: url("/cursors/aero-arrow.svg") 2 2, default;
+  }
+
+  a[href],
+  button:not(:disabled),
+  [role="button"],
+  select,
+  summary,
+  .cursor-pointer {
+    cursor: url("/cursors/aero-pointer.svg") 11 2, pointer;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+
+  .cursor-grab {
+    cursor: grab;
+  }
+
+  .cursor-grabbing {
+    cursor: grabbing;
+  }
+
+  :disabled,
+  .disabled\:cursor-not-allowed:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Subtle Translucent Aqua Water-Ring Click Ripple */
+@keyframes aero-click-ripple {
+  0% {
+    width: 14px;
+    height: 14px;
+    opacity: 0.78;
+  }
+  100% {
+    width: 56px;
+    height: 56px;
+    opacity: 0;
+  }
+}
+
+.aero-click-ripple {
+  animation: aero-click-ripple 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
