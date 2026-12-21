@@ -155,11 +155,11 @@ export function SugarFreeDesktop() {
                     onClick={() => setActiveWidget("weather")}
                   />
                   <div className="hidden items-start gap-4 pl-1 lg:flex">
-                    <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
                     <ManualIcon
                       isAdmin={adminSession.isAdmin}
                       onClick={() => setIsManualOpen(true)}
                     />
+                    <GuestbookIcon enableDrag onClick={() => setActiveWidget("guestbook")} />
                   </div>
                 </section>
 
@@ -209,11 +209,11 @@ export function SugarFreeDesktop() {
 
               {/* Mobile / Portrait Bottom Desktop Icons (below all square widgets) */}
               <div className="flex items-start justify-center gap-6 pb-2 lg:hidden">
-                <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
                 <ManualIcon
                   isAdmin={adminSession.isAdmin}
                   onClick={() => setIsManualOpen(true)}
                 />
+                <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
               </div>
             </div>
           </div>

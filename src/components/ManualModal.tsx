@@ -460,11 +460,11 @@ export function ManualModal({
         {/* === 1. MAGAZINE RUNNING HEADER BAR === */}
         <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-sky-900/15 bg-white/65 px-4 py-2 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5 font-mono text-[10px] tracking-wider text-sky-950">
-            <span className="font-bold">SUGARFREE ZINE</span>
+            <span className="font-medium">SUGARFREE ZINE</span>
             <span className="text-sky-900/35">/</span>
             <span className="hidden text-sky-900/70 sm:inline">ISSUE NO.01 · {folio.topic}</span>
             <span
-              className={`rounded-xs border px-1.5 py-0.5 text-[9px] font-bold ${
+              className={`rounded-xs border px-1.5 py-0.5 text-[9px] font-medium ${
                 edition === "admin"
                   ? "border-emerald-500/60 bg-emerald-50 text-emerald-800"
                   : "border-sky-400/50 bg-sky-50 text-sky-800"
@@ -526,7 +526,7 @@ export function ManualModal({
                       alt="Japanese summer sky"
                       className="h-full w-full object-cover opacity-90"
                     />
-                    <span className="absolute top-2 left-2.5 bg-white/80 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-widest text-sky-950">
+                    <span className="absolute top-2 left-2.5 bg-white/80 px-1.5 py-0.5 font-mono text-[9px] font-medium tracking-widest text-sky-950">
                       {edition === "admin" ? "PROOF COPY // LV.99" : "VOL.01 // ZERO GRAVITY"}
                     </span>
                     <span className="absolute bottom-2 left-2.5 bg-white/75 px-1.5 py-0.5 font-mono text-[9px] text-sky-950/85">
@@ -583,7 +583,7 @@ export function ManualModal({
                           "검색엔진 출입금지(NOINDEX) 작동 중 — 알고리즘은 이 집 주소를 모릅니다.",
                         )
                       }
-                      className="zine-blinkie cursor-pointer px-2.5 py-1 font-mono text-[9.5px] font-semibold tracking-wide text-sky-950 transition-transform hover:-translate-y-0.5 active:scale-95"
+                      className="zine-blinkie cursor-pointer px-2.5 py-1 font-mono text-[9.5px] font-medium tracking-wide text-sky-950 transition-transform hover:-translate-y-0.5 active:scale-95"
                     >
                       ✦ an apple a day keeps the algorithm away
                     </button>
@@ -596,7 +596,7 @@ export function ManualModal({
                             : "수분 섭취 잊지 마세요 · 이 유리온실은 탄산수로 구동 중입니다.",
                         )
                       }
-                      className="zine-blinkie cursor-pointer px-2.5 py-1 font-mono text-[9.5px] font-semibold tracking-wide text-emerald-900 transition-transform hover:-translate-y-0.5 active:scale-95"
+                      className="zine-blinkie cursor-pointer px-2.5 py-1 font-mono text-[9.5px] font-medium tracking-wide text-emerald-900 transition-transform hover:-translate-y-0.5 active:scale-95"
                     >
                       ★ 0.00g sugar · running on sparkling water
                     </button>
@@ -618,82 +618,96 @@ export function ManualModal({
                     <span className="font-display text-base font-normal text-sky-900/75">P.02 · 목차</span>
                   </div>
 
-                  <div className="mt-5 grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
-                    <div className="space-y-3.5">
+                  <div className="mt-4 grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
+                    <ol className="divide-y divide-sky-900/12 border-b border-sky-900/12">
                       {(edition === "admin"
                         ? [
                             {
-                              sub: "Subject 01",
-                              title: "(01) 편집장 열쇠 & 소품 카탈로그",
+                              num: "01",
+                              kicker: "PROPS",
+                              title: "편집장 열쇠 & 소품 카탈로그",
                               page: "P.03",
                               target: 1,
                             },
                             {
-                              sub: "Subject 02",
-                              title: "(02) 1F·2F 아카이브 & 로컬 키 목록",
+                              num: "02",
+                              kicker: "ROOMS",
+                              title: "1F·2F 아카이브 & 로컬 키 목록",
                               page: "P.04",
                               target: 1,
                             },
                             {
-                              sub: "Subject 03",
-                              title: "(03) 실시간 용량·원클릭 백업 & 보안표",
+                              num: "03",
+                              kicker: "STORAGE",
+                              title: "실시간 용량·원클릭 백업 & 보안표",
                               page: "P.05–06",
                               target: 2,
                             },
                             {
-                              sub: "Subject 04",
-                              title: "(04) 실배포 체크리스트 & 주인장 퀵 콘솔",
+                              num: "04",
+                              kicker: "CONSOLE",
+                              title: "실배포 체크리스트 & 주인장 콘솔",
                               page: "P.07–08",
                               target: 3,
                             },
                           ]
                         : [
                             {
-                              sub: "Subject 01",
-                              title: "(01) 이 집의 주요 사물 4종 카탈로그",
+                              num: "01",
+                              kicker: "CATALOG",
+                              title: "이 집의 주요 사물 4종 카탈로그",
                               page: "P.03",
                               target: 1,
                             },
                             {
-                              sub: "Subject 02",
-                              title: "(02) 포스터 숨긴 거실 · 두꺼워지는 책장",
+                              num: "02",
+                              kicker: "SPACES",
+                              title: "포스터 숨긴 거실 · 두꺼워지는 책장",
                               page: "P.04",
                               target: 1,
                             },
                             {
-                              sub: "Subject 03",
-                              title: "(03) 되는 것·안 되는 것 & 6곡 바로 재생",
+                              num: "03",
+                              kicker: "FEATURE",
+                              title: "되는 것·안 되는 것 & 6곡 바로 재생",
                               page: "P.05–06",
                               target: 2,
                             },
                             {
-                              sub: "Subject 04",
-                              title: "(04) 특별 부록 · 취향 각인 투명 입주증",
+                              num: "04",
+                              kicker: "APPENDIX",
+                              title: "특별 부록 · 취향 각인 투명 입주증",
                               page: "P.07–08",
                               target: 3,
                             },
                           ]
                       ).map((row) => (
-                        <button
-                          key={row.sub}
-                          type="button"
-                          onClick={() => setSpreadIdx(row.target)}
-                          className="group block w-full cursor-pointer text-left"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-full border border-sky-300/85 bg-gradient-to-b from-white/95 via-sky-100/85 to-cyan-100/75 px-2.5 py-0.5 font-mono text-[9.5px] font-medium text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_rgba(56,189,248,0.16)] transition-all group-hover:border-sky-400/90 group-hover:from-white group-hover:via-sky-100 group-hover:to-sky-200/85 group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_3px_10px_rgba(56,189,248,0.28)]">
-                              {row.sub}
+                        <li key={row.num}>
+                          <button
+                            type="button"
+                            onClick={() => setSpreadIdx(row.target)}
+                            className="group flex w-full cursor-pointer items-baseline gap-3 py-2.5 text-left transition-colors"
+                          >
+                            <span className="w-6 shrink-0 font-display text-[25px] leading-none font-normal text-sky-900/35 transition-colors group-hover:text-sky-600">
+                              {row.num}
                             </span>
-                            <span className="font-mono text-[9.5px] text-sky-900/50">
-                              {row.page}
-                            </span>
-                          </div>
-                          <p className="mt-1 font-display text-[17px] leading-snug font-normal text-[#1d4ed8] underline decoration-[#1d4ed8]/45 underline-offset-4 transition-colors group-hover:text-sky-600 group-hover:decoration-sky-500">
-                            {row.title}
-                          </p>
-                        </button>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 font-mono text-[9px] tracking-[0.14em] text-sky-900/50">
+                                <span>{row.kicker}</span>
+                                <span
+                                  aria-hidden="true"
+                                  className="h-px flex-1 border-b border-dotted border-sky-900/20"
+                                />
+                                <span className="text-sky-900/65">{row.page}</span>
+                              </div>
+                              <p className="mt-1 font-display text-[17.5px] leading-snug font-normal text-sky-950 transition-colors group-hover:text-[#1d4ed8]">
+                                {row.title}
+                              </p>
+                            </div>
+                          </button>
+                        </li>
                       ))}
-                    </div>
+                    </ol>
 
                     {/* Right Vertical Column of Real Cutouts inside Tall Serif Parentheses */}
                     <div className="flex flex-col items-center gap-2.5">
@@ -818,10 +832,10 @@ export function ManualModal({
                                 : "border-sky-900/15 bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#eef8fe_70%,#e0f2fe_100%)] hover:border-sky-400"
                             }`}
                           >
-                            <span className="absolute -top-2 left-2 bg-white/95 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-sky-900">
+                            <span className="absolute -top-2 left-2 bg-white/95 px-1.5 py-0.5 font-mono text-[9px] font-medium text-sky-900">
                               {item.micro}
                             </span>
-                            <span className="absolute -right-1 bottom-1.5 rounded-full border border-sky-300/80 bg-white/95 px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-sky-800">
+                            <span className="absolute -right-1 bottom-1.5 rounded-full border border-sky-300/80 bg-white/95 px-1.5 py-0.5 font-mono text-[8.5px] font-medium text-sky-800">
                               {item.stamp}
                             </span>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -835,7 +849,7 @@ export function ManualModal({
                           <span
                             className={`mt-1.5 font-mono text-[10.5px] ${
                               active
-                                ? "font-bold text-[#1d4ed8] underline underline-offset-4"
+                                ? "font-medium text-[#1d4ed8] underline underline-offset-4"
                                 : "text-sky-900/75"
                             }`}
                           >
@@ -849,12 +863,12 @@ export function ManualModal({
 
                 <div className="mt-4 border-t border-b border-sky-900/20 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-sky-950">{activeCatalog.title}</p>
+                    <p className="text-xs font-medium text-sky-950">{activeCatalog.title}</p>
                     {activeCatalog.action && (
                       <button
                         type="button"
                         onClick={activeCatalog.action.run}
-                        className="cursor-pointer font-mono text-[10.5px] font-semibold text-[#1d4ed8] underline underline-offset-2 hover:text-sky-600"
+                        className="cursor-pointer font-mono text-[10.5px] font-medium text-[#1d4ed8] underline underline-offset-2 hover:text-sky-600"
                       >
                         {activeCatalog.action.label}
                       </button>
@@ -911,7 +925,7 @@ export function ManualModal({
                             />
                             <div className="min-w-0">
                               <p className="font-mono text-[9.5px] text-sky-800/75">{rm.floor}</p>
-                              <p className="truncate text-[13px] font-semibold text-sky-950">
+                              <p className="truncate text-[13px] font-medium text-sky-950">
                                 {rm.name}{" "}
                                 <span className="font-mono text-[10px] font-light text-sky-900/60">
                                   {rm.en}
@@ -919,7 +933,7 @@ export function ManualModal({
                               </p>
                             </div>
                           </div>
-                          <span className="shrink-0 font-mono text-[10.5px] font-semibold text-[#1d4ed8]">
+                          <span className="shrink-0 font-mono text-[10.5px] font-medium text-[#1d4ed8]">
                             {rm.count}
                           </span>
                         </button>
@@ -935,7 +949,7 @@ export function ManualModal({
                       className="absolute -top-2 left-8 h-3.5 w-3.5 rotate-45 border-t border-l border-sky-300/75 bg-white"
                     />
                     <div className="relative z-10 flex items-center justify-between gap-2">
-                      <p className="font-mono text-[9.5px] font-semibold tracking-wider text-sky-800/85">
+                      <p className="font-mono text-[9.5px] font-medium tracking-wider text-sky-800/85">
                         {edition === "admin"
                           ? `KEY · ${activeRoom.storageKey}`
                           : `ROOM GUIDE · ${activeRoom.name} (${activeRoom.floor})`}
@@ -943,7 +957,7 @@ export function ManualModal({
                       <button
                         type="button"
                         onClick={() => jumpTo(onEnterHouse)}
-                        className="shrink-0 cursor-pointer font-mono text-[9.5px] font-semibold text-sky-700 underline decoration-sky-400/70 underline-offset-2 hover:text-sky-950"
+                        className="shrink-0 cursor-pointer font-mono text-[9.5px] font-medium text-sky-700 underline decoration-sky-400/70 underline-offset-2 hover:text-sky-950"
                       >
                         빌라 들어가기 ↗
                       </button>
@@ -966,7 +980,7 @@ export function ManualModal({
               <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-widest text-sky-900 uppercase">
                       FEATURE // 되는 것 & 안 되는 것
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
@@ -1033,7 +1047,7 @@ export function ManualModal({
                     <button
                       type="button"
                       onClick={() => setFortuneIdx((i) => (i + 1) % HOUSE_WHISPER_TIPS.length)}
-                      className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-2 hover:text-sky-600"
+                      className="cursor-pointer font-medium text-[#1d4ed8] underline underline-offset-2 hover:text-sky-600"
                     >
                       다음 비밀 팁 ↻
                     </button>
@@ -1058,7 +1072,7 @@ export function ManualModal({
               <section className="relative flex flex-col justify-between p-5 sm:p-6">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-widest text-sky-900 uppercase">
                       SOUND FEATURE // CLICK TO PLAY LIVE
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.06</span>
@@ -1092,14 +1106,14 @@ export function ManualModal({
 
                   {/* Live Now-Playing Strip */}
                   <div className="mt-2 flex items-center justify-between gap-2 bg-sky-100/70 px-3 py-1.5 font-mono text-[10px]">
-                    <span className="truncate font-semibold text-sky-950">
+                    <span className="truncate font-medium text-sky-950">
                       {audioPlayer.isPlaying ? "▶ PLAYING: " : "⏸ PAUSED: "}
                       {audioPlayer.currentTrack.title}
                     </span>
                     <button
                       type="button"
                       onClick={() => audioPlayer.togglePlay()}
-                      className="shrink-0 cursor-pointer font-bold text-[#1d4ed8] underline"
+                      className="shrink-0 cursor-pointer font-medium text-[#1d4ed8] underline"
                     >
                       {audioPlayer.isPlaying ? "정지" : "재생"}
                     </button>
@@ -1107,7 +1121,7 @@ export function ManualModal({
 
                   {/* Clickable Live 6-Track Playlist */}
                   <div className="mt-2.5 border-t border-sky-900/20 pt-2">
-                    <p className="mb-1.5 font-mono text-[9.5px] font-bold tracking-widest text-sky-800 uppercase">
+                    <p className="mb-1.5 font-mono text-[9.5px] font-medium tracking-widest text-sky-800 uppercase">
                       SONGS 4 U · 곡을 누르면 바로 재생됩니다
                     </p>
                     <ol className="divide-y divide-sky-900/10 font-mono text-[11px]">
@@ -1126,7 +1140,7 @@ export function ManualModal({
                               }`}
                             >
                               <span className="flex min-w-0 items-center truncate">
-                                <span className="mr-2 w-4 shrink-0 text-[10px] font-bold">
+                                <span className="mr-2 w-4 shrink-0 text-[10px] font-medium">
                                   {isPlayingThis ? "▶" : `0${idx + 1}`}
                                 </span>
                                 <span className="truncate font-sans font-medium">
@@ -1163,7 +1177,7 @@ export function ManualModal({
               <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-widest text-emerald-800 uppercase">
                       EDITOR&apos;S PROOF // LOCAL STORAGE
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
@@ -1174,7 +1188,7 @@ export function ManualModal({
                       실시간 용량 검표표
                     </h3>
                     <div className="text-right font-mono">
-                      <span className="text-sm font-bold text-sky-950">
+                      <span className="text-sm font-medium text-sky-950">
                         {storagePercentLabel}%
                       </span>
                       <span className="ml-1.5 text-[10px] text-sky-900/60">
@@ -1240,7 +1254,7 @@ export function ManualModal({
                             />
                             {item.key}
                           </span>
-                          <span className="font-semibold text-sky-950">{item.kb} KB</span>
+                          <span className="font-medium text-sky-950">{item.kb} KB</span>
                         </div>
                       );
                     })}
@@ -1281,7 +1295,7 @@ export function ManualModal({
               <section className="relative flex flex-col justify-between p-5 sm:p-6">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-widest text-emerald-800 uppercase">
                       SECURITY PROOF & DATA SUMMARY
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.06</span>
@@ -1317,7 +1331,7 @@ export function ManualModal({
                       >
                         <span>{line}</span>
                         <span
-                          className={`shrink-0 border px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                          className={`shrink-0 border px-1.5 py-0.5 font-mono text-[9px] font-medium ${
                             i === 4
                               ? "border-amber-500/70 text-amber-800"
                               : "border-emerald-500/70 text-emerald-800"
@@ -1359,7 +1373,7 @@ export function ManualModal({
               <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-widest text-sky-900 uppercase">
                       ✂ SPECIAL APPENDIX // 취향 각인 입주증
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.07</span>
@@ -1367,14 +1381,14 @@ export function ManualModal({
 
                   <div className="mt-4 border border-dashed border-sky-900/35 bg-white/65 p-4">
                     <div className="flex items-center justify-between font-mono text-[10px]">
-                      <span className="font-bold text-sky-950">취향 3가지를 골라보세요</span>
+                      <span className="font-medium text-sky-950">취향 3가지를 골라보세요</span>
                       <span className="text-sky-700">{tasteCount} / 3</span>
                     </div>
 
                     {/* 3 Playful 2-Choice Taste Pickers */}
                     <div className="mt-3 space-y-2 font-mono text-[11px]">
                       <div className="grid grid-cols-[54px_1fr_1fr] items-center gap-1.5">
-                        <span className="text-[9.5px] font-bold text-sky-900/60">DRINK</span>
+                        <span className="text-[9.5px] font-medium text-sky-900/60">DRINK</span>
                         {(
                           [
                             { val: "FIZZ", label: "탄산 · FIZZ" },
@@ -1390,7 +1404,7 @@ export function ManualModal({
                             }}
                             className={`cursor-pointer rounded-[6px] border py-1.5 text-center transition-all ${
                               taste.drink === opt.val
-                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-semibold text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
+                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-medium text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
                                 : "border-sky-900/15 bg-white/70 text-sky-900/75 hover:border-sky-300/70 hover:bg-white"
                             }`}
                           >
@@ -1400,7 +1414,7 @@ export function ManualModal({
                       </div>
 
                       <div className="grid grid-cols-[54px_1fr_1fr] items-center gap-1.5">
-                        <span className="text-[9.5px] font-bold text-sky-900/60">TIME</span>
+                        <span className="text-[9.5px] font-medium text-sky-900/60">TIME</span>
                         {(
                           [
                             { val: "MIDNIGHT", label: "새벽 · 02:00" },
@@ -1416,7 +1430,7 @@ export function ManualModal({
                             }}
                             className={`cursor-pointer rounded-[6px] border py-1.5 text-center transition-all ${
                               taste.time === opt.val
-                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-semibold text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
+                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-medium text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
                                 : "border-sky-900/15 bg-white/70 text-sky-900/75 hover:border-sky-300/70 hover:bg-white"
                             }`}
                           >
@@ -1426,7 +1440,7 @@ export function ManualModal({
                       </div>
 
                       <div className="grid grid-cols-[54px_1fr_1fr] items-center gap-1.5">
-                        <span className="text-[9.5px] font-bold text-sky-900/60">ROOM</span>
+                        <span className="text-[9.5px] font-medium text-sky-900/60">ROOM</span>
                         {(
                           [
                             { val: "CINEMA", label: "영화 · 1F TV" },
@@ -1442,7 +1456,7 @@ export function ManualModal({
                             }}
                             className={`cursor-pointer rounded-[6px] border py-1.5 text-center transition-all ${
                               taste.room === opt.val
-                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-semibold text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
+                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-medium text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
                                 : "border-sky-900/15 bg-white/70 text-sky-900/75 hover:border-sky-300/70 hover:bg-white"
                             }`}
                           >
@@ -1494,7 +1508,7 @@ export function ManualModal({
                             className="h-10 w-auto shrink-0 object-contain"
                           />
                           <div className="min-w-0">
-                            <p className="truncate font-mono text-[8.5px] font-bold tracking-wider text-sky-700">
+                            <p className="truncate font-mono text-[8.5px] font-medium tracking-wider text-sky-700">
                               {vibeCode}
                             </p>
                             <p className="truncate font-display text-xl leading-tight text-sky-950">
@@ -1515,7 +1529,7 @@ export function ManualModal({
                       <button
                         type="button"
                         onClick={issueTastePass}
-                        className="aero-start-btn shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-[11px] font-bold text-white"
+                        className="aero-start-btn shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-[11px] font-medium text-white"
                       >
                         <span className="relative z-10">입주증 확대 ✦</span>
                       </button>
@@ -1527,7 +1541,7 @@ export function ManualModal({
               {/* RIGHT PAGE (P.08): Y2K GUARDIAN CHARM ENDING */}
               <section className="relative flex flex-col items-center justify-between p-5 text-center sm:p-6">
                 <div className="flex w-full items-baseline justify-between border-b border-sky-900/20 pb-2">
-                  <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                  <span className="font-mono text-[10px] font-medium tracking-widest text-sky-900 uppercase">
                     BACK COVER // STAY HYDRATED
                   </span>
                   <span className="font-mono text-[10px] text-sky-900/55">P.08</span>
@@ -1573,7 +1587,7 @@ export function ManualModal({
                   <button
                     type="button"
                     onClick={() => jumpTo(onOpenGuestbook)}
-                    className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-sky-600"
+                    className="cursor-pointer font-medium text-[#1d4ed8] underline underline-offset-4 hover:text-sky-600"
                   >
                     파란 사과 방명록 남기기 ↗
                   </button>
@@ -1581,7 +1595,7 @@ export function ManualModal({
                   <button
                     type="button"
                     onClick={() => jumpTo(onEnterHouse)}
-                    className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-sky-600"
+                    className="cursor-pointer font-medium text-[#1d4ed8] underline underline-offset-4 hover:text-sky-600"
                   >
                     2층 빌라 구역으로 ↗
                   </button>
@@ -1599,7 +1613,7 @@ export function ManualModal({
               <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-widest text-emerald-800 uppercase">
                       PRE-LAUNCH CHECKLIST // 1~5단계
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">
@@ -1636,14 +1650,14 @@ export function ManualModal({
                           }`}
                         >
                           <span className="flex min-w-0 items-center gap-2">
-                            <span className="shrink-0 bg-sky-950 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                            <span className="shrink-0 bg-sky-950 px-1.5 py-0.5 font-mono text-[9px] font-medium text-white">
                               {item.stage}
                             </span>
                             <span className={done ? "line-through opacity-70" : ""}>
                               {item.text}
                             </span>
                           </span>
-                          <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-700">
+                          <span className="shrink-0 font-mono text-[10px] font-medium text-emerald-700">
                             {done ? "[✓]" : "[ ]"}
                           </span>
                         </button>
@@ -1662,7 +1676,7 @@ export function ManualModal({
               <section className="relative flex flex-col justify-between p-5 sm:p-6">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                    <span className="font-mono text-[10px] font-medium tracking-widest text-emerald-800 uppercase">
                       OWNER QUICK CONSOLE // LV.99
                     </span>
                     <span className="font-mono text-[10px] text-sky-900/55">P.08</span>
@@ -1719,7 +1733,7 @@ export function ManualModal({
                   </div>
 
                   {quickBackupFeedback && (
-                    <p className="mt-2.5 font-mono text-[10.5px] font-semibold text-emerald-800">
+                    <p className="mt-2.5 font-mono text-[10.5px] font-medium text-emerald-800">
                       ✓ {quickBackupFeedback}
                     </p>
                   )}
@@ -1733,7 +1747,7 @@ export function ManualModal({
                       setAdminPreviewGuest(true);
                       setSpreadIdx(0);
                     }}
-                    className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-4"
+                    className="cursor-pointer font-medium text-[#1d4ed8] underline underline-offset-4"
                   >
                     독자용 본호 미리보기 →
                   </button>
@@ -1749,7 +1763,7 @@ export function ManualModal({
             type="button"
             disabled={spreadIdx === 0}
             onClick={() => setSpreadIdx((prev) => Math.max(0, prev - 1))}
-            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-sky-300/80 px-4 font-mono text-[11px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
+            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-sky-300/80 px-4 font-mono text-[11px] font-medium text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
           >
             ‹ Back
           </button>
@@ -1775,7 +1789,7 @@ export function ManualModal({
             type="button"
             disabled={spreadIdx === totalSpreads - 1}
             onClick={() => setSpreadIdx((prev) => Math.min(totalSpreads - 1, prev + 1))}
-            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-sky-300/80 px-4 font-mono text-[11px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
+            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-sky-300/80 px-4 font-mono text-[11px] font-medium text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
           >
             Next ›
           </button>
@@ -1796,7 +1810,7 @@ export function ManualModal({
                 className="animate-holo-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent"
               />
               <div className="relative z-10">
-                <div className="flex items-center justify-between font-mono text-[9.5px] font-bold text-sky-900">
+                <div className="flex items-center justify-between font-mono text-[9.5px] font-medium text-sky-900">
                   <span className="rounded-full border border-white bg-white/85 px-2.5 py-0.5 uppercase">
                     SPECIAL APPENDIX PASS
                   </span>
@@ -1813,7 +1827,7 @@ export function ManualModal({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-mono text-[9px] font-bold tracking-wider text-sky-700">
+                    <p className="font-mono text-[9px] font-medium tracking-wider text-sky-700">
                       {certPopup.vibeCode}
                     </p>
                     <p className="truncate font-display text-3xl leading-tight text-sky-950">
@@ -1831,15 +1845,15 @@ export function ManualModal({
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-white/95 bg-white/65 p-2.5 text-center font-mono text-[10px]">
                   <div>
                     <p className="text-[8px] text-sky-900/50">ISSUED</p>
-                    <p className="font-semibold text-sky-950">{certPopup.issuedAt}</p>
+                    <p className="font-medium text-sky-950">{certPopup.issuedAt}</p>
                   </div>
                   <div>
                     <p className="text-[8px] text-sky-900/50">SUGAR</p>
-                    <p className="font-semibold text-emerald-700">0.00g</p>
+                    <p className="font-medium text-emerald-700">0.00g</p>
                   </div>
                   <div>
                     <p className="text-[8px] text-sky-900/50">LOGS</p>
-                    <p className="font-semibold text-sky-950">{totalLogs}</p>
+                    <p className="font-medium text-sky-950">{totalLogs}</p>
                   </div>
                 </div>
 
@@ -1854,7 +1868,7 @@ export function ManualModal({
                   <button
                     type="button"
                     onClick={() => setCertPopup(null)}
-                    className="aero-aqua-btn cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold text-white"
+                    className="aero-aqua-btn cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium text-white"
                   >
                     <span className="relative z-10">소장 완료 ✓</span>
                   </button>
