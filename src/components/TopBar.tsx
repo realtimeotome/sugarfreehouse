@@ -7,6 +7,7 @@ interface TopBarProps {
   viewMode: ViewMode;
   isDesktopHidden: boolean;
   isAdmin: boolean;
+  onManualClick: () => void;
   onAdminClick: () => void;
   onToggleDesktopHidden: () => void;
 }
@@ -15,6 +16,7 @@ export function TopBar({
   viewMode,
   isDesktopHidden,
   isAdmin,
+  onManualClick,
   onAdminClick,
   onToggleDesktopHidden,
 }: TopBarProps) {
@@ -61,6 +63,17 @@ export function TopBar({
               {visitorDisplay}
             </span>
           </div>
+
+          {/* Small Glass Manual / Guide Button */}
+          <button
+            type="button"
+            onClick={onManualClick}
+            aria-label={isAdmin ? "Open Owner Manual" : "Open User Manual"}
+            title={isAdmin ? "Owner Manual (Admin)" : "User Manual"}
+            className="group flex h-7 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/60 bg-white/20 font-mono text-xs font-medium text-sky-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] transition-all duration-200 hover:bg-white/48 hover:text-sky-950 active:scale-95"
+          >
+            <span className="transition-transform duration-200 group-hover:scale-110">?</span>
+          </button>
 
           {/* Small Glass Admin Lock Button */}
           <button

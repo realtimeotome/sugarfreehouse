@@ -381,3 +381,68 @@ body {
   background: rgba(255, 255, 255, 0.55);
   border-radius: 6px;
 }
+
+/* Manual Modal Y2K Frutiger Aero micro-effects */
+@keyframes manualTicker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-manual-ticker {
+  display: flex;
+  width: max-content;
+  animation: manualTicker 28s linear infinite;
+}
+
+.animate-manual-ticker:hover {
+  animation-play-state: paused;
+}
+
+@keyframes stampPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.animate-stamp-pop {
+  animation: stampPop 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cdSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-cd-spin {
+  animation: cdSpinSlow 14s linear infinite;
+}
+
+@keyframes holoSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-holo-sweep {
+  animation: holoSweep 2.8s ease-in-out infinite;
+}

@@ -21,10 +21,12 @@ import { BottomTaskbar } from "./BottomTaskbar";
 import { DesktopBackground } from "./DesktopBackground";
 import { GlassModal } from "./GlassModal";
 import { HouseSpaceView } from "./HouseSpaceView";
+import { ManualModal } from "./ManualModal";
 import { TopBar } from "./TopBar";
 import { AboutMeWidget } from "./widgets/AboutMeWidget";
 import { CalendarWeatherWidget } from "./widgets/CalendarWeatherWidget";
 import { GuestbookIcon } from "./widgets/GuestbookIcon";
+import { ManualIcon } from "./widgets/ManualIcon";
 import { MusicWidget } from "./widgets/MusicWidget";
 import { UpdatesWidget } from "./widgets/UpdatesWidget";
 
@@ -33,6 +35,7 @@ export function SugarFreeDesktop() {
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
   const [activeArchive, setActiveArchive] = useState<"movies" | "books" | "foods" | null>(null);
+  const [isManualOpen, setIsManualOpen] = useState(false);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
@@ -50,6 +53,7 @@ export function SugarFreeDesktop() {
   const enterHouse = () => {
     setActiveWidget(null);
     setActiveArchive(null);
+    setIsManualOpen(false);
     setIsDesktopHidden(false);
     setViewMode("house");
   };
@@ -82,7 +86,14 @@ export function SugarFreeDesktop() {
         viewMode={viewMode}
         isDesktopHidden={isDesktopHidden}
         isAdmin={adminSession.isAdmin}
-        onAdminClick={() => setActiveWidget("admin")}
+        onManualClick={() => {
+          setActiveWidget(null);
+          setIsManualOpen(true);
+        }}
+        onAdminClick={() => {
+          setIsManualOpen(false);
+          setActiveWidget("admin");
+        }}
         onToggleDesktopHidden={handleToggleDesktopHidden}
       />
 
@@ -143,8 +154,12 @@ export function SugarFreeDesktop() {
                     error={weatherError}
                     onClick={() => setActiveWidget("weather")}
                   />
-                  <div className="hidden pl-1 lg:block">
+                  <div className="hidden items-start gap-4 pl-1 lg:flex">
                     <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
+                    <ManualIcon
+                      isAdmin={adminSession.isAdmin}
+                      onClick={() => setIsManualOpen(true)}
+                    />
                   </div>
                 </section>
 
@@ -192,9 +207,13 @@ export function SugarFreeDesktop() {
                 </section>
               </div>
 
-              {/* Mobile / Portrait Bottom Guestbook Apple Icon (below all square widgets) */}
-              <div className="flex justify-center pb-2 lg:hidden">
+              {/* Mobile / Portrait Bottom Desktop Icons (below all square widgets) */}
+              <div className="flex items-start justify-center gap-6 pb-2 lg:hidden">
                 <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
+                <ManualIcon
+                  isAdmin={adminSession.isAdmin}
+                  onClick={() => setIsManualOpen(true)}
+                />
               </div>
             </div>
           </div>
@@ -257,6 +276,27 @@ export function SugarFreeDesktop() {
           archive={foodArchive}
           isAdmin={adminSession.isAdmin}
           onClose={() => setActiveArchive(null)}
+        />
+      )}
+      {/* 6.5 Interactive Y2K / Frutiger Aero OS Manual (Separate Guest & Admin Editions) */}
+      {isManualOpen && (
+        <ManualModal
+          isAdmin={adminSession.isAdmin}
+          stats={{
+            moviesCount: movieArchive.movies.length,
+            booksCount: readingArchive.books.length,
+            foodsCount: foodArchive.foods.length,
+          }}
+          onClose={() => setIsManualOpen(false)}
+          onOpenGuestbook={() => {
+            setIsManualOpen(false);
+            setActiveWidget("guestbook");
+          }}
+          onOpenAdmin={() => {
+            setIsManualOpen(false);
+            setActiveWidget("admin");
+          }}
+          onEnterHouse={enterHouse}
         />
       )}
       {/* 7. Non-intrusive Browser Storage Quota Warning Toast */}

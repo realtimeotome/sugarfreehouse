@@ -18,6 +18,7 @@
   - [x] 글래스모피즘 OS 레이아웃(`DesktopBackground`, `TopBar`, `BottomTaskbar`), EN/KO/JP 통일 폰트 스택, Safari 호환성
   - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리, **기본값 `private`**), `Guestbook` (파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
+  - [x] 메인 화면 인터랙티브 사용설명서 (`ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 구경 모드(5p) vs 관리자 모드(LV.99 · 5p + 구경모드 미리보기 + 실시간 용량 게이지) 분리, 직번역체·Y2K·근미래 유리 톤 적용
 - **1단계 · 내부 대형 아카이브 UI (완료 3종)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
   - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, `Index`↔`Shelf` 유리 책등 뷰, 밑줄 인용구, 재독, 원클릭 상태 전환)
@@ -93,12 +94,12 @@
 
 ### 구현 완료된 기본 위젯 & 크롬
 - **배경 (`DesktopBackground`)**: 커서 따라오는 은은한 글로우(유휴 시 rAF 자동 정지) + 실제 배경 이미지 연결 시 임시 안개 블러 자동 해제 구조
-- **상단바 (`TopBar`)**: `SUGARFREE OS / Desktop`, 방문자 수(`VISITOR 0000x` → 추후 Supabase 실제 집계 전환), 관리자 로그인 자물쇠(`🔒`/`🔓`), `X` 월페이퍼 감상 모드 토글
+- **상단바 (`TopBar`)**: `SUGARFREE OS / Desktop`, 방문자 수(`VISITOR 0000x` → 추후 Supabase 실제 집계 전환), 사용설명서(`?`), 관리자 로그인 자물쇠(`🔒`/`🔓`), `X` 월페이퍼 감상 모드 토글
 - **하단 작업표시줄 (`BottomTaskbar`)**: Safari 호환 광택 초록 `Start!` 버튼 | 주소란(`C:\SugarFreeHouse\Main` ↔ `\House`) | 실시간 시계(`HH:MM`)
 - **좌측 위젯**:
   - `About me`: 네모 프사 슬롯 + 소개 문구 + 실시간 **`Online · Kr` ↔ `Offline`** 상태 표시
   - `Calendar · Weather`: 서울 실시간 날씨(Open-Meteo API) + 팝업 내 캘린더↔날씨 슬라이드 전환 + 날짜별 24시간제 일정 등록 (**공개/비공개 일정 분리**: 비공개 일정 및 추가/삭제는 관리자 로그인 시에만 표시)
-  - `Guestbook`: 파란 유리 사과 PNG 아이콘(아이폰 세로 화면에서는 네모 위젯 하단 배치) + 방명록 & 대댓글 (**삭제는 관리자 단독 권한**)
+  - `Guestbook` & `Manual`: 파란 유리 사과 PNG 아이콘(방명록·대댓글, 삭제는 관리자 단독) + 유리 CD-ROM 설명서 아이콘(`ManualModal`, 구경 모드/관리자 모드별 5페이지 인터랙티브 설명서 — 한국어+영어 번역체·Y2K 힙 무드)
 - **우측 위젯**:
   - `Updates`: Git/GitHub 실제 커밋 내역(KST `YYYY.MM.DD HH:MM`), 5개 초기 표시 + `+5` 더보기
   - `Music`: HTML5 MP3 6곡 플레이어(`preload="none"`, 시크바, 볼륨, 이퀄라이저 애니메이션)
