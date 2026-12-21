@@ -18,7 +18,7 @@
   - [x] 글래스모피즘 OS 레이아웃(`DesktopBackground`, `TopBar`, `BottomTaskbar`), EN/KO/JP 통일 폰트 스택, Safari 호환성
   - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리, **기본값 `private`**), `Guestbook` (파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
-  - [x] 메인 화면 인터랙티브 사용설명서 (`ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 레트로퓨처리즘·프루티거 에어로 웨이브/하프톤/물방울·드림코어 OS 경고창 & 플로팅 오브젝트 콜라주 스타일, 구경 모드(4스프레드 + 홀로그램 입주증) vs 관리자 모드(LV.99 + 실시간 용량/보안 관제판 + 건축가 인증서 + 구경시점 전환) 분리
+  - [x] 메인 화면 인터랙티브 사용설명서 (`ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 곡면 CRT 하늘 뷰포트 · 2층 곡선 유리 빌라 아이소메트릭 단면도 SVG · 플로팅 오브젝트 책상 · 32섹터 크리스탈 메모리 맵 · 스위치에 따라 서리가 걷히는 라이브 홀로그램 입주증/건축가 패스 (구경 모드 vs 관리자 LV.99 완전 분리)
 - **1단계 · 내부 대형 아카이브 UI (완료 3종)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
   - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, `Index`↔`Shelf` 유리 책등 뷰, 밑줄 인용구, 재독, 원클릭 상태 전환)
