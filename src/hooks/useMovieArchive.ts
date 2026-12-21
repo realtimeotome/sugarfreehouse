@@ -139,8 +139,8 @@ export function useMovieArchive(): MovieArchiveController {
     loadInitialCustomTags(movies),
   );
 
-  const persistCustomTags = useCallback((nextTags: string[]) => {
-    safeLocalStorageSet(CUSTOM_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
+  const persistCustomTags = useCallback((nextTags: string[]): boolean => {
+    return safeLocalStorageSet(CUSTOM_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
   const addCustomTag = useCallback(
@@ -152,8 +152,7 @@ export function useMovieArchive(): MovieArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          persistCustomTags(next);
-          return next;
+          return persistCustomTags(next) ? next : prev;
         });
       }
       return clean;
@@ -165,8 +164,7 @@ export function useMovieArchive(): MovieArchiveController {
     (tag: string) => {
       setSavedCustomTags((prev) => {
         const next = prev.filter((t) => t !== tag);
-        persistCustomTags(next);
-        return next;
+        return persistCustomTags(next) ? next : prev;
       });
     },
     [persistCustomTags],
@@ -195,8 +193,7 @@ export function useMovieArchive(): MovieArchiveController {
       };
       setMovies((prev) => {
         const next = [entry, ...prev];
-        safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
-        return next;
+        return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
       });
       return entry;
     },
@@ -213,7 +210,7 @@ export function useMovieArchive(): MovieArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              persistCustomTags(merged);
+              return persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -222,8 +219,7 @@ export function useMovieArchive(): MovieArchiveController {
 
       setMovies((prev) => {
         const next = prev.map((m) => (m.id === id ? { ...m, ...patch } : m));
-        safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
-        return next;
+        return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
       });
     },
     [persistCustomTags],
@@ -232,16 +228,14 @@ export function useMovieArchive(): MovieArchiveController {
   const deleteMovie = useCallback((id: string) => {
     setMovies((prev) => {
       const next = prev.filter((m) => m.id !== id);
-      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
     setMovies((prev) => {
       const next = prev.map((m) => (m.id === id ? { ...m, isFavorite: !m.isFavorite } : m));
-      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
@@ -250,8 +244,7 @@ export function useMovieArchive(): MovieArchiveController {
       const next = prev.map((m) =>
         m.id === id ? { ...m, watchCount: Math.max(1, m.watchCount) + 1 } : m,
       );
-      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
@@ -270,8 +263,7 @@ export function useMovieArchive(): MovieArchiveController {
             }
           : m,
       );
-      safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 

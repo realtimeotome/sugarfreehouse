@@ -127,8 +127,8 @@ export function useFoodArchive(): FoodArchiveController {
     loadInitialCustomTags(foods),
   );
 
-  const persistCustomTags = useCallback((nextTags: string[]) => {
-    safeLocalStorageSet(CUSTOM_FOOD_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
+  const persistCustomTags = useCallback((nextTags: string[]): boolean => {
+    return safeLocalStorageSet(CUSTOM_FOOD_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
   const addCustomTag = useCallback(
@@ -140,8 +140,7 @@ export function useFoodArchive(): FoodArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          persistCustomTags(next);
-          return next;
+          return persistCustomTags(next) ? next : prev;
         });
       }
       return clean;
@@ -153,8 +152,7 @@ export function useFoodArchive(): FoodArchiveController {
     (tag: string) => {
       setSavedCustomTags((prev) => {
         const next = prev.filter((t) => t !== tag);
-        persistCustomTags(next);
-        return next;
+        return persistCustomTags(next) ? next : prev;
       });
     },
     [persistCustomTags],
@@ -180,8 +178,7 @@ export function useFoodArchive(): FoodArchiveController {
       };
       setFoods((prev) => {
         const next = [entry, ...prev];
-        safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
-        return next;
+        return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
       });
       return entry;
     },
@@ -197,7 +194,9 @@ export function useFoodArchive(): FoodArchiveController {
         if (newCustoms.length > 0) {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
-            if (merged.length !== prev.length) persistCustomTags(merged);
+            if (merged.length !== prev.length) {
+              return persistCustomTags(merged) ? merged : prev;
+            }
             return merged;
           });
         }
@@ -205,8 +204,7 @@ export function useFoodArchive(): FoodArchiveController {
 
       setFoods((prev) => {
         const next = prev.map((f) => (f.id === id ? { ...f, ...patch } : f));
-        safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
-        return next;
+        return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
       });
     },
     [persistCustomTags],
@@ -215,16 +213,14 @@ export function useFoodArchive(): FoodArchiveController {
   const deleteFood = useCallback((id: string) => {
     setFoods((prev) => {
       const next = prev.filter((f) => f.id !== id);
-      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
     setFoods((prev) => {
       const next = prev.map((f) => (f.id === id ? { ...f, isFavorite: !f.isFavorite } : f));
-      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
@@ -233,8 +229,7 @@ export function useFoodArchive(): FoodArchiveController {
       const next = prev.map((f) =>
         f.id === id ? { ...f, visitCount: Math.max(1, f.visitCount) + 1 } : f,
       );
-      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
@@ -253,8 +248,7 @@ export function useFoodArchive(): FoodArchiveController {
             }
           : f,
       );
-      safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 

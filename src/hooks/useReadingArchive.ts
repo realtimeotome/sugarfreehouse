@@ -142,8 +142,8 @@ export function useReadingArchive(): ReadingArchiveController {
     loadInitialCustomTags(books),
   );
 
-  const persistCustomTags = useCallback((nextTags: string[]) => {
-    safeLocalStorageSet(CUSTOM_BOOK_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
+  const persistCustomTags = useCallback((nextTags: string[]): boolean => {
+    return safeLocalStorageSet(CUSTOM_BOOK_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
   const addCustomTag = useCallback(
@@ -155,8 +155,7 @@ export function useReadingArchive(): ReadingArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          persistCustomTags(next);
-          return next;
+          return persistCustomTags(next) ? next : prev;
         });
       }
       return clean;
@@ -168,8 +167,7 @@ export function useReadingArchive(): ReadingArchiveController {
     (tag: string) => {
       setSavedCustomTags((prev) => {
         const next = prev.filter((t) => t !== tag);
-        persistCustomTags(next);
-        return next;
+        return persistCustomTags(next) ? next : prev;
       });
     },
     [persistCustomTags],
@@ -195,8 +193,7 @@ export function useReadingArchive(): ReadingArchiveController {
       };
       setBooks((prev) => {
         const next = [entry, ...prev];
-        safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
-        return next;
+        return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
       });
       return entry;
     },
@@ -212,7 +209,9 @@ export function useReadingArchive(): ReadingArchiveController {
         if (newCustoms.length > 0) {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
-            if (merged.length !== prev.length) persistCustomTags(merged);
+            if (merged.length !== prev.length) {
+              return persistCustomTags(merged) ? merged : prev;
+            }
             return merged;
           });
         }
@@ -220,8 +219,7 @@ export function useReadingArchive(): ReadingArchiveController {
 
       setBooks((prev) => {
         const next = prev.map((b) => (b.id === id ? { ...b, ...patch } : b));
-        safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
-        return next;
+        return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
       });
     },
     [persistCustomTags],
@@ -230,16 +228,14 @@ export function useReadingArchive(): ReadingArchiveController {
   const deleteBook = useCallback((id: string) => {
     setBooks((prev) => {
       const next = prev.filter((b) => b.id !== id);
-      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
   const toggleFavorite = useCallback((id: string) => {
     setBooks((prev) => {
       const next = prev.map((b) => (b.id === id ? { ...b, isFavorite: !b.isFavorite } : b));
-      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
@@ -248,8 +244,7 @@ export function useReadingArchive(): ReadingArchiveController {
       const next = prev.map((b) =>
         b.id === id ? { ...b, readCount: Math.max(1, b.readCount) + 1 } : b,
       );
-      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
@@ -266,8 +261,7 @@ export function useReadingArchive(): ReadingArchiveController {
             }
           : b,
       );
-      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 
@@ -286,8 +280,7 @@ export function useReadingArchive(): ReadingArchiveController {
             }
           : b,
       );
-      safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next));
-      return next;
+      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
     });
   }, []);
 

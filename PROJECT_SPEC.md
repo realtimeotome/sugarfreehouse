@@ -178,16 +178,16 @@
 
 ## 8. 현재 UI 단계에서 보류 · 추후 백엔드/3D 단계에서 연결할 항목
 
-현재 1단계(프론트엔드 아카이브 UI 우선 제작)에서는 브라우저 로컬 저장소(`localStorage` / `sessionStorage`) 기반으로 동작하며, UUID·`QuotaExceededError` 경고·JSON 백업/복구·SVG 차단으로 사전 안전장치를 적용해 두었습니다.
+현재 1단계(프론트엔드 아카이브 UI 우선 제작)에서는 브라우저 로컬 저장소(`localStorage` / `sessionStorage`) 기반으로 동작하며, UUID·쓰기 실패 시 상태 롤백·`QuotaExceededError` 경고·안전 병합(`Merge`) JSON 백업/복구(스냅샷 원복)·SVG/URL 차단·투명 PNG 흰 배경 보정·`onError` 이미지 폴백으로 사전 안전장치를 적용해 두었습니다. **앞으로 추가하는 모든 신규 아카이브 키는 반드시 `LOCAL_BACKUP_KEYS`에 등록**합니다.
 
 | 보류 항목 | 현재 임시 처리 방식 | 추후 적용 단계 및 구현 방식 |
 | --- | --- | --- |
-| **영화·독서·음식·커스텀 태그·방명록·캘린더 다중 기기 동기화** | 현재 브라우저 `localStorage` 저장 (UUID + `QuotaExceededError` 알림 + Owner JSON 백업/복구 지원) | **4단계 (Supabase DB)**: `movies`, `movie_tags`, `books`, `book_tags`, `foods`, `food_tags`, `guestbook`, `guestbook_replies`, `calendar_events` 테이블로 이관 → 폰·PC·방문자 실시간 공유 |
-| **포스터·표지·음식 사진·MP3·GLB 저장** | 이미지는 긴 변 540px 경량 JPEG(EXIF 제거, SVG 차단, 10MB 제한) base64, MP3는 임시 `public/audio/` | **4단계 (Cloudflare R2)**: 공개 버킷(`public-media`: MP3·GLB·아카이브 이미지, Egress 0원) + 비공개 버킷(`private-media`: Signed URL) + 서버 Magic Bytes 검증 및 DB 삭제 연계 정리 |
+| **영화·독서·음식·커스텀 태그·방명록·캘린더 다중 기기 동기화** | 현재 브라우저 `localStorage` 저장 (UUID + 쓰기 실패 시 상태 롤백 + `QuotaExceededError` 알림 + 안전 병합 JSON 백업/복구) | **4단계 (Supabase DB)**: `movies`, `movie_tags`, `books`, `book_tags`, `foods`, `food_tags`, `guestbook`, `guestbook_replies`, `calendar_events` 테이블로 이관 → 폰·PC·방문자 실시간 공유. *(이관 시 시드 ID `*-seed-*`는 제외하거나 새 UUID로 정규화)* |
+| **포스터·표지·음식 사진·MP3·GLB 저장** | 이미지는 긴 변 540px 경량 JPEG(투명 PNG 흰 배경 보정, EXIF 제거, SVG/URL 차단, 10MB 제한, `onError` 폴백) base64, MP3는 임시 `public/audio/` | **4단계 (Cloudflare R2 일원화 — 방식 C 확정)**: MP3·GLB·**모든 아카이브 이미지를 R2 단일 저장소**(`/audio`, `/models`, `/images/...`)로 관리하고 Supabase DB에는 URL만 저장. 이미지 상한 **`1080px` WebP(품질 0.82)** 상향(MacBook Air M1·iPad Air Retina 2x 최적화) + 서버 **Magic Bytes** 검증 + 커스텀 도메인(`media.*`) `immutable` 장기 캐시 + DB 삭제 연계 고아 파일 정리 + **Cloudflare \$1 청구 알림 & 일일 업로드 제한** |
 | **진짜 관리자 인증 & 서버 측 쓰기 차단** | `sessionStorage` 임시 로그인으로 UI 노출 분기 (방명록 삭제·캘린더 비공개/편집·아카이브 쓰기 잠금) | **4단계 (Supabase Auth + RLS)**: 회원가입 차단, 내 UUID(`app_admins`) + MFA, `user_metadata` 미사용, Route Handler·Server Action·RLS 3중 검증 |
 | **실시간 `Online · Kr / Jp` ↔ `Offline` & 국가 자동 감지** | `About me`에 `Online · Kr` 고정 표시 | **4단계 (Vercel + Supabase)**: 관리자 인증 `/api/presence/heartbeat` (60초 갱신, 90초 만료, 멀티탭 안전) + `x-vercel-ip-country` 서버 판별 |
 | **진짜 전체 방문자 수 집계** | 브라우저 세션별 로컬 카운터 (`localStorage`) | **4단계 (Supabase RPC)**: `anon` 직접 `UPDATE` 차단, `/api/visit` 24시간 `HttpOnly` 중복 방지 쿠키 + 서버 `increment_visitor_count()` RPC 호출 |
-| **Private GitHub `Updates` 위젯** | 로컬 `.git` 캐싱 + 공개 GitHub API 폴백 | **4단계 (Vercel 환경변수)**: 저장소 1개 읽기 전용 Fine-grained PAT(`GITHUB_UPDATES_TOKEN`) 서버 호출 + 커밋 제목·날짜만 노출(본문 필터링) + CDN 캐싱 |
+| **Private GitHub `Updates` 위젯** | 로컬 `.git` 캐싱 + 공개 GitHub API 폴백 | **4단계 (Vercel 환경변수)**: 저장소 1개 `Contents: Read-only` Fine-grained PAT(`GITHUB_UPDATES_TOKEN`) 서버 호출 + **커밋 제목만 노출(본문 `detail` 비노출, `[private]`·이메일 패턴 필터링)** + `revalidate: 300` & `s-maxage=300, stale-while-revalidate=600` CDN 캐싱 + 프로덕션 30초 폴링 제거(진입 1회 + 수동 `Refresh`) |
 | **3D 가구 클릭 → 3D 좌상단 미니 창 축소 연동** | 임시 `House` 화면의 `Cinema Archive` / `Reading Archive` / `Dining Archive` 버튼으로 오픈 | **3단계 (Three.js + `.glb`)**: 블렌더 `TV`·`Bookshelf`·`DiningTable` 등 영어 명명 오브젝트 클릭 시 3D 뷰 좌상단 축소 + 렌더링 일시 정지 |
 | **영화 메타데이터 자동 검색 *(선택 확장)*** | 제목·감독·연도·포스터 직접 입력/업로드 | **4단계 이후 선택**: 무료 TMDB API 연동 시 제목 검색만으로 포스터·감독·개봉연도 자동 입력 가능 |
 
@@ -207,7 +207,11 @@
 - **환경변수 & 비밀 키 보호**: `.env*`·`.vercel` Git 제외, 비밀 키는 에이전트 채팅에 붙여넣지 않고 사용자가 `.env.local`/Vercel 대시보드에 직접 입력. 1호점(`3000`, `sfh_*` 쿠키)과 2호점(`3001`, `cyworld_*` 쿠키) 포트·쿠키·워크스페이스 완전 분리.
 - **계정 & 백업**: GitHub 2FA/패스키 + Dependabot 활성화 + `noreply` 커밋 이메일 사용, iCloud 비동기화 로컬 폴더에서 개발, 무료 플랜 자동 백업 부재 대비 월 1회 JSON/DB 백업 + `.blend` 원본 외장/클라우드 별도 백업.
 
-### C. 무료 플랜 기준 한도 및 월 고정 비용
-- **예상 고정 서버비: 월 \$0** (Vercel Hobby 월 100GB 전송량 + Supabase Free 2개 프로젝트 각 DB 500MB / Storage 1GB / 7일 미활동 자동 절전 + Cloudflare R2 무료 10GB / Egress 0원 + Cloudflare Turnstile 무료).
-- **권장 소액 지출(월 1만 원 이하):** 개인 도메인 1개(월 ~1,200원) + 2호점 본인 AI API 사용료(업체 월간 달러 하드캡 설정).
+### C. 무료 플랜 기준 한도 및 월 고정 비용 (2026~2027 공식 요금 기준)
+- **예상 고정 서버비: 월 \$0**
+  - **Vercel Hobby**: Fast Data Transfer **100GB/월** + Fast Origin Transfer **10GB/월** (초과 시 자동 과금 대신 프로젝트 일시정지, Pro \$20~).
+  - **Supabase Free**: 프로젝트 2개, 각 DB **500MB** / Storage **1GB** / Egress **5GB(비캐시) + 5GB(캐시)** / 7일 미활동 자동 절전 (Pro \$25~).
+  - **Cloudflare R2 (Standard)**: 매월 저장 **10GB** + Class A(쓰기) **100만 회** + Class B(읽기) **1,000만 회** 무료, **Egress 영구 \$0**. *(무료 티어도 카드 등록 필수 및 초과 시 종량 과금: 저장 \$0.0185/GB·월 [2027.01 신규 기준], Class A \$4.50/100만, Class B \$0.36/100만 → **월 \$1 청구 알림 필수 설정**)*
+  - **Cloudflare Turnstile**: 무료.
+- **권장 소액 지출(월 1만 원 이하):** 개인 도메인 1개(월 ~1,200원, R2 커스텀 도메인 `media.*` 연결 겸용) + 2호점 본인 AI API 사용료(업체 월간 달러 하드캡 설정).
 

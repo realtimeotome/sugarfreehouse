@@ -15,7 +15,12 @@ import {
 } from "@/data/foods";
 import type { FoodArchiveController, FoodDraftInput } from "@/hooks/useFoodArchive";
 import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
-import { ACCEPTED_IMAGE_INPUT, compressAspectImage } from "@/lib/archiveImage";
+import {
+  ACCEPTED_IMAGE_INPUT,
+  compressAspectImage,
+  getSafeImageSrc,
+  validateImageUrlInput,
+} from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
 interface FoodArchiveModalProps {
@@ -138,7 +143,9 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
   const [ratingMenuOpen, setRatingMenuOpen] = useState(false);
   const [customTagInput, setCustomTagInput] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [brokenPhotoUrls, setBrokenPhotoUrls] = useState<Set<string>>(() => new Set());
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Smooth exit animation state
@@ -420,12 +427,13 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
     const file = e.target.files?.[0];
     if (!file) return;
     setPhotoBusy(true);
+    setPhotoError(null);
     setFormError(null);
     try {
       const dataUrl = await compressAspectImage(file);
       setDraft((prev) => ({ ...prev, photoUrl: dataUrl }));
     } catch (err) {
-      setFormError(
+      setPhotoError(
         err instanceof Error
           ? err.message
           : "Could not process that image file. Try a JPG, PNG, or WebP.",
@@ -452,6 +460,13 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
       return;
     }
 
+    const photoCheck = validateImageUrlInput(draft.photoUrl);
+    if (!photoCheck.ok) {
+      setPhotoError(photoCheck.error);
+      setFormError(photoCheck.error);
+      return;
+    }
+
     const parsedYear =
       Number.parseInt(draft.year, 10) ||
       Number.parseInt(draft.date.slice(0, 4), 10) ||
@@ -472,7 +487,7 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
           ? parsedRating
           : null,
       mapUrl: rawMap || undefined,
-      photoUrl: draft.photoUrl.trim() || undefined,
+      photoUrl: photoCheck.value || undefined,
       note: draft.note.trim(),
       tags: draft.tags,
       visitCount: draft.status === "visited" ? Math.max(1, draft.visitCount) : 0,
@@ -609,24 +624,28 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
         >
           {/* Clean Photo Slot (object-contain — zero distortion/cropping!) */}
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[8px] border border-white/70 bg-gradient-to-br from-white/72 via-sky-50/48 to-emerald-50/42">
-            {food.photoUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={food.photoUrl}
-                alt={food.title}
-                className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            ) : (
-              /* Minimal Y2K Frosted Menu Card Placeholder */
-              <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center">
-                <span className="rounded-md border border-white/80 bg-white/50 px-2 py-0.5 font-mono text-[9px] font-light tracking-widest text-sky-900/60 uppercase">
-                  {FOOD_CATEGORY_LABELS[food.category]}
-                </span>
-                <span className="font-mono text-[10px] font-light text-sky-900/45">
-                  {food.location || food.year}
-                </span>
-              </div>
-            )}
+            {(() => {
+              const safeSrc = getSafeImageSrc(food.photoUrl);
+              return safeSrc && !brokenPhotoUrls.has(safeSrc) ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={safeSrc}
+                  alt={food.title}
+                  onError={() => setBrokenPhotoUrls((prev) => new Set(prev).add(safeSrc))}
+                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+              ) : (
+                /* Minimal Y2K Frosted Menu Card Placeholder */
+                <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center">
+                  <span className="rounded-md border border-white/80 bg-white/50 px-2 py-0.5 font-mono text-[9px] font-light tracking-widest text-sky-900/60 uppercase">
+                    {FOOD_CATEGORY_LABELS[food.category]}
+                  </span>
+                  <span className="font-mono text-[10px] font-light text-sky-900/45">
+                    {food.location || food.year}
+                  </span>
+                </div>
+              );
+            })()}
 
             {/* Tiny Favorite Star on Card Corner */}
             {food.isFavorite && (
@@ -1212,14 +1231,19 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
                 {/* Left: Glass Photo Frame (object-contain) + Specs + Map Link */}
                 <div className="mx-auto w-[240px] md:mx-0 md:w-full">
                   <div className="relative aspect-[4/4] w-full overflow-hidden rounded-[14px] border border-white/85 bg-gradient-to-br from-white/72 via-sky-50/50 to-emerald-50/45 shadow-[0_18px_40px_-14px_rgba(20,82,110,0.24),inset_0_1px_1px_rgba(255,255,255,0.98)]">
-                    {activeDetailFood.photoUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={activeDetailFood.photoUrl}
-                        alt={activeDetailFood.title}
-                        className="h-full w-full object-contain"
-                      />
-                    ) : (
+                    {(() => {
+                      const safeSrc = getSafeImageSrc(activeDetailFood.photoUrl);
+                      return safeSrc && !brokenPhotoUrls.has(safeSrc) ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={safeSrc}
+                          alt={activeDetailFood.title}
+                          onError={() =>
+                            setBrokenPhotoUrls((prev) => new Set(prev).add(safeSrc))
+                          }
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
                       /* Y2K Glass Menu Receipt Placeholder */
                       <div className="flex h-full w-full flex-col justify-between p-4">
                         <div className="flex items-center justify-between border-b border-sky-900/12 pb-2 font-mono text-[9px] font-light tracking-widest text-sky-900/55 uppercase">
@@ -1241,7 +1265,8 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
                           <span>{activeDetailFood.year}</span>
                         </div>
                       </div>
-                    )}
+                    );
+                    })()}
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/26 to-transparent" />
                   </div>
 
@@ -1914,7 +1939,10 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
                       {draft.photoUrl && (
                         <button
                           type="button"
-                          onClick={() => setDraft((prev) => ({ ...prev, photoUrl: "" }))}
+                          onClick={() => {
+                            setPhotoError(null);
+                            setDraft((prev) => ({ ...prev, photoUrl: "" }));
+                          }}
                           className="cursor-pointer rounded-md border border-white/65 bg-white/25 px-2 py-1 text-[11px] text-rose-700 hover:bg-rose-50/75"
                         >
                           Remove
@@ -1924,20 +1952,29 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {draft.photoUrl && (
-                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md border border-white/80 bg-white/40">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={draft.photoUrl}
-                          alt="Photo preview"
-                          className="h-full w-full object-contain"
-                        />
-                      </div>
-                    )}
+                    {(() => {
+                      const previewSrc = getSafeImageSrc(draft.photoUrl);
+                      return previewSrc && !brokenPhotoUrls.has(previewSrc) ? (
+                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md border border-white/80 bg-white/40">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={previewSrc}
+                            alt="Photo preview"
+                            onError={() =>
+                              setBrokenPhotoUrls((prev) => new Set(prev).add(previewSrc))
+                            }
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                      ) : null;
+                    })()}
                     <input
                       type="url"
                       value={draft.photoUrl.startsWith("data:") ? "" : draft.photoUrl}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, photoUrl: e.target.value }))}
+                      onChange={(e) => {
+                        setPhotoError(null);
+                        setDraft((prev) => ({ ...prev, photoUrl: e.target.value }));
+                      }}
                       placeholder={
                         draft.photoUrl.startsWith("data:")
                           ? "Uploaded photo ready (or paste an image URL to replace)"
@@ -1947,6 +1984,11 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
                       className="h-9 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/35 px-3 text-[15px] font-light text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/65 sm:text-xs"
                     />
                   </div>
+                  {photoError && (
+                    <p className="rounded-md border border-rose-200/80 bg-rose-50/70 px-2.5 py-1.5 text-[11px] text-rose-700">
+                      {photoError}
+                    </p>
+                  )}
                 </div>
 
                 {/* Tasting Notes / Memo */}

@@ -18,7 +18,12 @@ import {
 } from "@/data/books";
 import type { BookDraftInput, ReadingArchiveController } from "@/hooks/useReadingArchive";
 import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
-import { ACCEPTED_IMAGE_INPUT, compressAspectImage } from "@/lib/archiveImage";
+import {
+  ACCEPTED_IMAGE_INPUT,
+  compressAspectImage,
+  getSafeImageSrc,
+  validateImageUrlInput,
+} from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
 interface ReadingArchiveModalProps {
@@ -204,7 +209,9 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
   const [ratingMenuOpen, setRatingMenuOpen] = useState(false);
   const [customTagInput, setCustomTagInput] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
   const [coverBusy, setCoverBusy] = useState(false);
+  const [brokenCoverUrls, setBrokenCoverUrls] = useState<Set<string>>(() => new Set());
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Smooth exit animation state
@@ -489,12 +496,13 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
     const file = e.target.files?.[0];
     if (!file) return;
     setCoverBusy(true);
+    setCoverError(null);
     setFormError(null);
     try {
       const dataUrl = await compressAspectImage(file);
       setDraft((prev) => ({ ...prev, coverUrl: dataUrl }));
     } catch (err) {
-      setFormError(
+      setCoverError(
         err instanceof Error
           ? err.message
           : "Could not process that image file. Try a JPG, PNG, or WebP.",
@@ -512,6 +520,13 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
     const cleanTitle = draft.title.trim();
     if (!cleanTitle) {
       setFormError("Please enter a book title.");
+      return;
+    }
+
+    const coverCheck = validateImageUrlInput(draft.coverUrl);
+    if (!coverCheck.ok) {
+      setCoverError(coverCheck.error);
+      setFormError(coverCheck.error);
       return;
     }
 
@@ -536,7 +551,7 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
         draft.status === "finished" && parsedRating !== null && Number.isFinite(parsedRating)
           ? parsedRating
           : null,
-      coverUrl: draft.coverUrl.trim() || undefined,
+      coverUrl: coverCheck.value || undefined,
       quote: draft.quote.trim(),
       review: draft.review.trim(),
       tags: draft.tags,
@@ -1334,14 +1349,19 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                 {/* Left: Glass Book Cover Frame (object-contain — zero cropping/stretching!) */}
                 <div className="mx-auto w-[210px] md:mx-0 md:w-full">
                   <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] border border-white/85 bg-gradient-to-br from-white/70 via-sky-50/50 to-emerald-50/45 shadow-[0_18px_40px_-14px_rgba(20,82,110,0.24),inset_0_1px_1px_rgba(255,255,255,0.98)]">
-                    {activeDetailBook.coverUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={activeDetailBook.coverUrl}
-                        alt={`${activeDetailBook.title} cover`}
-                        className="h-full w-full object-contain"
-                      />
-                    ) : (
+                    {(() => {
+                      const safeSrc = getSafeImageSrc(activeDetailBook.coverUrl);
+                      return safeSrc && !brokenCoverUrls.has(safeSrc) ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={safeSrc}
+                          alt={`${activeDetailBook.title} cover`}
+                          onError={() =>
+                            setBrokenCoverUrls((prev) => new Set(prev).add(safeSrc))
+                          }
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
                       /* Y2K Glass Library Card Cover Placeholder */
                       <div className="relative flex h-full w-full flex-col justify-between p-4">
                         <div className="flex items-center justify-between border-b border-sky-900/12 pb-2 font-mono text-[9px] font-light tracking-widest text-sky-900/55 uppercase">
@@ -1371,7 +1391,8 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                           )}
                         </div>
                       </div>
-                    )}
+                    );
+                    })()}
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/28 to-transparent" />
                   </div>
 
@@ -2064,7 +2085,10 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                       {draft.coverUrl && (
                         <button
                           type="button"
-                          onClick={() => setDraft((prev) => ({ ...prev, coverUrl: "" }))}
+                          onClick={() => {
+                            setCoverError(null);
+                            setDraft((prev) => ({ ...prev, coverUrl: "" }));
+                          }}
                           className="cursor-pointer rounded-md border border-white/65 bg-white/25 px-2 py-1 text-[11px] text-rose-700 hover:bg-rose-50/75"
                         >
                           Remove
@@ -2074,20 +2098,29 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {draft.coverUrl && (
-                      <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-white/80 bg-white/40">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={draft.coverUrl}
-                          alt="Cover preview"
-                          className="h-full w-full object-contain"
-                        />
-                      </div>
-                    )}
+                    {(() => {
+                      const previewSrc = getSafeImageSrc(draft.coverUrl);
+                      return previewSrc && !brokenCoverUrls.has(previewSrc) ? (
+                        <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-white/80 bg-white/40">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={previewSrc}
+                            alt="Cover preview"
+                            onError={() =>
+                              setBrokenCoverUrls((prev) => new Set(prev).add(previewSrc))
+                            }
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                      ) : null;
+                    })()}
                     <input
                       type="url"
                       value={draft.coverUrl.startsWith("data:") ? "" : draft.coverUrl}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, coverUrl: e.target.value }))}
+                      onChange={(e) => {
+                        setCoverError(null);
+                        setDraft((prev) => ({ ...prev, coverUrl: e.target.value }));
+                      }}
                       placeholder={
                         draft.coverUrl.startsWith("data:")
                           ? "Uploaded cover ready (or paste an image URL to replace)"
@@ -2097,6 +2130,11 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
                       className="h-9 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/35 px-3 text-[15px] font-light text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/65 sm:text-xs"
                     />
                   </div>
+                  {coverError && (
+                    <p className="rounded-md border border-rose-200/80 bg-rose-50/70 px-2.5 py-1.5 text-[11px] text-rose-700">
+                      {coverError}
+                    </p>
+                  )}
                 </div>
 
                 {/* Favorite Quote (Optional highlighted passage) */}

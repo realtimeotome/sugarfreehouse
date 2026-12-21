@@ -11,7 +11,12 @@ import {
 } from "@/data/movies";
 import type { MovieArchiveController, MovieDraftInput } from "@/hooks/useMovieArchive";
 import { useRibbonSingleLine } from "@/hooks/useRibbonSingleLine";
-import { ACCEPTED_IMAGE_INPUT, compressAspectImage } from "@/lib/archiveImage";
+import {
+  ACCEPTED_IMAGE_INPUT,
+  compressAspectImage,
+  getSafeImageSrc,
+  validateImageUrlInput,
+} from "@/lib/archiveImage";
 import { StarRatingDisplay } from "./StarRatingDisplay";
 
 interface MovieArchiveModalProps {
@@ -122,7 +127,9 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
   const [ratingMenuOpen, setRatingMenuOpen] = useState(false);
   const [customTagInput, setCustomTagInput] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [posterError, setPosterError] = useState<string | null>(null);
   const [posterBusy, setPosterBusy] = useState(false);
+  const [brokenPosterUrls, setBrokenPosterUrls] = useState<Set<string>>(() => new Set());
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Smooth exit animation state
@@ -388,12 +395,13 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
     const file = e.target.files?.[0];
     if (!file) return;
     setPosterBusy(true);
+    setPosterError(null);
     setFormError(null);
     try {
       const dataUrl = await compressAspectImage(file);
       setDraft((prev) => ({ ...prev, posterUrl: dataUrl }));
     } catch (err) {
-      setFormError(
+      setPosterError(
         err instanceof Error
           ? err.message
           : "Could not process that image file. Try a JPG, PNG, or WebP.",
@@ -415,6 +423,13 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
       return;
     }
 
+    const posterCheck = validateImageUrlInput(draft.posterUrl);
+    if (!posterCheck.ok) {
+      setPosterError(posterCheck.error);
+      setFormError(posterCheck.error);
+      return;
+    }
+
     const parsedYear =
       Number.parseInt(draft.year, 10) ||
       Number.parseInt(draft.date.slice(0, 4), 10) ||
@@ -427,7 +442,7 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
       date: draft.date || getTodayIso(),
       year: Math.min(2100, Math.max(1900, parsedYear)),
       rating: draft.list === "watched" ? draft.rating : null,
-      posterUrl: draft.posterUrl.trim() || undefined,
+      posterUrl: posterCheck.value || undefined,
       review: draft.review.trim(),
       tags: draft.tags,
       watchCount: draft.list === "watched" ? Math.max(1, draft.watchCount) : 0,
@@ -1040,14 +1055,19 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                 {/* Left: Glass Poster Jewel Case (ONLY shown here in individual detail!) */}
                 <div className="mx-auto w-[210px] md:mx-0 md:w-full">
                   <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] border border-white/85 bg-gradient-to-br from-white/65 via-sky-50/50 to-emerald-50/45 shadow-[0_18px_40px_-14px_rgba(20,82,110,0.24),inset_0_1px_1px_rgba(255,255,255,0.98)]">
-                    {activeDetailMovie.posterUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={activeDetailMovie.posterUrl}
-                        alt={`${activeDetailMovie.title} poster`}
-                        className="h-full w-full object-contain"
-                      />
-                    ) : (
+                    {(() => {
+                      const safeSrc = getSafeImageSrc(activeDetailMovie.posterUrl);
+                      return safeSrc && !brokenPosterUrls.has(safeSrc) ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={safeSrc}
+                          alt={`${activeDetailMovie.title} poster`}
+                          onError={() =>
+                            setBrokenPosterUrls((prev) => new Set(prev).add(safeSrc))
+                          }
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
                       /* Minimal Y2K Glass Optical Disc Sleeve Placeholder */
                       <div className="relative flex h-full w-full flex-col justify-between p-4">
                         <div className="flex items-center justify-between font-mono text-[9px] font-light tracking-widest text-sky-900/50 uppercase">
@@ -1066,7 +1086,8 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                           </p>
                         </div>
                       </div>
-                    )}
+                    );
+                    })()}
                     {/* Subtle Y2K Glass Sheen Overlay */}
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/30 to-transparent" />
                   </div>
@@ -1577,7 +1598,10 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                       {draft.posterUrl && (
                         <button
                           type="button"
-                          onClick={() => setDraft((prev) => ({ ...prev, posterUrl: "" }))}
+                          onClick={() => {
+                            setPosterError(null);
+                            setDraft((prev) => ({ ...prev, posterUrl: "" }));
+                          }}
                           className="cursor-pointer rounded-md border border-white/65 bg-white/25 px-2 py-1 text-[11px] text-rose-700 hover:bg-rose-50/75"
                         >
                           Remove
@@ -1587,20 +1611,29 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {draft.posterUrl && (
-                      <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-white/80 bg-white/40">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={draft.posterUrl}
-                          alt="Poster preview"
-                          className="h-full w-full object-contain"
-                        />
-                      </div>
-                    )}
+                    {(() => {
+                      const previewSrc = getSafeImageSrc(draft.posterUrl);
+                      return previewSrc && !brokenPosterUrls.has(previewSrc) ? (
+                        <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-white/80 bg-white/40">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={previewSrc}
+                            alt="Poster preview"
+                            onError={() =>
+                              setBrokenPosterUrls((prev) => new Set(prev).add(previewSrc))
+                            }
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                      ) : null;
+                    })()}
                     <input
                       type="url"
                       value={draft.posterUrl.startsWith("data:") ? "" : draft.posterUrl}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, posterUrl: e.target.value }))}
+                      onChange={(e) => {
+                        setPosterError(null);
+                        setDraft((prev) => ({ ...prev, posterUrl: e.target.value }));
+                      }}
                       placeholder={
                         draft.posterUrl.startsWith("data:")
                           ? "Uploaded poster ready (or paste an image URL to replace)"
@@ -1610,6 +1643,11 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
                       className="h-9 min-w-0 flex-1 rounded-lg border border-white/70 bg-white/35 px-3 text-[15px] font-light text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-400 focus:bg-white/65 sm:text-xs"
                     />
                   </div>
+                  {posterError && (
+                    <p className="rounded-md border border-rose-200/80 bg-rose-50/70 px-2.5 py-1.5 text-[11px] text-rose-700">
+                      {posterError}
+                    </p>
+                  )}
                 </div>
 
                 {/* Long-Form Review Textarea */}

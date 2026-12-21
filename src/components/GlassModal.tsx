@@ -363,9 +363,10 @@ export function GlassModal({
     return () => observer.disconnect();
   }, [activeWidget, cwTab]);
 
-  const persistEvents = (next: EventsByDate) => {
+  const persistEvents = (next: EventsByDate): boolean => {
+    if (!safeLocalStorageSet(STORAGE_KEY, JSON.stringify(next))) return false;
     setEventsByDate(next);
-    safeLocalStorageSet(STORAGE_KEY, JSON.stringify(next));
+    return true;
   };
 
   const handleAddEvent = (e: React.FormEvent) => {
@@ -403,9 +404,10 @@ export function GlassModal({
     persistEvents(next);
   };
 
-  const persistGuestbook = (next: GuestbookEntry[]) => {
+  const persistGuestbook = (next: GuestbookEntry[]): boolean => {
+    if (!safeLocalStorageSet(GUESTBOOK_STORAGE_KEY, JSON.stringify(next))) return false;
     setGuestbookEntries(next);
-    safeLocalStorageSet(GUESTBOOK_STORAGE_KEY, JSON.stringify(next));
+    return true;
   };
 
   const handleAddGuestbookEntry = (e: React.FormEvent) => {
@@ -499,14 +501,14 @@ export function GlassModal({
     if (!file) return;
     try {
       const text = await file.text();
-      const result = restoreLocalBackupJson(text);
+      const result = restoreLocalBackupJson(text, "merge");
       if (!result.ok) {
         setBackupNotice({ kind: "error", text: result.error ?? "Import failed." });
         return;
       }
       setBackupNotice({
         kind: "ok",
-        text: `Restored ${result.restoredCount} datasets. Reloading...`,
+        text: `Safely merged ${result.restoredCount} datasets. Reloading...`,
       });
       window.setTimeout(() => window.location.reload(), 650);
     } catch {
@@ -1387,8 +1389,8 @@ export function GlassModal({
                       </span>
                     </div>
                     <p className="text-[11px] font-light text-sky-900/68">
-                      Export all local archive logs, tags, calendar &amp; guestbook data before DB
-                      migration.
+                      Export or safely merge archive logs, tags, calendar &amp; guestbook JSON
+                      without overwriting existing items.
                     </p>
                     <input
                       ref={backupFileInputRef}

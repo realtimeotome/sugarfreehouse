@@ -123,11 +123,121 @@ export function createLocalBackupJson(): string {
   return JSON.stringify(payload, null, 2);
 }
 
+const RECORD_ARRAY_KEYS = new Set<LocalBackupKey>([
+  "sugarfreehouse_movies_v1",
+  "sugarfreehouse_books_v1",
+  "sugarfreehouse_foods_v1",
+  "sugarfreehouse_guestbook_v1",
+]);
+
+const TAG_ARRAY_KEYS = new Set<LocalBackupKey>([
+  "sugarfreehouse_movie_custom_tags_v1",
+  "sugarfreehouse_book_custom_tags_v1",
+  "sugarfreehouse_food_custom_tags_v1",
+]);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateDatasetShape(key: LocalBackupKey, value: unknown): boolean {
+  if (key === "sugarfreehouse_calendar_events_v1") {
+    if (!isPlainObject(value)) return false;
+    return Object.values(value).every((list) => Array.isArray(list));
+  }
+  return Array.isArray(value);
+}
+
+function readExistingParsed(key: LocalBackupKey): unknown {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function mergeDatasetValue(key: LocalBackupKey, existing: unknown, incoming: unknown): unknown {
+  if (existing === undefined) return incoming;
+
+  if (TAG_ARRAY_KEYS.has(key) && Array.isArray(existing) && Array.isArray(incoming)) {
+    const merged = new Set<string>();
+    for (const item of [...existing, ...incoming]) {
+      const clean = String(item).trim().toLowerCase();
+      if (clean) merged.add(clean);
+    }
+    return Array.from(merged);
+  }
+
+  if (RECORD_ARRAY_KEYS.has(key) && Array.isArray(existing) && Array.isArray(incoming)) {
+    const seenIds = new Set<string>();
+    const result: unknown[] = [];
+
+    for (const item of existing) {
+      if (isPlainObject(item) && typeof item.id === "string" && item.id) {
+        seenIds.add(item.id);
+      }
+      result.push(item);
+    }
+
+    for (const item of incoming) {
+      if (isPlainObject(item) && typeof item.id === "string" && item.id) {
+        if (seenIds.has(item.id)) continue;
+        seenIds.add(item.id);
+      }
+      result.push(item);
+    }
+
+    return result;
+  }
+
+  if (
+    key === "sugarfreehouse_calendar_events_v1" &&
+    isPlainObject(existing) &&
+    isPlainObject(incoming)
+  ) {
+    const merged: Record<string, unknown[]> = {};
+    for (const [dateKey, list] of Object.entries(existing)) {
+      if (Array.isArray(list)) merged[dateKey] = [...list];
+    }
+
+    for (const [dateKey, list] of Object.entries(incoming)) {
+      if (!Array.isArray(list)) continue;
+      const currentList = merged[dateKey] ?? [];
+      const seenIds = new Set<string>();
+      for (const ev of currentList) {
+        if (isPlainObject(ev) && typeof ev.id === "string" && ev.id) {
+          seenIds.add(ev.id);
+        }
+      }
+      const nextList = [...currentList];
+      for (const ev of list) {
+        if (isPlainObject(ev) && typeof ev.id === "string" && ev.id) {
+          if (seenIds.has(ev.id)) continue;
+          seenIds.add(ev.id);
+        }
+        nextList.push(ev);
+      }
+      merged[dateKey] = nextList;
+    }
+
+    return merged;
+  }
+
+  return incoming;
+}
+
+export type BackupRestoreMode = "merge" | "replace";
+
 /**
  * Validates and restores a previously exported SUGARFREEHOUSE JSON backup into localStorage.
- * Returns the number of restored storage sections.
+ * Defaults to safe `merge` mode (preserves existing records and deduplicates by id) and
+ * rolls back atomically to a pre-restore snapshot if storage runs out mid-way.
  */
-export function restoreLocalBackupJson(rawJson: string): {
+export function restoreLocalBackupJson(
+  rawJson: string,
+  mode: BackupRestoreMode = "merge",
+): {
   ok: boolean;
   restoredCount: number;
   error?: string;
@@ -159,23 +269,61 @@ export function restoreLocalBackupJson(rawJson: string): {
 
   const allowedSet = new Set<string>(LOCAL_BACKUP_KEYS);
   const incoming = (parsed as SugarFreeBackupPayload).data;
-  let restoredCount = 0;
+  const preparedEntries: [LocalBackupKey, string][] = [];
 
-  for (const [key, value] of Object.entries(incoming)) {
-    if (!allowedSet.has(key) || value === undefined) continue;
-    const saved = safeLocalStorageSet(key, JSON.stringify(value));
-    if (!saved) {
+  for (const [rawKey, value] of Object.entries(incoming)) {
+    if (!allowedSet.has(rawKey) || value === undefined) continue;
+    const key = rawKey as LocalBackupKey;
+    if (!validateDatasetShape(key, value)) {
       return {
         ok: false,
-        restoredCount,
-        error: "Browser storage limit reached while restoring backup.",
+        restoredCount: 0,
+        error: `Backup dataset "${key}" has an invalid format.`,
+      };
+    }
+
+    const nextValue =
+      mode === "merge" ? mergeDatasetValue(key, readExistingParsed(key), value) : value;
+    preparedEntries.push([key, JSON.stringify(nextValue)]);
+  }
+
+  if (preparedEntries.length === 0) {
+    return { ok: false, restoredCount: 0, error: "Backup file contained no restorable data." };
+  }
+
+  // Snapshot existing raw values so any mid-restore QuotaExceededError rolls back cleanly
+  const snapshot = new Map<LocalBackupKey, string | null>();
+  for (const [key] of preparedEntries) {
+    try {
+      snapshot.set(key, window.localStorage.getItem(key));
+    } catch {
+      snapshot.set(key, null);
+    }
+  }
+
+  let restoredCount = 0;
+  for (const [key, serialized] of preparedEntries) {
+    const saved = safeLocalStorageSet(key, serialized);
+    if (!saved) {
+      // Atomic rollback of already-written keys
+      for (const [snapKey, snapVal] of snapshot.entries()) {
+        try {
+          if (snapVal === null) {
+            window.localStorage.removeItem(snapKey);
+          } else {
+            window.localStorage.setItem(snapKey, snapVal);
+          }
+        } catch {
+          // Best-effort rollback
+        }
+      }
+      return {
+        ok: false,
+        restoredCount: 0,
+        error: "Browser storage limit reached while restoring. Existing data was left untouched.",
       };
     }
     restoredCount += 1;
-  }
-
-  if (restoredCount === 0) {
-    return { ok: false, restoredCount: 0, error: "Backup file contained no restorable data." };
   }
 
   return { ok: true, restoredCount };

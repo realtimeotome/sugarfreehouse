@@ -7,6 +7,54 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
 export const ACCEPTED_IMAGE_INPUT = "image/jpeg,image/png,image/webp";
 export const MAX_IMAGE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB safety cap
 
+const SAFE_RASTER_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+
+/**
+ * Validates an uploaded data URL or pasted external image URL.
+ * Allows raster data URLs (JPG/PNG/WebP) and http(s) URLs while blocking SVG and unsafe schemes.
+ */
+export function validateImageUrlInput(
+  rawUrl: string,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { ok: true, value: "" };
+
+  if (trimmed.startsWith("data:")) {
+    if (SAFE_RASTER_DATA_URL_RE.test(trimmed)) {
+      return { ok: true, value: trimmed };
+    }
+    return {
+      ok: false,
+      error: "Only JPG, PNG, or WebP images are allowed (SVG and unsafe data URLs are blocked).",
+    };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return { ok: false, error: "Image URL must start with https:// or http://" };
+    }
+    if (parsed.pathname.toLowerCase().endsWith(".svg")) {
+      return {
+        ok: false,
+        error: "SVG image URLs are not allowed. Please use a JPG, PNG, or WebP image.",
+      };
+    }
+    return { ok: true, value: parsed.toString() };
+  } catch {
+    return { ok: false, error: "Please enter a valid image URL starting with https:// or http://" };
+  }
+}
+
+/**
+ * Returns a safe renderable image src or null if the URL is empty, SVG, or uses an unsafe scheme.
+ */
+export function getSafeImageSrc(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  const check = validateImageUrlInput(rawUrl);
+  return check.ok && check.value ? check.value : null;
+}
+
 /**
  * Validates and compresses an uploaded raster image (JPEG/PNG/WebP only — blocks SVG/scripts)
  * to a lightweight JPEG data URL while strictly preserving original aspect ratio
@@ -48,6 +96,9 @@ export async function compressAspectImage(file: File, maxDim = 540): Promise<str
           reject(new Error("Could not process image in this browser."));
           return;
         }
+        // Paint white backdrop first so transparent PNGs never turn black in JPEG encoding
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         resolve(canvas.toDataURL("image/jpeg", 0.78));
       };
