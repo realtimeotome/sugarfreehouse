@@ -18,7 +18,7 @@
   - [x] 글래스모피즘 OS 레이아웃(`DesktopBackground`, `TopBar`, `BottomTaskbar`), EN/KO/JP 통일 폰트 스택, Safari 호환성
   - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리, **기본값 `private`**), `Guestbook` (파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
-  - [x] 메인 화면 인터랙티브 사용설명서 (`ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 곡면 CRT 하늘 뷰포트 · 2층 곡선 유리 빌라 아이소메트릭 단면도 SVG · 플로팅 오브젝트 책상 · 32섹터 크리스탈 메모리 맵 · 스위치에 따라 서리가 걷히는 라이브 홀로그램 입주증/건축가 패스 (구경 모드 vs 관리자 LV.99 완전 분리)
+  - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 실제 누끼 PNG 16종(`public/images/manual/`) + `( PNG )` 목차·원형 카탈로그·아스키 배경·포춘 쪽지·실제 6곡 아이팟 화보·절취선 홀로그램 입주증·Y2K 수호 부적 엔딩 (독자용 본호 vs 편집장 교정지 LV.99 실시간 용량/보안 검표표 분리)
 - **1단계 · 내부 대형 아카이브 UI (완료 3종)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
   - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, `Index`↔`Shelf` 유리 책등 뷰, 밑줄 인용구, 재독, 원클릭 상태 전환)
@@ -99,7 +99,7 @@
 - **좌측 위젯**:
   - `About me`: 네모 프사 슬롯 + 소개 문구 + 실시간 **`Online · Kr` ↔ `Offline`** 상태 표시
   - `Calendar · Weather`: 서울 실시간 날씨(Open-Meteo API) + 팝업 내 캘린더↔날씨 슬라이드 전환 + 날짜별 24시간제 일정 등록 (**공개/비공개 일정 분리**: 비공개 일정 및 추가/삭제는 관리자 로그인 시에만 표시)
-  - `Guestbook` & `Manual`: 파란 유리 사과 PNG 아이콘(방명록·대댓글, 삭제는 관리자 단독) + 유리 CD-ROM 설명서 아이콘(`ManualModal`, 레트로퓨처리즘·프루티거 에어로 아트진 스타일 4스프레드 설명서 — 구경 모드/관리자 모드 분리 & 홀로그램 인증서)
+  - `Guestbook` & `Manual`: 파란 유리 사과 PNG 아이콘(방명록·대댓글, 삭제는 관리자 단독) + 유리 CD-ROM 설명서 아이콘(`SUGARFREE ZINE` · `ManualModal`, 2쪽 펼침면 일본 잡지 8페이지 — 독자본/편집장 교정지 LV.99 분리 & 특별 부록 홀로그램 입주증)
 - **우측 위젯**:
   - `Updates`: Git/GitHub 실제 커밋 내역(KST `YYYY.MM.DD HH:MM`), 5개 초기 표시 + `+5` 더보기
   - `Music`: HTML5 MP3 6곡 플레이어(`preload="none"`, 시크바, 볼륨, 이퀄라이저 애니메이션)

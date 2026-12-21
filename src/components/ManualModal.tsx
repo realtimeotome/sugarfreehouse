@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PLAYLIST } from "@/data/playlist";
 import { LOCAL_BACKUP_KEYS } from "@/lib/localStorageSafety";
 
 export interface ManualStats {
@@ -20,8 +20,8 @@ interface ManualModalProps {
 }
 
 type ManualEdition = "guest" | "admin";
-type VillaZoneId = "cinema" | "reading" | "dining" | "pool" | "fog";
-type CollageObjectId = "player" | "sky" | "apple" | "lock";
+type CatalogKey = "ipod" | "apple" | "key" | "water";
+type RoomKey = "cinema" | "reading" | "dining" | "upcoming";
 
 interface CertificatePopup {
   kind: "resident" | "architect";
@@ -30,18 +30,34 @@ interface CertificatePopup {
   issuedAt: string;
 }
 
-const GUEST_TABS = [
-  { num: "01", code: "LOGOUT?", title: "진입" },
-  { num: "02", code: "CUTAWAY", title: "단면도" },
-  { num: "03", code: "OBJECTS", title: "사물들" },
-  { num: "04", code: "PASS", title: "입주증" },
+const ASCII_WAVE_BG = [
+  " . . . : : : ~ ~ ~ ~ . . . : : : ~ ~ ~ ~ . . . : : : ~ ~ ~ ~ ",
+  " . : ~ = = ~ : . . . : ~ = = ~ : . . . : ~ = = ~ : . . . : ~ ",
+  " : ~ = + + = ~ : . : ~ = + + = ~ : . : ~ = + + = ~ : . : ~ = ",
+  " ~ = + * * + = ~ : ~ = + * * + = ~ : ~ = + * * + = ~ : ~ = + ",
+  " . : ~ = = ~ : . . . : ~ = = ~ : . . . : ~ = = ~ : . . . : ~ ",
+  " . . . : : : ~ ~ ~ ~ . . . : : : ~ ~ ~ ~ . . . : : : ~ ~ ~ ~ ",
+  " : ~ = + + = ~ : . : ~ = + + = ~ : . : ~ = + + = ~ : . : ~ = ",
+  " ~ = + * * + = ~ : ~ = + * * + = ~ : ~ = + * * + = ~ : ~ = + ",
+].join("\n");
+
+const FORTUNE_SLIPS = [
+  "우측 상단 ×를 누르면 고민 대신 위젯이 전부 수증기처럼 증발합니다.",
+  "수분 섭취를 잊지 마세요. 이 집은 당분 0.00g 탄산수로 돌아갑니다.",
+  "파란 유리 사과에 남긴 글은 승인 없이 바로 벽에 붙습니다.",
+  "Reading Archive 우상단 Shelf 버튼을 누르면 책등이 쪽수만큼 두꺼워집니다.",
+  "원래 찾으면 안 되는 주소였는데, 와이파이가 여기까지 닿아버렸습니다.",
+  "알고리즘에게 여기 왔다고 말하지 마세요. 검색엔진 출입금지 구역입니다.",
+  "노래를 틀어둔 채 3D 빌라 구역으로 넘어가도 음악은 끊기지 않습니다.",
+  "만지지는 말고, 다 구경해. (단, 파란 사과는 마음껏 눌러도 됩니다.)",
 ] as const;
 
-const ADMIN_TABS = [
-  { num: "01", code: "LV.99", title: "관제" },
-  { num: "02", code: "CUTAWAY", title: "단면도" },
-  { num: "03", code: "MEMORY", title: "용량·백업" },
-  { num: "04", code: "PASS", title: "건축가" },
+const FILE_DROPDOWN_ITEMS = [
+  { name: "house.glb", note: "초안 · 벽이 없음" },
+  { name: "house_final.glb", note: "수영장 물이 자꾸 샘" },
+  { name: "house_final2.glb", note: "유리 투명도 0.02 조절" },
+  { name: "house_realfinal_ok.glb", note: "3단계 연결 예정" },
+  { name: "dont_open.png", note: "사실 아무것도 없음" },
 ] as const;
 
 function measureLocalStorageKb(): { usedKb: number; perKey: { key: string; kb: number }[] } {
@@ -86,19 +102,20 @@ export function ManualModal({
   const [spreadIdx, setSpreadIdx] = useState(0);
   const [isClosing, setIsClosing] = useState(false);
   const closeTimerRef = useRef<number | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Spread 01 interactive floating dialog bubble
-  const [bubbleLine, setBubbleLine] = useState<string | null>(null);
-  const [pokeCount, setPokeCount] = useState(0);
+  // Interactive Zine Toys
+  const [blinkieNote, setBlinkieNote] = useState<string | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<(typeof FILE_DROPDOWN_ITEMS)[number]>(
+    FILE_DROPDOWN_ITEMS[2],
+  );
+  const [selectedCatalog, setSelectedCatalog] = useState<CatalogKey>("ipod");
+  const [selectedRoom, setSelectedRoom] = useState<RoomKey>("cinema");
+  const [fortuneIdx, setFortuneIdx] = useState(0);
+  const [pcBubbleAlt, setPcBubbleAlt] = useState(false);
 
-  // Spread 02 interactive 2F glass villa cutaway zone
-  const [selectedZone, setSelectedZone] = useState<VillaZoneId>("cinema");
-
-  // Spread 03 Guest floating objects collage
-  const [activeObj, setActiveObj] = useState<CollageObjectId>("player");
-
-  // Spread 04 Live Holographic Collector Pass
+  // Appendix Holographic Card State
   const [guestChecks, setGuestChecks] = useState<[boolean, boolean, boolean]>([
     false,
     false,
@@ -113,82 +130,128 @@ export function ManualModal({
   const [passNotice, setPassNotice] = useState<string | null>(null);
   const [certPopup, setCertPopup] = useState<CertificatePopup | null>(null);
 
-  const tabs = edition === "admin" ? ADMIN_TABS : GUEST_TABS;
-  const totalSpreads = tabs.length;
+  const totalSpreads = 4;
   const totalLogs = stats.moviesCount + stats.booksCount + stats.foodsCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
   const storagePercent = Math.min(100, Math.max(2, (storageInfo.usedKb / 5000) * 100));
   const memoryBlocks = useMemo(() => {
-    // 32 crystal memory cells representing browser 5,000 KB quota
     const filled = Math.min(32, Math.max(1, Math.round((storageInfo.usedKb / 5000) * 32)));
     return Array.from({ length: 32 }, (_, idx) => idx < filled);
   }, [storageInfo.usedKb]);
 
-  const zoneData = useMemo(
-    () => ({
-      cinema: {
-        floor: "1F WEST",
-        label: "TV · 영화 기록실",
-        en: "MEMORY ARCHIVE",
-        metric: `${stats.moviesCount}편`,
-        keyName: "sugarfreehouse_movies_v1",
-        guestCopy:
-          "목록에서는 일부러 포스터를 감춰두었습니다. 제목만 보고 끌리는 걸 눌러야 비로소 유리 케이스와 긴 혼잣말이 열립니다. 재관람 횟수까지 세고 있다는 건 조금 수상하지만, 그게 이 집의 방식입니다.",
-        adminCopy:
-          "Watched / Watchlist 2탭, 재관람(+1), 즐겨찾기, 영구 무드 태그 편집 가능. 4a단계에서 Supabase movies 테이블로 이관됩니다.",
-      },
-      dining: {
-        floor: "1F EAST",
-        label: "TABLE · 먹은 거 & 카페",
-        en: "ZERO-CALORIE MENU",
-        metric: `${stats.foodsCount}곳`,
-        keyName: "sugarfreehouse_foods_v1",
-        guestCopy:
-          "칼로리는 서버에 기록되지 않지만 사진 비율은 1픽셀도 잘리지 않습니다. 지도 버튼(Open Map ↗)을 누르면 주인장이 실제로 다녀온 골목 좌표로 날아갑니다.",
-        adminCopy:
-          "Cards ↔ Index 뷰, nofollow 지도 링크 적용 완료. 4a단계에서 동네·정확한 날짜 항목별 비공개 옵션을 추가할 예정입니다.",
-      },
-      reading: {
-        floor: "2F WEST",
-        label: "BOOKSHELF · 독서 기록실",
-        en: "TRANSLUCENT LIBRARY",
-        metric: `${stats.booksCount}권`,
-        keyName: "sugarfreehouse_books_v1",
-        guestCopy:
-          "책이 두꺼울수록 유리 책등도 실제로 두꺼워집니다. 팝업 우측 위 Shelf 스위치를 누르면 서재가 통째로 반투명해집니다. 밑줄 친 문장만 몰래 읽고 도망쳐도 괜찮습니다.",
-        adminCopy:
-          "Finished / Reading / To Read 3탭, 원클릭 상태 전환, 밑줄 인용구 저장 지원. 4a단계에서 Supabase books 테이블로 이관됩니다.",
-      },
-      pool: {
-        floor: "OUTDOOR",
-        label: "POOL · 1인칭 진입 수면",
-        en: "SPAWN POINT",
-        metric: "3단계 .GLB",
-        keyName: "sugarfree-house-v1.glb (R2)",
-        guestCopy:
-          "원래는 이곳 인피니티 풀의 징검다리 위에서 눈을 뜨게 될 예정입니다. 지금은 임시 워프 버튼으로 집 안의 방들을 미리 드나들 수 있습니다.",
-        adminCopy:
-          "3단계 Three.js + Blender 단일 .glb(8~15MB) 연결 지점. Draco + Basis(KTX2) 디코더 셀프호스팅 및 팝업 오픈 시 WebGL 일시정지 예정.",
-      },
-      fog: {
-        floor: "1F·2F FOG",
-        label: "????? · 해동 중인 구역",
-        en: "6 ROOMS + SECRET",
-        metric: "6종 대기",
-        keyName: "NEXT: My Recipes → 2F SecretPortal",
-        guestCopy:
-          "주방 레시피, 파우더룸 향수, 작업실 스크랩, 드레스룸 룩북, 그리고 침실의 새벽 꿈 기록까지 — 아직 얇은 안개 속에서 천천히 해동 중입니다.",
-        adminCopy:
-          "다음 제작은 1F KitchenBar 'My Recipes'! 새 아카이브마다 LOCAL_BACKUP_KEYS 등록 필수. 2F 침실 비밀 포털(2호점 my-cyworld-chat)은 5단계 완전 분리.",
-      },
-    }),
-    [stats.booksCount, stats.foodsCount, stats.moviesCount],
-  );
+  const spreadFolios = [
+    { left: "P.01", right: "P.02", topic: edition === "admin" ? "EDITOR'S PROOF" : "COVER & INDEX" },
+    { left: "P.03", right: "P.04", topic: "CATALOG & ROOMS" },
+    { left: "P.05", right: "P.06", topic: edition === "admin" ? "STORAGE & GUARD" : "FEATURE & SOUND" },
+    { left: "P.07", right: "P.08", topic: "SPECIAL APPENDIX" },
+  ] as const;
 
-  const activeZone = zoneData[selectedZone];
-  const guestCheckedCount = guestChecks.filter(Boolean).length;
-  const adminCheckedCount = adminChecks.filter(Boolean).length;
+  const catalogItems: Record<
+    CatalogKey,
+    {
+      img: string;
+      tag: string;
+      stamp: string;
+      micro: string;
+      title: string;
+      copy: string;
+      action?: { label: string; run: () => void };
+    }
+  > = {
+    ipod: {
+      img: "/images/manual/ipod-classic.png",
+      tag: "music",
+      stamp: "6 TRACKS",
+      micro: "audio",
+      title: "3세대 아이팟 · 우측 플레이어",
+      copy: "우측 하단 Music 위젯을 누르면 6곡 플레이리스트가 흐릅니다. 3D 빌라 구역으로 넘어가도 노래는 끊기지 않습니다. 무음의 유리는 조금 적적하니까요.",
+    },
+    apple: {
+      img: "/images/guestbook-apple-blue.png",
+      tag: "guestbook",
+      stamp: "INSTANT",
+      micro: "notes",
+      title: "파란 유리 사과 · 즉시 공개 방명록",
+      copy: "좌측 하단의 투명한 사과를 누르면 가입도 승인 대기도 없이 바로 글이 벽에 붙습니다. 답글도 가능하니 왔다 갔다는 증거를 가볍게 남겨주세요.",
+      action: { label: "방명록 바로 열기 ↗", run: () => jumpTo(onOpenGuestbook) },
+    },
+    key: {
+      img: "/images/manual/first-car-key.png",
+      tag: "key",
+      stamp: edition === "admin" ? "UNLOCKED" : "OWNER ONLY",
+      micro: "access",
+      title: edition === "admin" ? "주인장 열쇠 · 편집 해제됨" : "열쇠고리 · 상단 자물쇠 & Start!",
+      copy:
+        edition === "admin"
+          ? "현재 관리자 모드가 열려 영화·독서·음식 편집과 삭제, 캘린더 비공개 일정, 방명록 청소가 모두 가능합니다. 4a단계 로그인 전엔 로컬 전용!"
+          : "하단 초록 Start! 버튼은 2층 빌라 아카이브로 가는 열쇠이고, 상단 자물쇠는 주인장 전용 편집 키입니다. 구경 모드에서는 눈으로 다 보실 수 있어요.",
+      action: { label: "3D 빌라 구역 입장 ↗", run: () => jumpTo(onEnterHouse) },
+    },
+    water: {
+      img: "/images/manual/sparkling-glass.png",
+      tag: "clear",
+      stamp: "0.00g",
+      micro: "sky ×",
+      title: "탄산수 한 잔 · 상단 × 월페이퍼 모드",
+      copy: "화면에 떠 있는 창들이 번거로우십니까? 상단 우측 ×를 누르면 모든 위젯이 탄산 기포처럼 흩어지고 오직 하늘과 배경만 남습니다.",
+    },
+  };
+
+  const roomItems: Record<
+    RoomKey,
+    {
+      floor: string;
+      name: string;
+      en: string;
+      count: string;
+      img: string;
+      storageKey: string;
+      guestNote: string;
+      adminNote: string;
+    }
+  > = {
+    cinema: {
+      floor: "1F · TV",
+      name: "영화 기록실",
+      en: "Cinema Archive",
+      count: `${stats.moviesCount}편`,
+      img: "/images/manual/cd-disc.png",
+      storageKey: "sugarfreehouse_movies_v1",
+      guestNote: "목록에서는 포스터를 숨겨두었습니다. 제목을 눌러 안으로 들어가야 유리 케이스와 긴 감상문이 열립니다.",
+      adminNote: "Watched/Watchlist 2탭 · 재관람(+1) · 영구 무드 태그. 4a단계 Supabase movies 이관 예정.",
+    },
+    reading: {
+      floor: "2F · SHELF",
+      name: "독서 기록실",
+      en: "Reading Archive",
+      count: `${stats.booksCount}권`,
+      img: "/images/manual/mint-soap.png",
+      storageKey: "sugarfreehouse_books_v1",
+      guestNote: "팝업 우상단 Shelf 아이콘을 누르면 쪽수에 비례해 두께가 달라지는 투명 유리 책장이 펼쳐집니다.",
+      adminNote: "Finished/Reading/To Read 3탭 · 밑줄 인용구 · 원클릭 상태 전환. 4a단계 books 이관 예정.",
+    },
+    dining: {
+      floor: "1F · TABLE",
+      name: "먹은 거 · 카페",
+      en: "Dining Archive",
+      count: `${stats.foodsCount}곳`,
+      img: "/images/manual/green-grapes.png",
+      storageKey: "sugarfreehouse_foods_v1",
+      guestNote: "사진 비율을 1픽셀도 자르지 않는 0칼로리 메뉴판. Open Map ↗ 링크로 실제 골목 좌표까지 연결됩니다.",
+      adminNote: "Cards↔Index 뷰 · nofollow 지도 링크 완료. 4a단계 동네/날짜 항목별 비공개 옵션 추가 예정.",
+    },
+    upcoming: {
+      floor: "1F·2F · ?????",
+      name: "해동 중인 6개 구역",
+      en: "Defrosting Rooms",
+      count: "6종 대기",
+      img: "/images/manual/ufo-silver.png",
+      storageKey: "NEXT: My Recipes → 3D .glb → 2호점",
+      guestNote: "주방 레시피, 파우더룸 향수, 작업실 스크랩, 드레스룸 옷장, 침실 새벽 메모, 그리고 2층 유리 빌라 3D 본체가 준비 중입니다.",
+      adminNote: "다음 제작은 1F KitchenBar 'My Recipes'! 새 아카이브마다 LOCAL_BACKUP_KEYS 등록 필수. 2F 비밀 포털(2호점)은 5단계 분리.",
+    },
+  };
 
   const handleClose = useCallback(() => {
     if (isClosing) return;
@@ -205,7 +268,7 @@ export function ManualModal({
   }, []);
 
   useEffect(() => {
-    stageRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [spreadIdx, edition]);
 
   useEffect(() => {
@@ -224,7 +287,7 @@ export function ManualModal({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [certPopup, handleClose, totalSpreads]);
+  }, [certPopup, handleClose]);
 
   const jumpTo = (fn: () => void) => {
     setCertPopup(null);
@@ -232,9 +295,12 @@ export function ManualModal({
     fn();
   };
 
-  const issueCertificate = () => {
+  const guestCheckedCount = guestChecks.filter(Boolean).length;
+  const adminCheckedCount = adminChecks.filter(Boolean).length;
+
+  const issuePass = () => {
     if (edition === "guest" && guestCheckedCount < 3) {
-      setPassNotice("아래 3개 스위치를 모두 켜야 투명 카드의 서리가 완전히 걷힙니다.");
+      setPassNotice("3개 스위치를 모두 켜야 부록 카드의 서리가 완전히 걷힙니다.");
       return;
     }
     setPassNotice(null);
@@ -242,171 +308,85 @@ export function ManualModal({
       edition === "admin"
         ? {
             kind: "architect",
-            holderName: "SUGARFREE · OWNER",
-            serialNo: "LV99-ARCHITECT",
+            holderName: "SUGARFREE · EDITOR",
+            serialNo: "LV99-PROOF",
             issuedAt: formatIssuedDate(),
           }
         : {
             kind: "resident",
-            holderName: nickname.trim() || "DREAM VISITOR",
+            holderName: nickname.trim() || "READER NO.01",
             serialNo: `SFH-${String(totalLogs + 101).padStart(4, "0")}`,
             issuedAt: formatIssuedDate(),
           },
     );
   };
 
+  const activeCatalog = catalogItems[selectedCatalog];
+  const activeRoom = roomItems[selectedRoom];
+  const folio = spreadFolios[spreadIdx];
+
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-sky-950/16 p-2.5 backdrop-blur-[5px] sm:p-5 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-sky-950/18 p-2 backdrop-blur-[5px] sm:p-5 ${
         isClosing ? "animate-backdrop-out pointer-events-none" : "animate-backdrop-in"
       }`}
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-label={edition === "admin" ? "SUGARFREE OS Owner Manual" : "SUGARFREE OS Manual"}
+      aria-label={edition === "admin" ? "SUGARFREE ZINE Editor's Proof" : "SUGARFREE ZINE Manual"}
     >
-      {/* === MASTER FRUTIGER AERO HYPER-ZINE FRAME === */}
+      {/* === OPEN 2-PAGE JAPANESE TRANSLUCENT GLASS-PAPER MAGAZINE === */}
       <div
-        className={`relative flex h-[90dvh] w-full max-w-[1000px] flex-col overflow-hidden rounded-[24px] border border-white/95 bg-[linear-gradient(155deg,rgba(232,248,255,0.82)_0%,rgba(255,255,255,0.68)_46%,rgba(218,252,240,0.74)_100%)] break-keep shadow-[0_34px_90px_-18px_rgba(12,74,110,0.36),0_0_0_1px_rgba(255,255,255,0.75),inset_0_2px_2px_rgba(255,255,255,1)] backdrop-blur-[18px] ${
+        className={`relative flex h-[90dvh] w-full max-w-[1040px] flex-col overflow-hidden rounded-[18px] border border-white/95 bg-[#f7fbfe]/90 break-keep shadow-[0_36px_90px_-20px_rgba(12,74,110,0.42),0_0_0_1px_rgba(255,255,255,0.8),inset_0_1px_0_#ffffff] backdrop-blur-[18px] ${
           isClosing ? "animate-modal-out" : "animate-modal-pop"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* === PRINT & FRUTIGER AERO ART BACKGROUND LAYER === */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          {/* Top-right Sky Halftone Screen */}
-          <div
-            className="absolute -top-6 -right-6 h-80 w-96 opacity-45"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(14, 165, 233, 0.34) 1.5px, transparent 1.5px)",
-              backgroundSize: "9px 9px",
-              maskImage: "radial-gradient(circle at 82% 18%, black 12%, transparent 72%)",
-              WebkitMaskImage: "radial-gradient(circle at 82% 18%, black 12%, transparent 72%)",
-            }}
-          />
-
-          {/* Bottom-left Aqua Halftone Accent */}
-          <div
-            className="absolute -bottom-8 -left-8 h-64 w-72 opacity-30"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(16, 185, 129, 0.36) 1.4px, transparent 1.4px)",
-              backgroundSize: "10px 10px",
-              maskImage: "radial-gradient(circle at 18% 82%, black 10%, transparent 70%)",
-              WebkitMaskImage: "radial-gradient(circle at 18% 82%, black 10%, transparent 70%)",
-            }}
-          />
-
-          {/* Luminous Sweeping Frutiger Aero Wave Ribbons */}
-          <svg
-            viewBox="0 0 1000 220"
-            preserveAspectRatio="none"
-            className="absolute inset-x-0 bottom-0 h-40 w-full opacity-80"
-          >
-            <defs>
-              <linearGradient id="zineWaveA" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.72" />
-                <stop offset="48%" stopColor="#7dd3fc" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#6ee7b7" stopOpacity="0.45" />
-              </linearGradient>
-              <linearGradient id="zineWaveB" x1="1" y1="0" x2="0" y2="0">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.86" />
-                <stop offset="52%" stopColor="#bae6fd" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#a7f3d0" stopOpacity="0.42" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M0 135 C 210 38, 430 198, 695 96 C 835 42, 925 66, 1000 106 L 1000 220 L 0 220 Z"
-              fill="url(#zineWaveA)"
-            />
-            <path
-              d="M0 162 C 290 205, 535 66, 800 136 C 900 162, 960 144, 1000 124 L 1000 220 L 0 220 Z"
-              fill="url(#zineWaveB)"
-            />
-            <path
-              d="M0 152 C 260 76, 515 182, 770 106 C 885 72, 948 88, 1000 112"
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="2.4"
-              strokeOpacity="0.9"
-            />
-          </svg>
-
-          {/* Floating Glossy Soap Bubbles with Specular Crescents */}
-          <div className="animate-bubble-slow absolute top-14 left-6 h-14 w-14 rounded-full border border-white/90 bg-[radial-gradient(circle_at_28%_26%,rgba(255,255,255,0.95),rgba(186,230,253,0.22)_58%,rgba(110,231,183,0.26)_100%)] shadow-[inset_0_2px_6px_rgba(255,255,255,1)]" />
-          <div className="animate-bubble-mid absolute right-8 bottom-14 h-20 w-20 rounded-full border border-white/90 bg-[radial-gradient(circle_at_30%_26%,rgba(255,255,255,0.95),rgba(125,211,252,0.22)_60%,rgba(167,243,208,0.26)_100%)] shadow-[inset_0_2px_8px_rgba(255,255,255,1)]" />
-          <div className="animate-bubble-slow absolute top-36 right-12 h-7 w-7 rounded-full border border-white/90 bg-[radial-gradient(circle_at_30%_28%,rgba(255,255,255,0.95),rgba(186,230,253,0.2)_65%,transparent)]" />
-
-          {/* Four-corner Print Registration Crosshairs */}
-          <span className="absolute top-14 left-3 font-mono text-[10px] text-sky-900/30">+</span>
-          <span className="absolute top-14 right-3 font-mono text-[10px] text-sky-900/30">+</span>
-          <span className="absolute bottom-12 left-3 font-mono text-[10px] text-sky-900/30">+</span>
-          <span className="absolute right-3 bottom-12 font-mono text-[10px] text-sky-900/30">+</span>
-
-          {/* Vertical Edge Broadcast Text */}
-          <div className="absolute top-1/2 right-1 hidden -translate-y-1/2 rotate-90 font-mono text-[8.5px] font-medium tracking-[0.28em] text-sky-900/35 uppercase select-none lg:block">
-            {edition === "admin"
-              ? "LOCALHOST OWNER CONSOLE // CLEARANCE LV.99"
-              : "BROADCASTING LIVE FROM A PARALLEL BEDROOM // 0.00G"}
+        {/* === SUBTLE TRANSLUCENT PAPER BLEED-THROUGH LAYER (透け感: mirrored backside ink!) === */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+        >
+          {/* Ghost mirrored typography bleeding very faintly from the backside of the paper */}
+          <div className="absolute top-12 right-10 -scale-x-100 font-display text-[88px] leading-none text-sky-900/[0.04]">
+            SUGARFREE
           </div>
+          <div className="absolute bottom-16 left-12 -scale-x-100 font-mono text-[11px] tracking-[0.28em] text-sky-900/[0.05]">
+            ISSUE 01 · ZERO GRAVITY · OFF-GRID ARCHIVE
+          </div>
+          {/* Ghost swimming dolphin bleeding faintly behind paper */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/manual/dolphin.png"
+            alt=""
+            className="absolute right-[14%] bottom-8 w-56 -scale-x-100 object-contain opacity-[0.075] mix-blend-multiply"
+          />
+          {/* Open-book center spine shadow on desktop 2-page spread */}
+          <div className="zine-spine-shadow absolute inset-y-0 left-1/2 hidden w-12 -translate-x-1/2 md:block" />
         </div>
 
-        {/* === 1. LIQUID AQUA TOP CHROME BAR === */}
-        <div className="aero-window-header relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {/* 3D Liquid Aqua Orb */}
+        {/* === 1. MAGAZINE RUNNING HEADER BAR === */}
+        <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-sky-900/15 bg-white/65 px-4 py-2 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5 font-mono text-[10px] tracking-wider text-sky-950">
+            <span className="font-bold">SUGARFREE ZINE</span>
+            <span className="text-sky-900/35">/</span>
+            <span className="hidden text-sky-900/70 sm:inline">ISSUE NO.01 · {folio.topic}</span>
             <span
-              className={`aero-liquid-pill flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white shadow-sm ${
+              className={`rounded-xs border px-1.5 py-0.5 text-[9px] font-bold ${
                 edition === "admin"
-                  ? "bg-gradient-to-b from-lime-300 via-emerald-400 to-teal-500"
-                  : "bg-gradient-to-b from-sky-200 via-sky-400 to-cyan-500"
+                  ? "border-emerald-500/60 bg-emerald-50 text-emerald-800"
+                  : "border-sky-400/50 bg-sky-50 text-sky-800"
               }`}
-            />
-            <div className="flex min-w-0 items-center gap-2">
-              <h2 className="truncate font-mono text-xs font-semibold tracking-wider text-sky-950 uppercase">
-                {edition === "admin" ? "SFH // OWNER_LV99.HLP" : "SFH // GLASSHOUSE.HLP"}
-              </h2>
-              <span
-                className={`hidden shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider sm:inline-block ${
-                  edition === "admin"
-                    ? "border-emerald-300 bg-emerald-100/80 text-emerald-900"
-                    : "border-sky-300/80 bg-white/80 text-sky-900"
-                }`}
-              >
-                {edition === "admin" ? "ADMIN MODE" : "GUEST MODE"}
-              </span>
-            </div>
+            >
+              {edition === "admin" ? "편집장 교정지 · LV.99" : "독자용 본호"}
+            </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Glossy Liquid Aqua Chapter Pills */}
-            <div className="hidden items-center gap-1 rounded-full border border-white/90 bg-white/45 p-0.5 shadow-inner sm:flex">
-              {tabs.map((tab, idx) => {
-                const active = idx === spreadIdx;
-                return (
-                  <button
-                    key={tab.num}
-                    type="button"
-                    onClick={() => {
-                      setSpreadIdx(idx);
-                      setPassNotice(null);
-                    }}
-                    className={`aero-liquid-pill cursor-pointer rounded-full px-3 py-1 font-mono text-[10px] transition-all ${
-                      active
-                        ? edition === "admin"
-                          ? "bg-gradient-to-b from-emerald-400 to-teal-600 font-bold text-white shadow-[0_3px_10px_rgba(16,185,129,0.4)]"
-                          : "bg-gradient-to-b from-sky-400 to-cyan-600 font-bold text-white shadow-[0_3px_10px_rgba(14,165,233,0.4)]"
-                        : "font-medium text-sky-900/75 hover:bg-white/75"
-                    }`}
-                  >
-                    <span className="relative z-10">
-                      {tab.num} {tab.title}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Folio Indicator */}
+            <span className="hidden font-mono text-[10px] text-sky-900/65 sm:inline">
+              {folio.left} — {folio.right}
+            </span>
 
             {isAdmin && (
               <button
@@ -414,971 +394,1043 @@ export function ManualModal({
                 onClick={() => {
                   setAdminPreviewGuest((prev) => !prev);
                   setSpreadIdx(0);
-                  setBubbleLine(null);
                   setCertPopup(null);
+                  setPassNotice(null);
                 }}
-                className="aero-aqua-bevel cursor-pointer rounded-full border border-white px-2.5 py-1 font-mono text-[10px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] active:scale-95"
+                className="cursor-pointer border border-sky-900/25 bg-white/85 px-2 py-0.5 font-mono text-[10px] font-medium text-sky-950 transition-colors hover:bg-sky-50"
               >
-                {adminPreviewGuest ? "← 관리자" : "구경시점"}
+                {adminPreviewGuest ? "← 교정지 복귀" : "독자용 보기"}
               </button>
             )}
 
             <button
               type="button"
               onClick={handleClose}
-              aria-label="Close manual"
-              className="flex h-7 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/90 bg-white/50 text-sky-950 shadow-[inset_0_1px_0_#fff] transition-all hover:bg-rose-400/90 hover:text-white active:scale-95"
+              aria-label="Close zine"
+              className="flex h-6 w-7 cursor-pointer items-center justify-center border border-sky-900/20 bg-white/80 font-mono text-xs text-sky-950 transition-colors hover:bg-sky-950 hover:text-white"
             >
-              <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
-                <path
-                  d="M4.25 4.25L11.75 11.75M11.75 4.25L4.25 11.75"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                />
-              </svg>
+              ×
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Mobile Chapter Pills */}
-        <div className="relative z-20 flex shrink-0 gap-1 overflow-x-auto border-b border-white/70 bg-white/35 px-3 py-1.5 sm:hidden">
-          {tabs.map((tab, idx) => (
-            <button
-              key={tab.num}
-              type="button"
-              onClick={() => setSpreadIdx(idx)}
-              className={`shrink-0 cursor-pointer rounded-full px-3 py-1 font-mono text-[10px] ${
-                idx === spreadIdx
-                  ? "bg-sky-500 font-bold text-white"
-                  : "bg-white/65 text-sky-900"
-              }`}
-            >
-              {tab.num} {tab.title}
-            </button>
-          ))}
-        </div>
-
-        {/* === 2. ART-DIRECTED STAGE CANVAS (NO GENERIC SAAS GRIDS!) === */}
+        {/* === 2. OPEN 2-PAGE SPREAD CANVAS === */}
         <div
-          ref={stageRef}
-          className="aero-scroll relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-8 sm:py-5"
+          ref={scrollRef}
+          className="aero-scroll relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
           {/* =================================================================
-              SPREAD 01 — CURVED CRT SKY VIEWPORT + OVERLAPPING DREAM DIALOG
+              SPREAD 1 (P.01 — P.02): COVER STORY & ( PNG ) TABLE OF CONTENTS
              ================================================================= */}
           {spreadIdx === 0 && (
-            <div className="animate-fade-soft mx-auto flex max-w-[880px] flex-col gap-4">
-              {/* Asymmetric Editorial Poster Top: Left Giant Type / Right Curved Wii-Style Sky Viewport */}
-              <div className="grid grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1fr)_310px]">
-                {/* Left: Monumental Retro-Futurist Display Typography */}
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+              {/* LEFT PAGE (P.01): MAGAZINE COVER + MIXED PNG TYPO + BLINKIES */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
+                {/* Top Bleed Pale Summer Sky Photo Strip + Floating Cloud */}
                 <div className="relative">
-                  <div className="flex items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.2em] text-sky-800/80 uppercase">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                    <span>
-                      {edition === "admin"
-                        ? "OWNER OVERRIDE // LV.99"
-                        : "SIGNAL 00 // ZERO GRAVITY"}
+                  <div className="relative h-36 w-full overflow-hidden border border-sky-900/15 sm:h-40">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/sky-clouds.jpg"
+                      alt="Japanese summer sky"
+                      className="h-full w-full object-cover opacity-90"
+                    />
+                    <span className="absolute top-2 left-2.5 bg-white/80 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-widest text-sky-950">
+                      {edition === "admin" ? "PROOF COPY // LV.99" : "VOL.01 // ZERO GRAVITY"}
+                    </span>
+                    <span className="absolute bottom-2 left-2.5 bg-white/75 px-1.5 py-0.5 font-mono text-[9px] text-sky-950/85">
+                      off-grid · noindex
                     </span>
                   </div>
 
-                  <h3 className="mt-2 font-display text-[44px] leading-[0.88] font-normal tracking-tight text-sky-950 drop-shadow-[0_4px_18px_rgba(255,255,255,0.95)] sm:text-[62px]">
-                    {edition === "admin" ? (
-                      <>
-                        ADMIN
-                        <span className="block bg-gradient-to-r from-emerald-600 via-teal-500 to-sky-500 bg-clip-text italic text-transparent">
-                          GLASSHOUSE
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        ZERO GRAVITY
-                        <span className="block bg-gradient-to-r from-sky-600 via-cyan-500 to-emerald-500 bg-clip-text italic text-transparent">
-                          GLASSHOUSE
-                        </span>
-                      </>
-                    )}
+                  {/* Overlapping Floating Cloud & Sparkling Water Glass */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/manual/sparkling-glass.png"
+                    alt="Sparkling glass"
+                    className="pointer-events-none absolute -right-2 -bottom-9 h-24 w-auto object-contain drop-shadow-[0_10px_14px_rgba(14,116,144,0.22)]"
+                  />
+                </div>
+
+                {/* Mixed-Typography Cover Headline WITH REAL CD PNG REPLACING LETTER "O" */}
+                <div className="relative mt-6">
+                  {edition === "admin" && (
+                    <span className="mb-1.5 inline-block -rotate-2 border-2 border-emerald-600/80 px-2 py-0.5 font-mono text-[10px] font-bold tracking-widest text-emerald-700">
+                      EDITOR&apos;S PROOF · 승인됨
+                    </span>
+                  )}
+
+                  <h3 className="font-display text-[44px] leading-[0.9] font-normal tracking-tight text-sky-950 sm:text-[52px]">
+                    <span className="block">SUGAR FREE</span>
+                    <span className="mt-1 flex items-center gap-0.5">
+                      <span>H</span>
+                      {/* Real iridescent CD-ROM replacing the O! */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/images/manual/cd-disc.png"
+                        alt="O"
+                        className="inline-block h-[42px] w-[42px] object-contain sm:h-[48px] sm:w-[48px]"
+                      />
+                      <span>USE</span>
+                      <span className="ml-2 self-end pb-1 font-mono text-[10px] font-light tracking-normal text-sky-800/75">
+                        (가이드)
+                      </span>
+                    </span>
                   </h3>
 
-                  <p className="mt-2.5 font-mono text-[11px] italic text-sky-900/72">
+                  <p className="mt-2 font-mono text-[10.5px] italic text-sky-800/80">
                     {edition === "admin"
-                      ? "sweet on the surface, weird in the source code."
-                      : "you weren't supposed to find this, yet here you are."}
+                      ? "sweet on the surface, pristine in the source code."
+                      : "welcome to my home — softly encrypted, slightly chaotic."}
                   </p>
                 </div>
 
-                {/* Right: Bespoke Frutiger Aero Curved Sky-Horizon CRT Window (Pure Vector Art!) */}
-                <div className="relative mx-auto w-full max-w-[310px]">
-                  <div className="relative overflow-hidden rounded-[22px] border-[3px] border-white/95 shadow-[0_20px_42px_-12px_rgba(14,116,144,0.38),inset_0_2px_4px_rgba(255,255,255,0.9)]">
-                    <svg viewBox="0 0 320 185" className="block h-auto w-full" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="crtSky" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#0ea5e9" />
-                          <stop offset="52%" stopColor="#7dd3fc" />
-                          <stop offset="76%" stopColor="#e0f7ff" />
-                          <stop offset="100%" stopColor="#a7f3d0" />
-                        </linearGradient>
-                        <radialGradient id="crtSun" cx="52%" cy="32%" r="48%">
-                          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
-                          <stop offset="42%" stopColor="#e0f2fe" stopOpacity="0.58" />
-                          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                        </radialGradient>
-                        <linearGradient id="crtWater" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.55" />
-                          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.88" />
-                        </linearGradient>
-                        <linearGradient id="crtGlassReflect" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
-                          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-
-                      {/* Luminous Frutiger Aero Sky & Sun Flare */}
-                      <rect width="320" height="185" fill="url(#crtSky)" />
-                      <ellipse cx="166" cy="58" rx="130" ry="74" fill="url(#crtSun)" />
-
-                      {/* Soft Horizon Clouds */}
-                      <ellipse cx="72" cy="96" rx="68" ry="22" fill="#ffffff" opacity="0.62" />
-                      <ellipse cx="242" cy="90" rx="78" ry="24" fill="#ffffff" opacity="0.56" />
-                      <ellipse cx="164" cy="108" rx="95" ry="18" fill="#ffffff" opacity="0.72" />
-
-                      {/* Rolling Emerald-Aqua Horizon Hill & Glass Water */}
-                      <path
-                        d="M0 128 Q 92 108, 178 124 T 320 118 L 320 185 L 0 185 Z"
-                        fill="#34d399"
-                        opacity="0.45"
-                      />
-                      <path
-                        d="M0 138 Q 160 126, 320 138 L 320 185 L 0 185 Z"
-                        fill="url(#crtWater)"
-                      />
-                      <ellipse cx="166" cy="148" rx="64" ry="8" fill="#ffffff" opacity="0.45" />
-
-                      {/* Floating Glossy Prism Spheres inside the Sky */}
-                      <circle cx="64" cy="48" r="14" fill="#ffffff" fillOpacity="0.35" stroke="#ffffff" strokeWidth="1.2" />
-                      <circle cx="59" cy="43" r="4" fill="#ffffff" opacity="0.85" />
-                      <circle cx="258" cy="54" r="9" fill="#ffffff" fillOpacity="0.35" stroke="#ffffff" strokeWidth="1" />
-
-                      {/* Tiny Y2K Pointer Cursor Floating in the Sky */}
-                      <g transform="translate(202, 74) rotate(-8)">
-                        <path
-                          d="M4 2 L4 22 L9 17 L13 25 L16 23 L12 15 L19 15 Z"
-                          fill="#ffffff"
-                          stroke="#0c4a6e"
-                          strokeWidth="1.6"
-                          strokeLinejoin="round"
-                        />
-                      </g>
-
-                      {/* Curved Glossy CRT Screen Reflection */}
-                      <path d="M0 0 H320 V68 Q160 98 0 64 Z" fill="url(#crtGlassReflect)" />
-                    </svg>
-
-                    {/* Tiny Glowing Caption inside CRT */}
-                    <span className="absolute bottom-2.5 left-3 font-mono text-[9px] font-semibold tracking-widest text-white drop-shadow-[0_1px_4px_rgba(12,74,110,0.8)]">
-                      {edition === "admin" ? "CH.99 · LOCALHOST" : "CH.01 · DAYDREAM OS"}
-                    </span>
-                    <span className="absolute right-3 bottom-2.5 rounded-full bg-white/30 px-2 py-0.5 font-mono text-[8.5px] font-semibold text-white backdrop-blur-xs">
-                      LIVE
-                    </span>
-                  </div>
-
-                  {/* Overlapping Floating Micro-Sticker Tag on CRT Corner */}
-                  <div className="aero-liquid-pill absolute -top-2.5 right-3 rotate-2 rounded-full border border-white bg-gradient-to-b from-lime-300 to-emerald-500 px-3 py-0.5 font-mono text-[9.5px] font-bold text-white shadow-md">
-                    <span className="relative z-10">0.00g SUGAR</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Lower Half: Layered Floating Glossy Aqua System Prompt + Overlapping Speech Bubble */}
-              <div className="relative mt-1">
-                <div className="overflow-hidden rounded-[16px] border-2 border-sky-400/80 bg-white/88 shadow-[0_20px_48px_-14px_rgba(2,132,199,0.34),inset_0_1px_0_#fff]">
-                  {/* Classic Glossy Liquid Aqua Window Bar */}
-                  <div
-                    className={`aero-liquid-pill flex items-center justify-between px-4 py-1.5 text-white ${
-                      edition === "admin"
-                        ? "bg-gradient-to-b from-emerald-400 via-teal-500 to-emerald-600"
-                        : "bg-gradient-to-b from-sky-400 via-sky-500 to-cyan-600"
-                    }`}
-                  >
-                    <span className="relative z-10 font-mono text-[11px] font-bold tracking-wide">
-                      {edition === "admin"
-                        ? "CLEARANCE LV.99 · 주인장 확인됨"
-                        : "SIGNAL 00 · 입장 전 필독 (안 읽어도 됨)"}
-                    </span>
-                    <span className="relative z-10 font-mono text-[10px] opacity-90">
-                      NOINDEX · ON
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 items-center gap-4 px-5 py-4 md:grid-cols-[minmax(0,1fr)_auto]">
-                    <div>
-                      <p className="text-[16px] font-bold tracking-tight text-sky-950 sm:text-[18px]">
-                        {edition === "admin"
-                          ? "오늘도 유리창을 0.02만큼 더 투명하게 깎으러 오셨습니까?"
-                          : "혹시 지금 현실에서 잠깐 로그아웃하셨습니까?"}
-                      </p>
-                      <p className="mt-1.5 text-[12.5px] leading-[1.72] font-normal text-sky-950/85">
-                        {edition === "admin"
-                          ? "영화·독서·음식의 편집과 삭제, 캘린더 비공개(Private) 일정, 방명록 청소 권한이 전부 해제되었습니다. 단, 4a단계 진짜 로그인을 붙이기 전까지 이 자물쇠는 로컬호스트 전용 장난감이라는 사실을 잊지 마세요."
-                          : "그렇다면 매우 정확한 주소로 떨어지셨습니다. 여기는 당분 0.00g, 중력 0.00G, 쓸데없는 진심 100%로 가동되는 주머니 크기의 유리온실입니다. 아무것도 팔지 않지만, 남의 기록을 훔쳐보는 동안 기분이 탄산수처럼 맑아질 수는 있습니다."}
-                      </p>
-                    </div>
-
-                    {/* 3 Tactile Bevel OS Action Buttons */}
-                    <div className="flex flex-wrap gap-2 md:flex-col">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          edition === "admin"
-                            ? setSpreadIdx(2)
-                            : setBubbleLine(
-                                "입장 완료 · 픽셀에 수분 공급됨. 상단 '02 단면도'를 눌러 2층 집 구조를 열어보세요.",
-                              )
-                        }
-                        className="aero-aqua-bevel cursor-pointer rounded-lg border border-sky-400/85 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] active:scale-95"
-                      >
-                        {edition === "admin" ? "메모리 맵 보기" : "들어갈래"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          edition === "admin"
-                            ? jumpTo(onOpenAdmin)
-                            : setBubbleLine("이미 유리창 안쪽에 발을 들이셨습니다. 천천히 구경하다 가세요.")
-                        }
-                        className="cursor-pointer rounded-lg border border-sky-200 bg-white/90 px-3.5 py-1.5 font-mono text-[11px] font-medium text-sky-900 shadow-xs transition-all hover:bg-sky-50 active:scale-95"
-                      >
-                        {edition === "admin" ? "JSON 백업 창" : "안 갈래"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = pokeCount + 1;
-                          setPokeCount(next);
-                          setBubbleLine(
-                            edition === "admin"
-                              ? "구경하는 지인들에게 어떻게 보이는지는 우상단 '구경시점' 버튼으로 바로 확인할 수 있습니다."
-                              : next === 1
-                                ? "지도 밖 로컬호스트의 조용한 구석입니다. 알고리즘한테는 비밀로 해주세요."
-                                : `여기가 어딘데 ×${next} · 와이파이가 터지는 동안은 마음껏 머물러도 됩니다.`,
-                          );
-                        }}
-                        className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50/90 px-3.5 py-1.5 font-mono text-[11px] font-light text-slate-600 transition-all hover:text-sky-900 active:scale-95"
-                      >
-                        {edition === "admin" ? "구경시점 팁" : "여기가 어딘데"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Overlapping Glossy MSN-Style Speech Bubble */}
-                <div className="mt-2.5 flex justify-end sm:-mt-2.5 sm:pr-4">
-                  <div className="aero-aqua-bevel relative flex max-w-[520px] items-center gap-2.5 rounded-full border border-white px-4 py-1.5">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.75)]" />
-                    <p className="text-[11.5px] font-medium text-sky-950">
-                      {bubbleLine ??
-                        (edition === "admin"
-                          ? "캘린더 기본값 PRIVATE 적용 완료 · 월 1회 JSON 백업이 진짜 원본입니다."
-                          : "유리를 두드리지 마세요. 대신 안쪽 구경과 방명록은 24시간 자유입니다.")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* =================================================================
-              SPREAD 02 — BESPOKE 2-FLOOR ISOMETRIC GLASS VILLA CUTAWAY SVG!
-             ================================================================= */}
-          {spreadIdx === 1 && (
-            <div className="animate-fade-soft mx-auto flex max-w-[880px] flex-col gap-4">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-sky-700 uppercase">
+                {/* Tight Japanese Magazine Bottom-Left Editorial Column */}
+                <div className="mt-5 space-y-3 border-t border-sky-900/15 pt-3.5">
+                  <p className="text-[12px] leading-[1.82] font-normal text-sky-950/90">
                     {edition === "admin"
-                      ? "ISOMETRIC ARCHITECTURAL INVENTORY · 3/9 OPEN"
-                      : "FLOOR 01–02 // INTERACTIVE GLASS CUTAWAY"}
-                  </span>
-                  <h3 className="mt-0.5 font-display text-3xl leading-none text-sky-950 sm:text-4xl">
-                    수상할 정도로 깔끔한 폴더들의 단면도
-                  </h3>
-                </div>
+                      ? "편집장 로그인 확인됨. 현재 영화·독서·음식 전 구역의 생성·수정·삭제, 캘린더 비공개(Private) 일정, 방명록 청소 권한이 열려 있습니다. 4a단계 진짜 로그인을 붙이기 전까지 이 교정지는 로컬호스트에서만 열어두시고, 월 1회 Export JSON 백업을 잊지 마세요."
+                      : "원래 찾으면 안 되는 주소였는데, 결국 여기까지 와버리셨습니다. 신발과 알고리즘은 문 앞에 벗어두고 천천히 페이지를 넘겨보세요. 당분 0.00g의 탄산수와 수상할 정도로 깔끔한 폴더들, 그리고 만질 순 없지만 다 훔쳐볼 수 있는 기록들이 실온 보관 중입니다."}
+                  </p>
 
-                <button
-                  type="button"
-                  onClick={() => jumpTo(onEnterHouse)}
-                  className="aero-aqua-btn cursor-pointer rounded-full px-4 py-2 text-xs font-semibold text-white transition-transform hover:scale-[1.03] active:scale-95"
-                >
-                  <span className="relative z-10">실제 빌라 구역으로 워프 ↗</span>
-                </button>
-              </div>
-
-              {/* BESPOKE ISOMETRIC 2-FLOOR CURVED GLASS BEACH VILLA DIAGRAM */}
-              <div className="relative overflow-hidden rounded-[22px] border border-white/95 bg-[radial-gradient(circle_at_50%_20%,rgba(255,255,255,0.85),rgba(186,230,253,0.42)_65%,rgba(167,243,208,0.36)_100%)] p-3 shadow-[0_18px_40px_-14px_rgba(14,116,144,0.24),inset_0_1px_1px_#fff] sm:p-5">
-                <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1fr)_265px]">
-                  {/* Interactive SVG Cutaway Illustration */}
-                  <div className="relative">
-                    <svg
-                      viewBox="0 0 560 285"
-                      className="block h-auto w-full select-none"
-                      aria-label="2-Floor Glass Villa Cutaway Map"
+                  {/* Y2K Silver-Aqua Mini Blinkie Stamp Strips (Clickable!) */}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBlinkieNote(
+                          "검색엔진 출입금지(NOINDEX) 작동 중 — 알고리즘은 이 집 주소를 모릅니다.",
+                        )
+                      }
+                      className="zine-blinkie cursor-pointer px-2.5 py-1 font-mono text-[9.5px] font-semibold tracking-wide text-sky-950 transition-transform hover:-translate-y-0.5 active:scale-95"
                     >
-                      <defs>
-                        <linearGradient id="poolGlow" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#7dd3fc" stopOpacity="0.65" />
-                          <stop offset="100%" stopColor="#34d399" stopOpacity="0.45" />
-                        </linearGradient>
-                        <linearGradient id="slabGlass" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
-                          <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.52" />
-                        </linearGradient>
-                      </defs>
+                      ✦ an apple a day keeps the algorithm away
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBlinkieNote(
+                          edition === "admin"
+                            ? `현재 총 ${totalLogs}건의 기록이 로컬에 보관 중입니다. (P.05에서 용량 확인)`
+                            : "수분 섭취 잊지 마세요 · 이 유리온실은 탄산수로 구동 중입니다.",
+                        )
+                      }
+                      className="zine-blinkie cursor-pointer px-2.5 py-1 font-mono text-[9.5px] font-semibold tracking-wide text-emerald-900 transition-transform hover:-translate-y-0.5 active:scale-95"
+                    >
+                      ★ 0.00g sugar · running on sparkling water
+                    </button>
+                  </div>
 
-                      {/* Faint Isometric Floor Grid */}
-                      <ellipse cx="280" cy="242" rx="236" ry="32" fill="url(#poolGlow)" stroke="#ffffff" strokeWidth="1.6" />
-                      <ellipse cx="280" cy="245" rx="180" ry="18" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeDasharray="4 4" />
+                  {blinkieNote && (
+                    <p className="font-mono text-[10px] text-sky-700">↳ {blinkieNote}</p>
+                  )}
+                </div>
+              </section>
 
-                      {/* 1F Curved Glass Floor Slab */}
-                      <path
-                        d="M92 184 C 92 152, 468 152, 468 184 L 468 206 C 468 232, 92 232, 92 206 Z"
-                        fill="url(#slabGlass)"
-                        stroke="#ffffff"
-                        strokeWidth="1.8"
-                      />
-                      {/* 1F Curved Glass Curtain Walls */}
-                      <path
-                        d="M96 122 L 96 184 M 280 112 L 280 174 M 464 122 L 464 184"
-                        stroke="#0284c7"
-                        strokeOpacity="0.28"
-                        strokeWidth="1.5"
-                      />
-                      {/* Spiral Stair Glass Cylinder (Right) */}
-                      <ellipse cx="426" cy="116" rx="26" ry="11" fill="#e0f2fe" fillOpacity="0.7" stroke="#ffffff" strokeWidth="1.4" />
-                      <path d="M400 116 V 192 M 452 116 V 192" stroke="#38bdf8" strokeOpacity="0.6" strokeWidth="1.5" />
-                      <path d="M405 182 Q 426 168 447 156 Q 426 144 405 132" fill="none" stroke="#0284c7" strokeOpacity="0.45" strokeWidth="1.6" />
+              {/* RIGHT PAGE (P.02): TABLE OF CONTENTS WITH REAL ( PNG ) COLUMN + FILE DROPDOWN */}
+              <section className="relative flex flex-col justify-between p-5 sm:p-7">
+                <div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <h4 className="font-display text-2xl tracking-wide text-sky-950">
+                      TABLE OF CONTENTS
+                    </h4>
+                    <span className="font-mono text-[10px] text-sky-900/60">P.02 · 목차</span>
+                  </div>
 
-                      {/* 2F Curved Glass Floor Slab */}
-                      <path
-                        d="M104 114 C 104 84, 456 84, 456 114 L 456 130 C 456 154, 104 154, 104 130 Z"
-                        fill="url(#slabGlass)"
-                        stroke="#ffffff"
-                        strokeWidth="1.8"
-                      />
-                      {/* 2F Glass Roof & Study Circular Skylight */}
-                      <path
-                        d="M116 56 C 116 32, 444 32, 444 56 L 444 68 C 444 88, 116 88, 116 68 Z"
-                        fill="#ffffff"
-                        fillOpacity="0.58"
-                        stroke="#ffffff"
-                        strokeWidth="1.6"
-                      />
-                      <ellipse cx="196" cy="54" rx="34" ry="11" fill="#bae6fd" fillOpacity="0.6" stroke="#ffffff" strokeWidth="1.5" />
-
-                      {/* Floor Tag Micro-Labels */}
-                      <text x="52" y="106" fontSize="10" fill="#0c4a6e" fillOpacity="0.55" fontFamily="monospace">2F</text>
-                      <text x="52" y="182" fontSize="10" fill="#0c4a6e" fillOpacity="0.55" fontFamily="monospace">1F</text>
-                      <text x="44" y="246" fontSize="9" fill="#0369a1" fillOpacity="0.65" fontFamily="monospace">POOL</text>
-
-                      {/* Interactive Clickable Hotspot Beacons with Leader Lines */}
-                      {[
-                        { id: "reading" as const, x: 194, y: 102, lx: 122, ly: 24, label: "2F BOOKSHELF" },
-                        { id: "fog" as const, x: 356, y: 98, lx: 432, ly: 24, label: "????? (6 ROOMS)" },
-                        { id: "cinema" as const, x: 176, y: 174, lx: 92, ly: 146, label: "1F TV" },
-                        { id: "dining" as const, x: 332, y: 174, lx: 472, ly: 152, label: "1F TABLE" },
-                        { id: "pool" as const, x: 280, y: 240, lx: 382, ly: 268, label: "SPAWN POOL" },
-                      ].map((pt) => {
-                        const isSelected = selectedZone === pt.id;
-                        return (
-                          <g
-                            key={pt.id}
-                            onClick={() => setSelectedZone(pt.id)}
-                            className="cursor-pointer"
-                          >
-                            <line
-                              x1={pt.x}
-                              y1={pt.y}
-                              x2={pt.lx}
-                              y2={pt.ly}
-                              stroke={isSelected ? "#0284c7" : "#0c4a6e"}
-                              strokeOpacity={isSelected ? "0.8" : "0.3"}
-                              strokeWidth={isSelected ? "1.6" : "1"}
-                              strokeDasharray={isSelected ? undefined : "3 3"}
-                            />
-                            {isSelected && (
-                              <circle
-                                cx={pt.x}
-                                cy={pt.y}
-                                r="15"
-                                fill={pt.id === "fog" ? "#34d399" : "#38bdf8"}
-                                fillOpacity="0.28"
-                              />
-                            )}
-                            <circle
-                              cx={pt.x}
-                              cy={pt.y}
-                              r={isSelected ? "8.5" : "6.5"}
-                              fill={
-                                isSelected
-                                  ? pt.id === "fog"
-                                    ? "#10b981"
-                                    : "#0284c7"
-                                  : "#ffffff"
-                              }
-                              stroke={pt.id === "fog" ? "#059669" : "#0284c7"}
-                              strokeWidth="2"
-                            />
-                            <text
-                              x={pt.lx}
-                              y={pt.ly - 5}
-                              textAnchor="middle"
-                              fontSize="9.5"
-                              fontWeight={isSelected ? "700" : "500"}
-                              fill={isSelected ? "#0c4a6e" : "#0c4a6e"}
-                              fillOpacity={isSelected ? "1" : "0.68"}
-                              fontFamily="monospace"
-                            >
-                              {pt.label}
-                            </text>
-                          </g>
-                        );
-                      })}
-                    </svg>
-
-                    {/* Quick Tap Pills Below SVG for Touch Ergonomics */}
-                    <div className="mt-1 flex flex-wrap justify-center gap-1.5">
-                      {(["cinema", "reading", "dining", "pool", "fog"] as const).map((id) => (
+                  {/* Two-Column Zine TOC: Left Blue Hyperlinked Subjects / Right ( PNG ) Cutouts */}
+                  <div className="mt-5 grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
+                    <div className="space-y-3.5">
+                      {(edition === "admin"
+                        ? [
+                            {
+                              sub: "Subject 01",
+                              title: "(01) 편집장 열쇠 & 소품 카탈로그",
+                              page: "P.03",
+                              target: 1,
+                            },
+                            {
+                              sub: "Subject 02",
+                              title: "(02) 1F·2F 아카이브 & 로컬 키 목록",
+                              page: "P.04",
+                              target: 1,
+                            },
+                            {
+                              sub: "Subject 03",
+                              title: "(03) 실시간 용량·메모리 & 보안 교정표",
+                              page: "P.05–06",
+                              target: 2,
+                            },
+                            {
+                              sub: "Subject 04",
+                              title: "(04) 특별 부록 · 건축가 인증서 & 축복",
+                              page: "P.07–08",
+                              target: 3,
+                            },
+                          ]
+                        : [
+                            {
+                              sub: "Subject 01",
+                              title: "(01) 이 집의 주요 사물 4종 카탈로그",
+                              page: "P.03",
+                              target: 1,
+                            },
+                            {
+                              sub: "Subject 02",
+                              title: "(02) 포스터 숨긴 거실 · 두꺼워지는 책장",
+                              page: "P.04",
+                              target: 1,
+                            },
+                            {
+                              sub: "Subject 03",
+                              title: "(03) 이상한 체류 수칙 & 6곡 사운드 화보",
+                              page: "P.05–06",
+                              target: 2,
+                            },
+                            {
+                              sub: "Subject 04",
+                              title: "(04) 특별 부록 · 오려 쓰는 투명 입주증",
+                              page: "P.07–08",
+                              target: 3,
+                            },
+                          ]
+                      ).map((row) => (
                         <button
-                          key={id}
+                          key={row.sub}
                           type="button"
-                          onClick={() => setSelectedZone(id)}
-                          className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition-all ${
-                            selectedZone === id
-                              ? "border-sky-400 bg-sky-500 font-semibold text-white shadow-xs"
-                              : "border-white/90 bg-white/70 text-sky-900 hover:bg-white"
-                          }`}
+                          onClick={() => setSpreadIdx(row.target)}
+                          className="group block w-full cursor-pointer text-left"
                         >
-                          {zoneData[id].label}
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full border border-sky-300/80 bg-sky-50/90 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold text-sky-900 transition-colors group-hover:bg-sky-500 group-hover:text-white">
+                              {row.sub}
+                            </span>
+                            <span className="font-mono text-[9.5px] text-sky-900/50">
+                              {row.page}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[13px] font-medium text-[#1d4ed8] underline decoration-[#1d4ed8]/45 underline-offset-4 transition-colors group-hover:text-sky-600 group-hover:decoration-sky-500">
+                            {row.title}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Right Vertical Column of Real PNG Cutouts inside Tall Thin Parentheses ( PNG )! */}
+                    <div className="flex flex-col items-center gap-2.5">
+                      {[
+                        { src: "/images/manual/ipod-classic.png", alt: "iPod", target: 1 },
+                        { src: "/images/manual/retro-pc.png", alt: "Retro PC", target: 2 },
+                        { src: "/images/manual/first-car-key.png", alt: "Key", target: 1 },
+                        { src: "/images/manual/water-jug.png", alt: "Water", target: 3 },
+                      ].map((obj) => (
+                        <button
+                          key={obj.src}
+                          type="button"
+                          onClick={() => setSpreadIdx(obj.target)}
+                          className="group flex cursor-pointer items-center justify-center gap-1 transition-transform hover:scale-105 active:scale-95"
+                          title={`Jump to section (${obj.alt})`}
+                        >
+                          <span className="font-display text-3xl font-light text-sky-900/45 select-none">
+                            (
+                          </span>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={obj.src}
+                            alt={obj.alt}
+                            className="h-12 w-12 object-contain drop-shadow-[0_4px_6px_rgba(14,116,144,0.16)]"
+                          />
+                          <span className="font-display text-3xl font-light text-sky-900/45 select-none">
+                            )
+                          </span>
                         </button>
                       ))}
                     </div>
                   </div>
+                </div>
 
-                  {/* Right: Printed Translucent Specimen Slip (NOT a generic dashboard card!) */}
-                  <div className="relative flex flex-col justify-between rounded-[16px] border border-dashed border-sky-900/25 bg-white/82 p-4 shadow-[0_14px_28px_-14px_rgba(14,116,144,0.22)]">
-                    <div>
-                      <div className="flex items-center justify-between font-mono text-[9.5px] text-sky-900/60">
-                        <span>{activeZone.floor}</span>
-                        <span className="rounded bg-sky-100/90 px-1.5 py-0.5 font-bold text-sky-900">
-                          {activeZone.metric}
-                        </span>
+                {/* Bottom Raw 90s/00s Windows File Dropdown Easter Egg! */}
+                <div className="mt-5 border-t border-sky-900/15 pt-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[9.5px] text-sky-900/60">
+                      ARCHIVE_FILE_INDEX.EXE
+                    </span>
+                    <span className="font-mono text-[9.5px] text-sky-800/75">
+                      {selectedFile.note}
+                    </span>
+                  </div>
+
+                  <div className="relative mt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDropdownOpen((prev) => !prev)}
+                      className="flex w-full cursor-pointer items-center justify-between border border-sky-900/35 bg-white px-2.5 py-1 font-mono text-[11px] text-sky-950 shadow-[inset_1px_1px_0_rgba(12,74,110,0.12)]"
+                    >
+                      <span>{selectedFile.name}</span>
+                      <span className="border-l border-sky-900/20 pl-2 text-[10px]">
+                        {dropdownOpen ? "▲" : "▼"}
+                      </span>
+                    </button>
+
+                    {dropdownOpen && (
+                      <div className="absolute right-0 bottom-full left-0 z-30 mb-0.5 border border-sky-900/40 bg-white shadow-md">
+                        {FILE_DROPDOWN_ITEMS.map((item) => (
+                          <button
+                            key={item.name}
+                            type="button"
+                            onClick={() => {
+                              setSelectedFile(item);
+                              setDropdownOpen(false);
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between px-2.5 py-1 text-left font-mono text-[11px] ${
+                              selectedFile.name === item.name
+                                ? "bg-[#1d4ed8] text-white"
+                                : "text-sky-950 hover:bg-sky-100"
+                            }`}
+                          >
+                            <span>{item.name}</span>
+                            <span className="text-[9.5px] opacity-75">{item.note}</span>
+                          </button>
+                        ))}
                       </div>
-                      <p className="mt-2 font-display text-2xl leading-tight text-sky-950">
-                        {activeZone.en}
-                      </p>
-                      <p className="text-xs font-semibold text-sky-800">{activeZone.label}</p>
-
-                      <div className="my-3 border-t border-dashed border-sky-900/20" />
-
-                      <p className="text-[12.5px] leading-[1.75] font-normal text-sky-950/90">
-                        {edition === "admin" ? activeZone.adminCopy : activeZone.guestCopy}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 border-t border-dashed border-sky-900/20 pt-2.5 font-mono text-[9.5px] text-sky-900/65">
-                      {edition === "admin" ? `KEY: ${activeZone.keyName}` : "STATUS: CLICK BEACONS TO INSPECT"}
-                    </div>
+                    )}
                   </div>
                 </div>
-              </div>
+              </section>
             </div>
           )}
 
           {/* =================================================================
-              SPREAD 03 — GUEST: FLOATING Y2K OBJECT COLLAGE / ADMIN: CRYSTAL MEMORY MAP
+              SPREAD 2 (P.03 — P.04): 2000s CIRCULAR CATALOG & ASCII ROOM INDEX
              ================================================================= */}
-          {spreadIdx === 2 && edition === "guest" && (
-            <div className="animate-fade-soft mx-auto flex max-w-[880px] flex-col gap-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="font-display text-3xl text-sky-950 sm:text-4xl">
-                  만지지는 말고, 다 구경해.
-                </h3>
-                <span className="font-mono text-[10px] italic text-sky-800/75">
-                  touch nothing, look at everything — click each object
-                </span>
-              </div>
-
-              {/* Asymmetric Floating Collage Desk (Objects scattered naturally with callouts!) */}
-              <div className="relative overflow-hidden rounded-[22px] border border-white/95 bg-[linear-gradient(to_right,rgba(14,165,233,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(14,165,233,0.06)_1px,transparent_1px)] bg-[size:22px_22px] bg-white/46 p-5 shadow-[inset_0_1px_1px_#fff]">
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  {/* Floating Object 1: Silver-Aqua Y2K Portable MP3 Player */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveObj("player")}
-                    className={`group flex cursor-pointer items-center gap-4 rounded-[20px] border p-4 text-left transition-all hover:-translate-y-1 sm:-rotate-1 ${
-                      activeObj === "player"
-                        ? "border-sky-400 bg-white/92 shadow-[0_18px_36px_-12px_rgba(14,165,233,0.36)]"
-                        : "border-white/90 bg-white/62 hover:bg-white/85"
-                    }`}
-                  >
-                    <div className="relative flex h-16 w-24 shrink-0 items-center justify-between rounded-2xl border-2 border-white bg-gradient-to-b from-slate-100 via-white to-sky-100 px-2.5 shadow-[0_10px_20px_-6px_rgba(14,116,144,0.28),inset_0_1px_2px_#fff]">
-                      <div className="h-10 w-10 rounded-lg border border-sky-300/70 bg-gradient-to-br from-sky-100 via-cyan-100 to-emerald-100 p-1.5">
-                        <div className="flex h-full items-end justify-center gap-0.5">
-                          <span className="eq-bar-1 h-full w-1 origin-bottom rounded-full bg-sky-600" />
-                          <span className="eq-bar-2 h-full w-1 origin-bottom rounded-full bg-cyan-500" />
-                          <span className="eq-bar-3 h-full w-1 origin-bottom rounded-full bg-emerald-500" />
-                        </div>
-                      </div>
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-200 bg-white shadow-inner">
-                        <div className="h-3 w-3 rounded-full bg-sky-200/80" />
-                      </div>
-                    </div>
+          {spreadIdx === 1 && (
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+              {/* LEFT PAGE (P.03): 2000s CIRCULAR SPOTLIGHT OBJECT CATALOG */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
+                <div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
-                      <span className="font-mono text-[9.5px] font-semibold text-sky-700">
-                        ↗ 지금 무슨 주파수 듣고 있어?
+                      <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
+                        OBJECT SPECIMENS
                       </span>
-                      <p className="mt-0.5 text-sm font-bold text-sky-950">6곡 오디오 플레이어</p>
-                      <p className="mt-0.5 font-mono text-[10px] font-light text-sky-900/65">
-                        방을 옮겨 다녀도 음악 유지
-                      </p>
+                      <h3 className="font-display text-2xl leading-tight text-sky-950">
+                        이 집의 주요 사물 4종
+                      </h3>
                     </div>
-                  </button>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.03 · TAP ITEM</span>
+                  </div>
 
-                  {/* Floating Object 2: Tilted Mini Aero Sky Window */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveObj("sky")}
-                    className={`group flex cursor-pointer items-center gap-4 rounded-[20px] border p-4 text-left transition-all hover:-translate-y-1 sm:translate-y-2 sm:rotate-1 ${
-                      activeObj === "sky"
-                        ? "border-sky-400 bg-white/92 shadow-[0_18px_36px_-12px_rgba(14,165,233,0.36)]"
-                        : "border-white/90 bg-white/62 hover:bg-white/85"
-                    }`}
-                  >
-                    <div className="flex h-16 w-16 shrink-0 flex-col overflow-hidden rounded-xl border-2 border-white bg-white shadow-[0_10px_20px_-6px_rgba(14,116,144,0.28)]">
-                      <div className="flex h-4 items-center justify-end bg-gradient-to-r from-sky-400 to-cyan-500 px-1.5 font-mono text-[9px] font-bold text-white">
-                        ×
-                      </div>
-                      <div className="flex flex-1 items-center justify-center bg-gradient-to-b from-sky-200/70 via-white to-emerald-100/70 font-mono text-[9px] font-bold text-sky-900">
-                        CLEAR
-                      </div>
-                    </div>
-                    <div>
-                      <span className="font-mono text-[9.5px] font-semibold text-sky-700">
-                        ↗ 전부 지워버리고 싶을 때
-                      </span>
-                      <p className="mt-0.5 text-sm font-bold text-sky-950">상단 우측 × 버튼</p>
-                      <p className="mt-0.5 font-mono text-[10px] font-light text-sky-900/65">
-                        위젯 증발 · 하늘만 감상
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Floating Object 3: Soap-Bubble Blue Glass Apple */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveObj("apple")}
-                    className={`group flex cursor-pointer items-center gap-4 rounded-[20px] border p-4 text-left transition-all hover:-translate-y-1 sm:rotate-1 ${
-                      activeObj === "apple"
-                        ? "border-emerald-400 bg-white/92 shadow-[0_18px_36px_-12px_rgba(16,185,129,0.34)]"
-                        : "border-white/90 bg-white/62 hover:bg-white/85"
-                    }`}
-                  >
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[radial-gradient(circle_at_30%_26%,rgba(255,255,255,0.98),rgba(186,230,253,0.52)_62%,rgba(110,231,183,0.42))] shadow-[0_10px_22px_-6px_rgba(14,165,233,0.3)]">
-                      <Image
-                        src="/images/guestbook-apple-blue.png"
-                        alt="Guestbook Apple"
-                        width={40}
-                        height={48}
-                        className="h-12 w-auto object-contain"
-                      />
-                    </div>
-                    <div>
-                      <span className="font-mono text-[9.5px] font-semibold text-emerald-700">
-                        ↗ 생존신고용 유리 사과
-                      </span>
-                      <p className="mt-0.5 text-sm font-bold text-sky-950">즉시 공개 방명록</p>
-                      <p className="mt-0.5 font-mono text-[10px] font-light text-sky-900/65">
-                        가입 없음 · 답글 가능
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Floating Object 4: Pixel-Crystal "?" Charm */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveObj("lock")}
-                    className={`group flex cursor-pointer items-center gap-4 rounded-[20px] border p-4 text-left transition-all hover:-translate-y-1 sm:translate-y-2 sm:-rotate-1 ${
-                      activeObj === "lock"
-                        ? "border-sky-400 bg-white/92 shadow-[0_18px_36px_-12px_rgba(14,165,233,0.36)]"
-                        : "border-white/90 bg-white/62 hover:bg-white/85"
-                    }`}
-                  >
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-br from-sky-100 via-white to-lime-100 shadow-[0_10px_20px_-6px_rgba(14,116,144,0.22)]">
-                      <span className="font-mono text-3xl font-black text-sky-700 drop-shadow-[2px_2px_0_rgba(186,230,253,1)]">
-                        ?
-                      </span>
-                    </div>
-                    <div>
-                      <span className="font-mono text-[9.5px] font-semibold text-sky-700">
-                        ↗ 왜 나는 못 고치지?
-                      </span>
-                      <p className="mt-0.5 text-sm font-bold text-sky-950">잠긴 자물쇠 구역</p>
-                      <p className="mt-0.5 font-mono text-[10px] font-light text-sky-900/65">
-                        편집 권한은 주인장 전용
-                      </p>
-                    </div>
-                  </button>
+                  {/* 4 Circular Ice-Blue Spotlight Medallions (Y2K Circular Catalog Energy!) */}
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    {(["ipod", "apple", "key", "water"] as const).map((k) => {
+                      const item = catalogItems[k];
+                      const active = selectedCatalog === k;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setSelectedCatalog(k)}
+                          className="group relative flex cursor-pointer flex-col items-center text-center"
+                        >
+                          <div
+                            className={`relative flex h-28 w-28 items-center justify-center rounded-full border transition-all duration-200 ${
+                              active
+                                ? "scale-[1.03] border-sky-500 bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#d9f1fe_65%,#bae6fd_100%)] shadow-[0_12px_26px_-10px_rgba(14,165,233,0.4)]"
+                                : "border-sky-900/15 bg-[radial-gradient(circle_at_35%_30%,#ffffff_0%,#eef8fe_70%,#e0f2fe_100%)] hover:border-sky-400"
+                            }`}
+                          >
+                            {/* Micro label sitting right on circle rim */}
+                            <span className="absolute -top-2 left-2 bg-white/95 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-sky-900">
+                              {item.micro}
+                            </span>
+                            <span className="absolute -right-1 bottom-1.5 rounded-full border border-sky-300/80 bg-white/95 px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-sky-800">
+                              {item.stamp}
+                            </span>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={item.img}
+                              alt={item.title}
+                              className="h-[72px] w-[72px] object-contain drop-shadow-[0_6px_10px_rgba(14,116,144,0.2)] transition-transform duration-200 group-hover:scale-105"
+                            />
+                          </div>
+                          <span
+                            className={`mt-1.5 font-mono text-[10.5px] ${
+                              active
+                                ? "font-bold text-[#1d4ed8] underline underline-offset-4"
+                                : "text-sky-900/75"
+                            }`}
+                          >
+                            {item.tag}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* Glossy Speech Readout */}
-                <div className="aero-aqua-bevel mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-white px-4 py-3 sm:flex-row sm:items-center">
-                  <p className="text-[12.5px] leading-relaxed font-medium text-sky-950">
-                    {activeObj === "player" &&
-                      "무음의 유리는 조금 외롭습니다. 우측 Music 위젯에서 재생을 켜면 방을 옮겨 다녀도 6곡 플레이리스트가 이어집니다."}
-                    {activeObj === "sky" &&
-                      "상단 우측 ×를 누르면 모든 위젯이 수증기처럼 사라지고 하늘만 남습니다. 생각 정리할 때 가장 좋은 버튼입니다."}
-                    {activeObj === "apple" &&
-                      "좌측 파란 유리 사과를 누르고 한 줄 남기면 승인 대기 없이 바로 벽에 붙습니다. 왔다 갔다는 증거를 남겨주세요."}
-                    {activeObj === "lock" &&
-                      "이곳은 유리 너머의 구경 모드(READ-ONLY)입니다. 기록 추가·삭제·비공개 일정은 상단 자물쇠 너머의 주인장 구역입니다."}
+                {/* Editorial Hairline Footnote Caption (No SaaS card box!) */}
+                <div className="mt-4 border-t border-b border-sky-900/20 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-sky-950">{activeCatalog.title}</p>
+                    {activeCatalog.action && (
+                      <button
+                        type="button"
+                        onClick={activeCatalog.action.run}
+                        className="cursor-pointer font-mono text-[10.5px] font-semibold text-[#1d4ed8] underline underline-offset-2 hover:text-sky-600"
+                      >
+                        {activeCatalog.action.label}
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[12px] leading-relaxed font-normal text-sky-950/88">
+                    {activeCatalog.copy}
                   </p>
-                  {activeObj === "apple" && (
-                    <button
-                      type="button"
-                      onClick={() => jumpTo(onOpenGuestbook)}
-                      className="aero-aqua-btn shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold text-white"
-                    >
-                      <span className="relative z-10">사과 열기 →</span>
-                    </button>
-                  )}
                 </div>
-              </div>
+              </section>
+
+              {/* RIGHT PAGE (P.04): BLUE ASCII ART BACKDROP + IKEA-MAGAZINE ROOM INDEX */}
+              <section className="relative flex flex-col justify-between overflow-hidden p-5 sm:p-6">
+                {/* Subtle Electric Blue Monospace ASCII Art Background Texture */}
+                <pre
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-10 overflow-hidden font-mono text-[10px] leading-[1.35] text-sky-500/[0.15] select-none"
+                >
+                  {ASCII_WAVE_BG}
+                </pre>
+
+                <div className="relative z-10">
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <div>
+                      <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
+                        THE GLASS ROOMS · 3 / 9 OPEN
+                      </span>
+                      <h3 className="font-display text-2xl leading-tight text-sky-950">
+                        2층 유리 빌라 공간 안내
+                      </h3>
+                    </div>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.04</span>
+                  </div>
+
+                  {/* Clean Hairline Editorial Room Directory with Real Cutout Thumbnails */}
+                  <div className="mt-4 divide-y divide-sky-900/12 border-b border-sky-900/15">
+                    {(["cinema", "reading", "dining", "upcoming"] as const).map((rk) => {
+                      const rm = roomItems[rk];
+                      const active = selectedRoom === rk;
+                      return (
+                        <button
+                          key={rk}
+                          type="button"
+                          onClick={() => setSelectedRoom(rk)}
+                          className={`group flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left transition-colors ${
+                            active ? "bg-sky-100/55 px-2" : "hover:bg-white/60 hover:px-1.5"
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={rm.img}
+                              alt={rm.name}
+                              className="h-10 w-10 shrink-0 object-contain drop-shadow-xs"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-mono text-[9.5px] text-sky-800/75">{rm.floor}</p>
+                              <p className="truncate text-[13px] font-semibold text-sky-950">
+                                {rm.name}{" "}
+                                <span className="font-mono text-[10px] font-light text-sky-900/60">
+                                  {rm.en}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 font-mono text-[10.5px] font-semibold text-[#1d4ed8]">
+                            {rm.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected Room Editorial Note */}
+                  <div className="mt-3.5 flex items-start gap-3 bg-white/70 p-3 border-l-2 border-sky-500">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[9.5px] font-semibold text-sky-800">
+                        {edition === "admin"
+                          ? `STORAGE KEY: ${activeRoom.storageKey}`
+                          : `EDITOR'S NOTE · ${activeRoom.floor}`}
+                      </p>
+                      <p className="mt-1 text-[12px] leading-relaxed text-sky-950/90">
+                        {edition === "admin" ? activeRoom.adminNote : activeRoom.guestNote}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Magazine Lime-Mint Strip (Ref: SONGS 4 U editorial footer bar!) */}
+                <div className="relative z-10 mt-5 flex items-center justify-between gap-2 bg-gradient-to-r from-lime-200/90 via-emerald-200/85 to-sky-200/85 px-3.5 py-2 text-sky-950">
+                  <div className="font-mono text-[10.5px] font-bold tracking-wider">
+                    ROOMS 4 U : <span className="font-normal">1F TV · 2F SHELF · 1F TABLE</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(onEnterHouse)}
+                    className="cursor-pointer font-mono text-[10.5px] font-bold text-[#1d4ed8] underline underline-offset-2 hover:text-sky-950"
+                  >
+                    빌라 입장 ↗
+                  </button>
+                </div>
+              </section>
             </div>
           )}
 
-          {/* ADMIN SPREAD 03 — Y2K CRYSTAL MEMORY BLOCK ANALYZER (용량 · 백업 관제!) */}
-          {spreadIdx === 2 && edition === "admin" && (
-            <div className="animate-fade-soft mx-auto max-w-[880px] space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-2">
+          {/* =================================================================
+              SPREAD 3 (P.05 — P.06):
+              GUEST -> FEATURE ESSAY + RETRO PC SPEECH + FORTUNE SLIP + IPOD PLAYLIST
+              ADMIN -> EDITOR'S STORAGE TELEMETRY + 32-SECTOR MEMORY + PROOF STAMPS
+             ================================================================= */}
+          {spreadIdx === 2 && edition === "guest" && (
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+              {/* LEFT PAGE (P.05): RETRO PC SPEECH BUBBLE + 2-COL ESSAY + FORTUNE PAPER SLIP */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
                 <div>
-                  <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-emerald-700 uppercase">
-                    CRYSTAL MEMORY DEFRAGMENTER // LOCAL STORAGE
-                  </span>
-                  <h3 className="mt-0.5 font-display text-3xl text-sky-950">
-                    실시간 용량 · 백업 메모리 맵
-                  </h3>
-                </div>
-                <span className="aero-aqua-bevel rounded-full border border-white px-3.5 py-1 font-mono text-[11px] font-bold text-emerald-900">
-                  {storageInfo.usedKb} KB / 5,000 KB ({Math.round(storagePercent)}%)
-                </span>
-              </div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                      FEATURE // 체류 수칙 (아닐수도)
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
+                  </div>
 
-              {/* Y2K Segmented Crystal Memory Block Map */}
-              <div className="rounded-[20px] border border-white/95 bg-white/74 p-5 shadow-[0_18px_40px_-14px_rgba(14,165,233,0.24),inset_0_1px_0_#fff]">
-                <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-sky-900/65">
-                  <span>32-SECTOR GLASS MEMORY GRID (UTF-16 EST.)</span>
-                  <span className="text-emerald-700">STATUS: HEALTHY</span>
-                </div>
-
-                {/* 32 Glowing Crystal Blocks */}
-                <div className="grid grid-cols-16 gap-1 rounded-xl border border-sky-200/80 bg-sky-50/75 p-2 shadow-inner">
-                  {memoryBlocks.map((used, i) => (
-                    <span
-                      key={i}
-                      className={`h-5 rounded-[4px] border transition-all ${
-                        used
-                          ? "border-white bg-gradient-to-b from-lime-300 via-emerald-400 to-cyan-500 shadow-[0_0_8px_rgba(52,211,153,0.65)]"
-                          : "border-white/75 bg-white/60"
-                      }`}
+                  {/* Real Retro PC Cutout + Crisp Oval White Speech Bubble with Blue Underlined Text */}
+                  <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/retro-pc.png"
+                      alt="Retro Desktop PC"
+                      className="h-28 w-auto shrink-0 object-contain drop-shadow-[0_8px_14px_rgba(12,74,110,0.18)]"
                     />
-                  ))}
-                </div>
-
-                {/* Per-Key Breakdown Pills */}
-                <div className="mt-4 grid grid-cols-2 gap-2 font-mono text-[10px] sm:grid-cols-4">
-                  {storageInfo.perKey.map((item) => (
-                    <div
-                      key={item.key}
-                      className="flex items-center justify-between rounded-xl border border-white bg-sky-50/60 px-3 py-2"
+                    <button
+                      type="button"
+                      onClick={() => setPcBubbleAlt((prev) => !prev)}
+                      className="cursor-pointer rounded-[999px] border border-sky-900/25 bg-white px-4 py-3 text-center shadow-xs transition-transform hover:scale-[1.02] active:scale-95"
                     >
-                      <span className="truncate text-sky-900/70">{item.key}</span>
-                      <span className="ml-1 shrink-0 font-bold text-sky-950">{item.kb}KB</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                      <p className="font-display text-[15px] leading-snug text-[#1d4ed8] underline decoration-[#1d4ed8]/60 underline-offset-4">
+                        {pcBubbleAlt
+                          ? "Don't tell the algorithm you're here."
+                          : "You are allowed to wander around whatever you'd like."}
+                      </p>
+                      <span className="mt-1 block font-mono text-[8.5px] text-sky-900/50">
+                        (말풍선을 눌러보세요)
+                      </span>
+                    </button>
+                  </div>
 
-              {/* Active Shields + One-Click Backup Strip */}
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_280px]">
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    "쓰기 실패 롤백",
-                    "안전 Merge 복구",
-                    "EXIF·1MB·SVG 차단",
-                    "NOINDEX · 보안헤더",
-                  ].map((g) => (
-                    <div
-                      key={g}
-                      className="flex items-center justify-between rounded-xl border border-white/90 bg-white/70 px-3 py-2.5 text-xs font-medium text-sky-950"
+                  {/* Tight 2-Column Japanese Magazine Editorial Copy */}
+                  <div className="mt-4 grid grid-cols-1 gap-3.5 border-t border-sky-900/15 pt-3.5 text-[11.5px] leading-[1.78] text-sky-950/90 sm:grid-cols-2">
+                    <p>
+                      <strong className="block font-semibold text-sky-950">
+                        01. 유리창 너머의 규칙
+                      </strong>
+                      이 집의 모든 기록은 눈으로 읽고, 검색하고, 태그로 걸러내는 용도로 열려
+                      있습니다. 수정과 삭제 자물쇠는 평행우주 침실의 주인장만 열 수 있도록 잠겨
+                      있습니다.
+                    </p>
+                    <p>
+                      <strong className="block font-semibold text-sky-950">
+                        02. 오래 머물러도 괜찮음
+                      </strong>
+                      아무것도 사지 않아도 되며, 가입할 필요도 없습니다. 가끔 너무 투명해서 어지러울
+                      때는 상단 우측 × 버튼을 눌러 위젯을 전부 접어두세요.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Interactive Fortune-Cookie Paper Slip (Pull a New Note!) */}
+                <div className="mt-5">
+                  <div className="flex items-center justify-between font-mono text-[9.5px] text-sky-900/60">
+                    <span>LUCKY PAPER SLIP · #{fortuneIdx + 1} / {FORTUNE_SLIPS.length}</span>
+                    <button
+                      type="button"
+                      onClick={() => setFortuneIdx((i) => (i + 1) % FORTUNE_SLIPS.length)}
+                      className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-2 hover:text-sky-600"
                     >
-                      <span>{g}</span>
-                      <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]" />
-                    </div>
-                  ))}
+                      새 쪽지 뽑기 ↻
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFortuneIdx((i) => (i + 1) % FORTUNE_SLIPS.length)}
+                    className="mt-1.5 flex w-full cursor-pointer items-center justify-between gap-3 border border-sky-900/20 bg-white px-4 py-2.5 text-left shadow-[2px_3px_0_rgba(14,116,144,0.12)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+                  >
+                    <span className="h-3 w-1 shrink-0 bg-sky-500" />
+                    <span className="flex-1 text-xs font-medium text-sky-950">
+                      {FORTUNE_SLIPS[fortuneIdx]}
+                    </span>
+                    <span className="font-mono text-[9px] text-sky-900/45">
+                      {String(fortuneIdx + 11).padStart(2, "0")}
+                    </span>
+                  </button>
+                </div>
+              </section>
+
+              {/* RIGHT PAGE (P.06): 3RD-GEN IPOD SOUND EDITORIAL + REAL 6-TRACK PLAYLIST */}
+              <section className="relative flex flex-col justify-between p-5 sm:p-7">
+                <div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                      SOUND FEATURE // NOW IN ROTATION
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.06</span>
+                  </div>
+
+                  {/* Overlapping Real 3rd-Gen iPod + Blue Ice Cutout */}
+                  <div className="relative mt-4 flex items-center justify-center py-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/cloud-cumulus.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 right-2 w-40 object-contain opacity-55"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/ipod-classic.png"
+                      alt="3rd Gen iPod"
+                      className="relative z-10 h-36 w-auto -rotate-3 object-contain drop-shadow-[0_14px_18px_rgba(12,74,110,0.25)]"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/blue-ice.png"
+                      alt="Blue Ice"
+                      className="relative z-20 -ml-5 mt-14 h-16 w-auto object-contain drop-shadow-md"
+                    />
+                  </div>
+
+                  {/* Crisp Magazine Tracklist from Real PLAYLIST */}
+                  <div className="mt-3 border-t border-sky-900/20 pt-2.5">
+                    <p className="mb-2 font-mono text-[9.5px] font-bold tracking-widest text-sky-800 uppercase">
+                      SONGS 4 U · 6 TRACKS IN HOUSE PLAYER
+                    </p>
+                    <ol className="divide-y divide-sky-900/10 font-mono text-[11px]">
+                      {PLAYLIST.map((track, idx) => (
+                        <li
+                          key={track.id}
+                          className="flex items-center justify-between gap-2 py-1 text-sky-950"
+                        >
+                          <span className="truncate">
+                            <span className="mr-2 text-sky-700/70">0{idx + 1}</span>
+                            <span className="font-sans font-medium">{track.title}</span>
+                            <span className="ml-1.5 text-[10px] text-sky-900/55">
+                              — {track.artist}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-[10px] text-sky-900/50">
+                            {track.durationLabel}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 </div>
 
-                <div className="flex flex-col justify-between rounded-[16px] border border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-sky-50/85 p-4">
-                  <p className="text-xs leading-relaxed font-medium text-sky-950">
-                    월 1회 Export JSON이 진짜 원본입니다. 맥 + 외부 클라우드 1곳에 이중 보관하세요.
-                  </p>
+                <p className="mt-4 border-t border-sky-900/15 pt-2.5 font-mono text-[10px] text-sky-900/70">
+                  ※ 바탕화면 우측 하단 Music 위젯에서 재생하면 방을 이동해도 음악이 이어집니다.
+                </p>
+              </section>
+            </div>
+          )}
+
+          {/* ADMIN SPREAD 3 (P.05 — P.06): EDITOR'S STORAGE & BACKUP PROOF SHEET */}
+          {spreadIdx === 2 && edition === "admin" && (
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+              {/* LEFT PAGE (P.05): LIVE STORAGE TELEMETRY & 32-SECTOR CRYSTAL MEMORY */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
+                <div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                      EDITOR&apos;S PROOF // LOCAL STORAGE
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
+                  </div>
+
+                  <div className="mt-4 flex items-baseline justify-between">
+                    <h3 className="font-display text-2xl text-sky-950">실시간 용량 검표표</h3>
+                    <span className="font-mono text-xs font-bold text-emerald-800">
+                      {storageInfo.usedKb} KB / 5,000 KB ({Math.round(storagePercent)}%)
+                    </span>
+                  </div>
+
+                  {/* 32-Sector Crystal Memory Strip */}
+                  <div className="mt-3 border border-sky-900/20 bg-white/80 p-2">
+                    <div className="grid grid-cols-16 gap-1">
+                      {memoryBlocks.map((used, i) => (
+                        <span
+                          key={i}
+                          className={`h-4 border ${
+                            used
+                              ? "border-emerald-500/70 bg-gradient-to-b from-lime-300 to-emerald-500"
+                              : "border-sky-900/10 bg-sky-50/70"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 8-Key Hairline Print Table */}
+                  <div className="mt-4 divide-y divide-sky-900/12 border-t border-b border-sky-900/20 font-mono text-[10.5px]">
+                    {storageInfo.perKey.map((item) => (
+                      <div key={item.key} className="flex items-center justify-between py-1.5">
+                        <span className="text-sky-900/80">{item.key}</span>
+                        <span className="font-semibold text-sky-950">{item.kb} KB</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between gap-2 bg-emerald-100/75 px-3.5 py-2.5">
+                  <span className="text-xs font-semibold text-emerald-950">
+                    원본 = 월 1회 Export JSON (이중 보관)
+                  </span>
                   <button
                     type="button"
                     onClick={() => jumpTo(onOpenAdmin)}
-                    className="aero-start-btn mt-3 w-full cursor-pointer rounded-xl py-2 text-xs font-bold text-white"
+                    className="cursor-pointer font-mono text-[10.5px] font-bold text-[#1d4ed8] underline underline-offset-2"
                   >
-                    <span className="relative z-10">JSON 백업 창 열기 →</span>
+                    백업 창 열기 ↗
                   </button>
                 </div>
-              </div>
+              </section>
+
+              {/* RIGHT PAGE (P.06): PROOF STAMPS & NEXT ISSUE SCHEDULE */}
+              <section className="relative flex flex-col justify-between p-5 sm:p-7">
+                <div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-emerald-800 uppercase">
+                      SECURITY PROOF & NEXT ISSUE
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.06</span>
+                  </div>
+
+                  {/* Active Guard Stamp Checklist */}
+                  <div className="mt-4 space-y-2">
+                    {[
+                      "쓰기 실패 롤백 · 안전 Merge 백업 복구",
+                      "이미지 EXIF 제거 · 1MB 상한 · SVG 차단",
+                      "NOINDEX 검색 차단 · 기본 보안 헤더 4종",
+                      "캘린더 기본값 PRIVATE · 방명록 즉시공개",
+                      "4a단계 Supabase Auth 전까지 공개 배포 금지",
+                    ].map((line, i) => (
+                      <div
+                        key={line}
+                        className="flex items-center justify-between gap-2 border-b border-dashed border-sky-900/15 pb-1.5 text-xs text-sky-950"
+                      >
+                        <span>{line}</span>
+                        <span
+                          className={`shrink-0 border px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                            i === 4
+                              ? "border-amber-500/70 text-amber-800"
+                              : "border-emerald-500/70 text-emerald-800"
+                          }`}
+                        >
+                          {i === 4 ? "RULE" : "PASS"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Next Issue Editorial Schedule with Real Water Jug + UFO Cutouts */}
+                  <div className="mt-5 flex items-center gap-3.5 border border-sky-900/15 bg-white/75 p-3.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/water-jug.png"
+                      alt="Water Jug"
+                      className="h-20 w-auto shrink-0 object-contain"
+                    />
+                    <div className="space-y-1 text-[11.5px] leading-relaxed text-sky-950">
+                      <p className="font-mono text-[9.5px] font-bold text-sky-700">
+                        NEXT ISSUE SCHEDULE
+                      </p>
+                      <p>· 다음 아카이브: 1F KitchenBar &apos;My Recipes&apos;</p>
+                      <p>· 3단계: 블렌더 2층 빌라 .glb + 터치 이동</p>
+                      <p>· 4a→4b→4c: Supabase · R2 · Vercel 실배포</p>
+                      <p>· 5단계: 2호점(my-cyworld-chat) 완전 분리</p>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="mt-4 font-mono text-[9.5px] text-sky-900/60">
+                  ※ .env 비밀 키는 채팅창·GitHub 절대 업로드 금지 · 4c 토큰 만료일은 달력에 기록
+                </p>
+              </section>
             </div>
           )}
 
           {/* =================================================================
-              SPREAD 04 — LIVE-ILLUMINATING HOLOGRAPHIC COLLECTOR PASS!
+              SPREAD 4 (P.07 — P.08): SPECIAL APPENDIX PASS & Y2K GUARDIAN ENDING
              ================================================================= */}
           {spreadIdx === 3 && (
-            <div className="animate-fade-soft mx-auto grid max-w-[880px] grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
-              {/* Left: Tactile Translucent Switchboard */}
-              <div className="space-y-4">
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+              {/* LEFT PAGE (P.07): SCISSORS-CUT MAGAZINE APPENDIX HOLOGRAPHIC PASS */}
+              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-7 md:border-r md:border-b-0">
                 <div>
-                  <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-sky-700 uppercase">
-                    {edition === "admin"
-                      ? "ARCHITECT CLEARANCE // ROADMAP"
-                      : "COLLECTOR CARD PRINTER // 3 SIGNALS"}
-                  </span>
-                  <h3 className="mt-0.5 font-display text-3xl text-sky-950">
-                    {edition === "admin" ? "건축가 인증서 발급" : "유리 입주증 프린터"}
-                  </h3>
-                  <p className="mt-1 text-xs font-light text-sky-900/78">
-                    {edition === "admin"
-                      ? "마일스톤 스위치를 켜고 마스터 건축가 홀로그램 패스를 확인하세요."
-                      : "스위치를 하나씩 켤 때마다 오른쪽 유리 카드의 서리가 걷히며 빛이 들어옵니다."}
-                  </p>
-                </div>
+                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
+                    <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                      ✂ SPECIAL APPENDIX // 특별 부록
+                    </span>
+                    <span className="font-mono text-[10px] text-sky-900/55">P.07</span>
+                  </div>
 
-                <div className="space-y-2">
-                  {(edition === "admin"
-                    ? [
-                        "01 · 아카이브 9종 완성하기 (3/9 · 다음 My Recipes)",
-                        "02 · 블렌더 2층 유리 비치 빌라 (.glb) 연결",
-                        "03 · 4a(Supabase) → 4b(R2) → 4c(Vercel) 실배포",
-                      ]
-                    : [
-                        "01 · 음악 플레이어에서 한 곡 이상 틀어보았다",
-                        "02 · 1층 혹은 2층 아카이브를 훔쳐보았다",
-                        "03 · 파란 유리 사과 방명록에 흔적을 남겼다",
-                      ]
-                  ).map((text, idx) => {
-                    const on = edition === "admin" ? adminChecks[idx] : guestChecks[idx];
-                    return (
-                      <button
-                        key={text}
-                        type="button"
-                        onClick={() => {
-                          setPassNotice(null);
-                          if (edition === "admin") {
-                            setAdminChecks((prev) => {
-                              const next: [boolean, boolean, boolean] = [...prev];
-                              next[idx] = !next[idx];
-                              return next;
-                            });
-                          } else {
-                            setGuestChecks((prev) => {
-                              const next: [boolean, boolean, boolean] = [...prev];
-                              next[idx] = !next[idx];
-                              return next;
-                            });
-                          }
-                        }}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-left text-xs transition-all ${
-                          on
-                            ? "border-emerald-300 bg-white/92 font-medium text-sky-950 shadow-sm"
-                            : "border-white/85 bg-white/55 font-normal text-sky-900/80 hover:bg-white/80"
+                  {/* Dashed Scissors-Cut Coupon Frame */}
+                  <div className="mt-4 border border-dashed border-sky-900/35 bg-white/65 p-4">
+                    <div className="flex items-center justify-between font-mono text-[10px]">
+                      <span className="font-bold text-sky-950">
+                        {edition === "admin" ? "마스터 건축가 부록 카드" : "오려 쓰는 투명 입주증"}
+                      </span>
+                      <span className="text-sky-700">
+                        {edition === "admin"
+                          ? `${adminCheckedCount}/3`
+                          : `${guestCheckedCount}/3`}
+                      </span>
+                    </div>
+
+                    {/* 3 Clean Switches */}
+                    <div className="mt-3 space-y-1.5">
+                      {(edition === "admin"
+                        ? [
+                            "01 · 아카이브 9종 채우기 (현재 3/9)",
+                            "02 · 블렌더 3D 비치 빌라(.glb) 연결",
+                            "03 · 4a→4b→4c 1호점 실배포 가동",
+                          ]
+                        : [
+                            "01 · 우측 플레이어에서 노래를 틀어보았다",
+                            "02 · 1층 혹은 2층 아카이브를 구경했다",
+                            "03 · 파란 유리 사과 방명록에 인사했다",
+                          ]
+                      ).map((label, idx) => {
+                        const on = edition === "admin" ? adminChecks[idx] : guestChecks[idx];
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => {
+                              setPassNotice(null);
+                              if (edition === "admin") {
+                                setAdminChecks((prev) => {
+                                  const next: [boolean, boolean, boolean] = [...prev];
+                                  next[idx] = !next[idx];
+                                  return next;
+                                });
+                              } else {
+                                setGuestChecks((prev) => {
+                                  const next: [boolean, boolean, boolean] = [...prev];
+                                  next[idx] = !next[idx];
+                                  return next;
+                                });
+                              }
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 border px-3 py-1.5 text-left text-[11.5px] transition-colors ${
+                              on
+                                ? "border-emerald-400/80 bg-emerald-50/75 font-medium text-sky-950"
+                                : "border-sky-900/15 bg-white/80 text-sky-900/80 hover:bg-sky-50/60"
+                            }`}
+                          >
+                            <span>{label}</span>
+                            <span className="font-mono text-[10px] font-bold text-emerald-700">
+                              {on ? "[✓]" : "[ ]"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {edition === "guest" && (
+                      <input
+                        type="text"
+                        maxLength={20}
+                        value={nickname}
+                        onChange={(e) => setNickname(e.target.value)}
+                        placeholder="부록 카드에 새길 닉네임 (선택)"
+                        aria-label="Nickname for pass"
+                        className="mt-2.5 h-8 w-full border border-sky-900/25 bg-white px-2.5 text-[15px] text-sky-950 placeholder:text-sky-900/40 outline-none focus:border-sky-500 sm:text-xs"
+                      />
+                    )}
+
+                    {/* Live Frost-Clearing Collector Card Preview */}
+                    <div
+                      className={`relative mt-3 overflow-hidden border border-sky-300/80 p-3.5 transition-all duration-500 ${
+                        edition === "admin" || guestCheckedCount === 3
+                          ? "bg-gradient-to-br from-white via-sky-100/90 to-emerald-100/85 shadow-md"
+                          : "bg-sky-50/55"
+                      }`}
+                    >
+                      {(edition === "admin" || guestCheckedCount === 3) && (
+                        <div
+                          aria-hidden="true"
+                          className="animate-holo-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent"
+                        />
+                      )}
+                      <div
+                        className={`relative z-10 flex items-center justify-between gap-3 transition-all duration-500 ${
+                          edition === "admin" || guestCheckedCount === 3
+                            ? "blur-0 opacity-100"
+                            : guestCheckedCount === 2
+                              ? "blur-[1px] opacity-85"
+                              : "blur-[3px] opacity-60"
                         }`}
                       >
-                        <span>{text}</span>
-                        <span
-                          className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                            on ? "bg-emerald-400" : "bg-sky-900/20"
-                          }`}
-                        >
-                          <span
-                            className={`h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
-                              on ? "translate-x-4" : "translate-x-0"
-                            }`}
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src="/images/guestbook-apple-blue.png"
+                            alt="Apple"
+                            className="h-10 w-auto shrink-0 object-contain"
                           />
+                          <div className="min-w-0">
+                            <p className="font-mono text-[8.5px] font-bold tracking-widest text-sky-700">
+                              {edition === "admin" ? "LV99-PROOF" : `SFH-${String(totalLogs + 101).padStart(4, "0")}`}
+                            </p>
+                            <p className="truncate font-display text-lg text-sky-950">
+                              {edition === "admin"
+                                ? "SUGARFREE · EDITOR"
+                                : nickname.trim() || "READER NO.01"}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono text-[9.5px] text-emerald-700">
+                          0.00g
                         </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <span className="font-mono text-[9.5px] text-sky-900/60">
+                        {passNotice ?? "※ 3개 체크 시 서리가 걷힙니다"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={issuePass}
+                        className="aero-start-btn shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-[11px] font-bold text-white"
+                      >
+                        <span className="relative z-10">크게 보기 / 소장 ✦</span>
                       </button>
-                    );
-                  })}
-                </div>
-
-                {edition === "guest" && (
-                  <input
-                    type="text"
-                    maxLength={20}
-                    value={nickname}
-                    onChange={(e) => setNickname(e.target.value)}
-                    placeholder="카드에 새길 닉네임 입력 (선택)"
-                    aria-label="Card nickname"
-                    className="h-10 w-full rounded-xl border border-white bg-white/82 px-3.5 text-[15px] font-light text-sky-950 placeholder:text-sky-900/45 outline-none focus:border-sky-400 focus:bg-white sm:text-xs"
-                  />
-                )}
-
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={issueCertificate}
-                    className="aero-start-btn flex h-10 cursor-pointer items-center justify-center rounded-full px-6 text-xs font-bold tracking-wide text-white"
-                  >
-                    <span className="relative z-10">
-                      {edition === "admin" ? "건축가 패스 확대 ✦" : "입주증 발급 & 확대 ✦"}
-                    </span>
-                  </button>
-                  <span className="font-mono text-[10px] text-sky-900/60">
-                    {edition === "admin"
-                      ? `${adminCheckedCount}/3 MILESTONES`
-                      : `${guestCheckedCount}/3 SIGNALS`}
-                  </span>
-                </div>
-
-                {passNotice && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-[11px] text-amber-900">
-                    {passNotice}
-                  </p>
-                )}
-              </div>
-
-              {/* Right: LIVE PREVIEW HOLOGRAPHIC ACRYLIC CARD (Clears frost as switches turn ON!) */}
-              <div className="relative mx-auto w-full max-w-[320px]">
-                <div
-                  className={`relative overflow-hidden rounded-[22px] border-2 border-white p-5 shadow-[0_24px_54px_-14px_rgba(14,116,144,0.36),inset_0_2px_2px_#fff] transition-all duration-500 ${
-                    edition === "admin" || guestCheckedCount === 3
-                      ? "bg-gradient-to-br from-white/95 via-sky-100/90 to-emerald-100/90"
-                      : "bg-white/65"
-                  }`}
-                >
-                  {(edition === "admin" || guestCheckedCount === 3) && (
-                    <div
-                      aria-hidden="true"
-                      className="animate-holo-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent"
-                    />
-                  )}
-
-                  {/* Frosted Veil that clears progressively as switches turn ON! */}
-                  <div
-                    className={`relative z-10 transition-all duration-500 ${
-                      edition === "admin" || guestCheckedCount === 3
-                        ? "blur-0 opacity-100"
-                        : guestCheckedCount === 2
-                          ? "blur-[1px] opacity-85"
-                          : guestCheckedCount === 1
-                            ? "blur-[2.5px] opacity-70"
-                            : "blur-[4px] opacity-55"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-mono text-[9px] font-bold text-sky-900">
-                      <span className="rounded-full border border-white bg-white/85 px-2 py-0.5">
-                        {edition === "admin" ? "ARCHITECT LV.99" : "RESIDENT PASS"}
-                      </span>
-                      <span>
-                        {edition === "admin"
-                          ? "LV99-SFH"
-                          : `SFH-${String(totalLogs + 101).padStart(4, "0")}`}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white bg-white/85 shadow-sm">
-                        <Image
-                          src="/images/guestbook-apple-blue.png"
-                          alt="Emblem"
-                          width={34}
-                          height={42}
-                          className="h-9 w-auto object-contain"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-mono text-[8.5px] text-sky-900/55 uppercase">HOLDER</p>
-                        <p className="truncate font-display text-xl text-sky-950">
-                          {edition === "admin"
-                            ? "SUGARFREE · OWNER"
-                            : nickname.trim() || "DREAM VISITOR"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-xl border border-white/90 bg-white/65 p-2 text-center font-mono text-[9.5px]">
-                      <div>
-                        <p className="text-[8px] text-sky-900/50">LOGS</p>
-                        <p className="font-bold text-sky-950">{totalLogs}</p>
-                      </div>
-                      <div>
-                        <p className="text-[8px] text-sky-900/50">SUGAR</p>
-                        <p className="font-bold text-emerald-700">0.00g</p>
-                      </div>
-                      <div>
-                        <p className="text-[8px] text-sky-900/50">DATE</p>
-                        <p className="font-bold text-sky-950">{formatIssuedDate().slice(5)}</p>
-                      </div>
                     </div>
                   </div>
                 </div>
-                <p className="mt-2 text-center font-mono text-[9.5px] text-sky-900/55">
-                  {edition === "admin" || guestCheckedCount === 3
-                    ? "✦ HOLOGRAPHIC PRISM ACTIVE"
-                    : "LOCKED · FLIP ALL 3 SWITCHES TO CLEAR FROST"}
-                </p>
-              </div>
+              </section>
+
+              {/* RIGHT PAGE (P.08): NOSTALGIC Y2K GUARDIAN CHARM ENDING */}
+              <section className="relative flex flex-col items-center justify-between p-5 text-center sm:p-7">
+                <div className="flex w-full items-baseline justify-between border-b border-sky-900/20 pb-2">
+                  <span className="font-mono text-[10px] font-bold tracking-widest text-sky-900 uppercase">
+                    BACK COVER // STAY HYDRATED
+                  </span>
+                  <span className="font-mono text-[10px] text-sky-900/55">P.08</span>
+                </div>
+
+                {/* Soft Inner-Bevel Y2K Guardian Charm Frame */}
+                <div className="relative my-4 flex w-full max-w-[330px] flex-col items-center overflow-hidden border-4 border-sky-200/80 bg-gradient-to-b from-sky-100/80 via-white/90 to-emerald-50/75 px-5 py-6 shadow-[inset_0_0_24px_rgba(14,165,233,0.18),0_12px_28px_-12px_rgba(14,116,144,0.22)]">
+                  {/* Real Wings + Milk Bottle + Rainbow Bubble Still-Life Composition */}
+                  <div className="relative flex h-36 w-full items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/angel-wings.png"
+                      alt="White Angel Wings"
+                      className="h-32 w-auto object-contain opacity-95 drop-shadow-[0_6px_14px_rgba(14,165,233,0.22)]"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/milk-bottle.png"
+                      alt="Glass Milk Bottle"
+                      className="absolute h-24 w-auto object-contain drop-shadow-[0_10px_14px_rgba(12,74,110,0.22)]"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/manual/bubble-rainbow.png"
+                      alt="Rainbow Soap Bubble"
+                      className="animate-bubble-mid pointer-events-none absolute top-1 right-6 h-11 w-11 object-contain"
+                    />
+                  </div>
+
+                  <p className="mt-2 font-display text-lg leading-snug text-sky-950">
+                    Here&apos;s a little glasshouse to watch over you and your localhost to keep it
+                    crisp ~ Ok!
+                  </p>
+                  <p className="mt-2 text-[11.5px] leading-relaxed font-normal text-sky-900/80">
+                    오늘도 수분 섭취 잊지 마세요.
+                    <br />
+                    와이파이가 닿는 날이면 언제든 다시 펼쳐보세요.
+                  </p>
+                </div>
+
+                {/* Bottom Quick Actions */}
+                <div className="flex w-full flex-wrap items-center justify-center gap-3 border-t border-sky-900/15 pt-3 font-mono text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(onOpenGuestbook)}
+                    className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-sky-600"
+                  >
+                    파란 사과 방명록 남기기 ↗
+                  </button>
+                  <span className="text-sky-900/30">·</span>
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(onEnterHouse)}
+                    className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-sky-600"
+                  >
+                    2층 빌라 구역으로 ↗
+                  </button>
+                </div>
+              </section>
             </div>
           )}
         </div>
 
-        {/* === 3. BOTTOM BAR === */}
-        <div className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-t border-white/80 bg-white/48 px-4 py-2 backdrop-blur-md sm:px-6">
+        {/* === 3. WII-STYLE GLOSSY ROUNDED BACK / NEXT FOOTER BAR === */}
+        <footer className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-t border-sky-900/15 bg-white/75 px-4 py-2.5 backdrop-blur-md sm:px-6">
           <button
             type="button"
             disabled={spreadIdx === 0}
             onClick={() => setSpreadIdx((prev) => Math.max(0, prev - 1))}
-            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-white px-3.5 font-mono text-[10.5px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
+            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-sky-300/80 px-4 font-mono text-[11px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
           >
-            ‹ PREV
+            ‹ Back
           </button>
 
-          <span className="font-mono text-[10px] font-medium tracking-widest text-sky-900/65 uppercase">
-            {tabs[spreadIdx]?.num} / 0{totalSpreads} · {tabs[spreadIdx]?.code}
-          </span>
+          {/* Page Spread Dots */}
+          <div className="flex items-center gap-2">
+            {spreadFolios.map((f, idx) => (
+              <button
+                key={f.left}
+                type="button"
+                onClick={() => setSpreadIdx(idx)}
+                className={`cursor-pointer rounded-full px-2.5 py-0.5 font-mono text-[10px] transition-all ${
+                  idx === spreadIdx
+                    ? edition === "admin"
+                      ? "bg-emerald-600 font-bold text-white"
+                      : "bg-sky-600 font-bold text-white"
+                    : "text-sky-900/65 hover:bg-sky-100/80"
+                }`}
+              >
+                {f.left}–{f.right}
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
             disabled={spreadIdx === totalSpreads - 1}
             onClick={() => setSpreadIdx((prev) => Math.min(totalSpreads - 1, prev + 1))}
-            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-white px-3.5 font-mono text-[10.5px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
+            className="aero-aqua-bevel flex h-8 cursor-pointer items-center gap-1 rounded-full border border-sky-300/80 px-4 font-mono text-[11px] font-semibold text-sky-950 transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-35"
           >
-            NEXT ›
+            Next ›
           </button>
-        </div>
+        </footer>
 
-        {/* === 4. FULL-SIZE HOLOGRAPHIC COLLECTOR PASS POPUP === */}
+        {/* === 4. FULL-SIZE HOLOGRAPHIC APPENDIX CARD POPUP === */}
         {certPopup && (
           <div
-            className="animate-backdrop-in absolute inset-0 z-30 flex items-center justify-center bg-sky-950/22 p-4 backdrop-blur-[5px]"
+            className="animate-backdrop-in absolute inset-0 z-30 flex items-center justify-center bg-sky-950/24 p-4 backdrop-blur-[5px]"
             onClick={() => setCertPopup(null)}
           >
             <div
-              className="animate-modal-pop relative w-full max-w-[410px] overflow-hidden rounded-[24px] border-2 border-white bg-gradient-to-br from-white/96 via-sky-100/92 to-emerald-100/88 p-6 shadow-[0_32px_72px_-14px_rgba(12,74,110,0.45),inset_0_2px_2px_#fff]"
+              className="animate-modal-pop relative w-full max-w-[400px] overflow-hidden rounded-[22px] border-2 border-white bg-gradient-to-br from-white/96 via-sky-100/92 to-emerald-100/88 p-6 shadow-[0_32px_72px_-14px_rgba(12,74,110,0.45),inset_0_2px_2px_#fff]"
               onClick={(e) => e.stopPropagation()}
             >
               <div
@@ -1389,19 +1441,18 @@ export function ManualModal({
                 <div className="flex items-center justify-between font-mono text-[9.5px] font-bold text-sky-900">
                   <span className="rounded-full border border-white bg-white/85 px-2.5 py-0.5 uppercase">
                     {certPopup.kind === "architect"
-                      ? "MASTER ARCHITECT PASS"
-                      : "OFF-GRID RESIDENT PASS"}
+                      ? "EDITOR · ARCHITECT PASS"
+                      : "SPECIAL APPENDIX PASS"}
                   </span>
                   <span>{certPopup.serialNo}</span>
                 </div>
 
                 <div className="mt-4 flex items-center gap-3.5">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white bg-white/85 shadow-sm">
-                    <Image
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
                       src="/images/guestbook-apple-blue.png"
-                      alt="Glass Emblem"
-                      width={42}
-                      height={52}
+                      alt="Apple Emblem"
                       className="h-11 w-auto object-contain"
                     />
                   </div>
@@ -1415,8 +1466,8 @@ export function ManualModal({
 
                 <p className="mt-4 text-xs leading-relaxed font-normal text-sky-950/90">
                   {certPopup.kind === "architect"
-                    ? "이 홀로그램 패스는 SUGARFREEHOUSE 2층 유리 비치 빌라의 최고 건축가 권한을 증명합니다. 오늘도 백업과 함께 맑은 로컬호스트 되세요."
-                    : "이 홀로그램 패스는 귀하가 백일몽 OS의 모든 신호를 통과한 정식 무가당 입주민임을 증명합니다. 와이파이가 닿는 날이면 언제든 다시 놀러 오세요."}
+                    ? "SUGARFREE ZINE 창간호 특별 부록 — 본 카드는 2층 유리 비치 빌라 편집장의 최고 권한을 증명합니다. 월 1회 JSON 백업과 함께 평온한 개발 되세요."
+                    : "SUGARFREE ZINE 창간호 특별 부록 — 귀하는 이 유리온실의 모든 페이지를 훔쳐본 정식 입주민입니다. 와이파이가 닿는 날 다시 놀러 오세요."}
                 </p>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-white/95 bg-white/65 p-2.5 text-center font-mono text-[10px]">
