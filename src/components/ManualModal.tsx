@@ -54,15 +54,15 @@ const ASCII_WAVE_BG = [
   " ~ = + * * + = ~ : ~ = + * * + = ~ : ~ = + * * + = ~ : ~ = + ",
 ].join("\n");
 
-const FORTUNE_SLIPS = [
-  "우측 상단 ×를 누르면 고민 대신 위젯이 전부 수증기처럼 증발합니다.",
-  "수분 섭취를 잊지 마세요. 이 집은 당분 0.00g 탄산수로 돌아갑니다.",
-  "파란 유리 사과에 남긴 글은 승인 없이 바로 벽에 붙습니다.",
-  "Reading Archive 우상단 Shelf 버튼을 누르면 책등이 쪽수만큼 두꺼워집니다.",
-  "원래 찾으면 안 되는 주소였는데, 와이파이가 여기까지 닿아버렸습니다.",
-  "알고리즘에게 여기 왔다고 말하지 마세요. 검색엔진 출입금지 구역입니다.",
-  "P.06 아이팟 트랙을 누르면 잡지 안에서 진짜 노래가 바로 나옵니다.",
-  "만지지는 말고, 다 구경해. (단, 파란 사과는 마음껏 눌러도 됩니다.)",
+const HOUSE_WHISPER_TIPS = [
+  "2층 서재에 들어섰다면 목록에서 멈추지 말 것. 우측 상단의 Shelf 버튼을 누르는 순간, 책의 실제 쪽수만큼 두꺼워지는 투명 유리 책장이 눈앞에 펼쳐지니까요.",
+  "영화 아카이브의 바깥 목록엔 의도적으로 포스터를 숨겨두었습니다. 궁금한 제목을 가볍게 눌러 안으로 들어갈 것—주얼케이스 속 진짜 포스터는 호기심 있는 방문자에게만 허락됩니다.",
+  "영화 상세 화면의 ‘↻ ×N’ 표식을 그냥 지나치는 건 하수의 방식. 유독 숫자가 높은 작품 하나쯤은, 주인이 계절마다 꺼내 입는 빈티지 코트 같은 존재입니다.",
+  "데스크톱 우측 상단의 작은 × 버튼을 눌러보셨나요? 화면을 채우던 위젯들이 수증기처럼 흩어지고, 오직 투명한 하늘과 창문만 남는 완벽한 휴식이 시작됩니다.",
+  "이 페이지 옆, P.06의 아이팟 트랙 리스트는 단순한 장식이 아닙니다. 제목을 터치해 보세요. 잡지를 넘기며 바로 흐르는 사운드트랙만큼 근사한 부록도 드무니까요.",
+  "식당 아카이브의 ‘Want to Try’ 탭은 일종의 미식 예고편. 상세 화면의 Open Map ↗을 따라가면 주인이 몰래 찜해둔 골목의 좌표까지 우아하게 훔쳐볼 수 있습니다.",
+  "파란 유리 사과 방명록에 인사를 남기는 건 언제든 환영입니다. 단, 번잡한 링크 대신 짧은 문장 하나만 얹어둘 것—이 유리온실은 오직 취향으로만 대화하니까요.",
+  "오른쪽 위 ‘Updates’ 위젯에서 ‘+5’를 눌러보세요. 어제와 오늘, 이 집의 어느 유리창이 새로 닦였는지 가장 정직한 공사 일지가 거기 숨어 있습니다.",
 ] as const;
 
 const GUEST_FILE_DROPDOWN = [
@@ -250,8 +250,10 @@ export function ManualModal({
       count: `${stats.moviesCount}편`,
       img: "/images/manual/cd-disc.webp",
       storageKey: "sugarfreehouse_movies_v1",
-      guestNote: "목록에서는 포스터를 숨겨두었습니다. 제목을 눌러 안으로 들어가야 유리 케이스와 긴 감상문이 열립니다.",
-      adminNote: "Watched/Watchlist 2탭 · 재관람(+1) · 영구 무드 태그. 4a단계 Supabase movies 이관 예정.",
+      guestNote:
+        "바깥 목록에서는 스포일러처럼 포스터를 살짝 숨겨두었어요. 궁금한 영화 제목을 클릭해 안으로 들어가면, 투명 주얼케이스 속 포스터와 주인이 적어둔 긴 감상문·재관람 기록까지 천천히 구경하실 수 있습니다.",
+      adminNote:
+        "Watched / Watchlist 2개 탭과 재관람(+1), 무드 태그가 열려 있어요. 새 영화를 기록하거나 포스터를 올리면 로컬에 자동 저장되며, 추후 4a단계에서 Supabase로 그대로 옮길 예정입니다.",
     },
     reading: {
       floor: "2F · SHELF",
@@ -260,8 +262,10 @@ export function ManualModal({
       count: `${stats.booksCount}권`,
       img: "/images/manual/mint-soap.webp",
       storageKey: "sugarfreehouse_books_v1",
-      guestNote: "팝업 우상단 Shelf 아이콘을 누르면 쪽수에 비례해 두께가 달라지는 투명 유리 책장이 펼쳐집니다.",
-      adminNote: "Finished/Reading/To Read 3탭 · 밑줄 인용구 · 원클릭 상태 전환. 4a단계 books 이관 예정.",
+      guestNote:
+        "목록으로 훑어보는 것도 좋지만, 팝업 오른쪽 위의 Shelf(책장) 버튼을 꼭 눌러보세요. 실제 책 쪽수에 맞춰 두께가 달라지는 투명 유리 책등이 나란히 펼쳐지고, 밑줄 그어둔 문장들도 함께 읽으실 수 있답니다.",
+      adminNote:
+        "Finished / Reading / To Read 3개 탭과 원클릭 상태 전환, 밑줄 인용구 기록을 지원해요. (로컬 저장 키: sugarfreehouse_books_v1)",
     },
     dining: {
       floor: "1F · TABLE",
@@ -270,8 +274,10 @@ export function ManualModal({
       count: `${stats.foodsCount}곳`,
       img: "/images/manual/green-grapes.webp",
       storageKey: "sugarfreehouse_foods_v1",
-      guestNote: "사진 비율을 1픽셀도 자르지 않는 0칼로리 메뉴판. Open Map ↗ 링크로 실제 골목 좌표까지 연결됩니다.",
-      adminNote: "Cards↔Index 뷰 · nofollow 지도 링크 완료. 4a단계 동네/날짜 항목별 비공개 옵션 추가 예정.",
+      guestNote:
+        "다녀온 카페와 식당을 사진 비율 하나 자르지 않고 그대로 담아둔 0칼로리 메뉴판이에요. 마음에 드는 곳을 발견하면 상세 화면의 Open Map ↗ 버튼을 눌러 실제 골목 위치까지 바로 확인하실 수 있어요.",
+      adminNote:
+        "Cards↔Index 전환과 외부 지도 링크(nofollow)가 적용되어 있어요. 추후 4a단계에서 동네·방문일별 공개 여부를 선택하는 옵션이 추가될 예정입니다.",
     },
     upcoming: {
       floor: "1F·2F · ?????",
@@ -280,8 +286,10 @@ export function ManualModal({
       count: "6종 대기",
       img: "/images/manual/ufo-silver.webp",
       storageKey: "NEXT: My Recipes → 3D .glb → 2호점",
-      guestNote: "주방 레시피, 파우더룸 향수, 작업실 스크랩, 드레스룸 옷장, 침실 새벽 메모, 그리고 2층 유리 빌라 3D 본체가 준비 중입니다.",
-      adminNote: "다음 제작은 1F KitchenBar 'My Recipes'! 새 아카이브 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
+      guestNote:
+        "지금은 3개의 방이 먼저 열려 있고, 나머지 6개 공간은 천천히 해동 중이에요. 주방 레시피 북, 파우더룸 향수, 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 그리고 2층 유리 빌라 3D 공간까지 차례대로 채워질 예정입니다.",
+      adminNote:
+        "다음으로 만들 공간은 1F KitchenBar '내 레시피 북(My Recipes)'이에요. 새 아카이브를 열 때마다 LOCAL_BACKUP_KEYS와 이 P.04 방 안내도 함께 업데이트해 주세요.",
     },
   };
 
@@ -505,12 +513,6 @@ export function ManualModal({
 
                 {/* Mixed-Typography Cover Headline (Instrument Serif + Yareu KR + Real CD PNG) */}
                 <div className="relative mt-6">
-                  {edition === "admin" && (
-                    <span className="mb-1.5 inline-block -rotate-2 border-2 border-emerald-600/80 px-2 py-0.5 font-mono text-[10px] font-bold tracking-widest text-emerald-700">
-                      EDITOR&apos;S PROOF · 승인됨
-                    </span>
-                  )}
-
                   <h3 className="font-display text-[44px] leading-[0.9] font-normal tracking-tight text-sky-950 sm:text-[52px]">
                     <span className="block">SUGAR FREE</span>
                     <span className="mt-1 flex items-center gap-0.5">
@@ -894,31 +896,31 @@ export function ManualModal({
                     })}
                   </div>
 
-                  <div className="mt-3 flex items-start gap-3 border-l-2 border-sky-500 bg-white/70 p-2.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-mono text-[9.5px] font-semibold text-sky-800">
+                  {/* Friendly Translucent Glass Speech Bubble */}
+                  <div className="relative mt-5 rounded-[20px] border border-sky-300/75 bg-gradient-to-b from-white/92 to-sky-50/80 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_6px_18px_-10px_rgba(14,116,144,0.22)]">
+                    {/* Speech Bubble Pointer Tail */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-2 left-8 h-3.5 w-3.5 rotate-45 border-t border-l border-sky-300/75 bg-white"
+                    />
+                    <div className="relative z-10 flex items-center justify-between gap-2">
+                      <p className="font-mono text-[9.5px] font-semibold tracking-wider text-sky-800/85">
                         {edition === "admin"
-                          ? `STORAGE KEY: ${activeRoom.storageKey}`
-                          : `EDITOR'S NOTE · ${activeRoom.floor}`}
+                          ? `KEY · ${activeRoom.storageKey}`
+                          : `ROOM GUIDE · ${activeRoom.name} (${activeRoom.floor})`}
                       </p>
-                      <p className="mt-1 text-[11.5px] leading-relaxed text-sky-950/90">
-                        {edition === "admin" ? activeRoom.adminNote : activeRoom.guestNote}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => jumpTo(onEnterHouse)}
+                        className="shrink-0 cursor-pointer font-mono text-[9.5px] font-semibold text-sky-700 underline decoration-sky-400/70 underline-offset-2 hover:text-sky-950"
+                      >
+                        빌라 들어가기 ↗
+                      </button>
                     </div>
+                    <p className="relative z-10 mt-1.5 text-[11.8px] leading-[1.75] font-normal text-sky-950/90">
+                      {edition === "admin" ? activeRoom.adminNote : activeRoom.guestNote}
+                    </p>
                   </div>
-                </div>
-
-                <div className="relative z-10 mt-4 flex items-center justify-between gap-2 bg-gradient-to-r from-lime-200/90 via-emerald-200/85 to-sky-200/85 px-3.5 py-2 text-sky-950">
-                  <div className="font-mono text-[10.5px] font-bold tracking-wider">
-                    ROOMS 4 U : <span className="font-normal">1F TV · 2F SHELF · 1F TABLE</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => jumpTo(onEnterHouse)}
-                    className="cursor-pointer font-mono text-[10.5px] font-bold text-[#1d4ed8] underline underline-offset-2 hover:text-sky-950"
-                  >
-                    빌라 입장 ↗
-                  </button>
                 </div>
               </section>
             </div>
@@ -991,31 +993,31 @@ export function ManualModal({
                   </div>
                 </div>
 
-                {/* Interactive Fortune Paper Slip */}
+                {/* Interactive Vogue-Style Secret House Tip */}
                 <div className="mt-5">
                   <div className="flex items-center justify-between font-mono text-[9.5px] text-sky-900/60">
                     <span>
-                      LUCKY PAPER SLIP · #{fortuneIdx + 1} / {FORTUNE_SLIPS.length}
+                      HOUSE WHISPER · TIP #{fortuneIdx + 1} / {HOUSE_WHISPER_TIPS.length}
                     </span>
                     <button
                       type="button"
-                      onClick={() => setFortuneIdx((i) => (i + 1) % FORTUNE_SLIPS.length)}
+                      onClick={() => setFortuneIdx((i) => (i + 1) % HOUSE_WHISPER_TIPS.length)}
                       className="cursor-pointer font-semibold text-[#1d4ed8] underline underline-offset-2 hover:text-sky-600"
                     >
-                      새 쪽지 뽑기 ↻
+                      다음 비밀 팁 ↻
                     </button>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setFortuneIdx((i) => (i + 1) % FORTUNE_SLIPS.length)}
-                    className="mt-1.5 flex w-full cursor-pointer items-center justify-between gap-3 border border-sky-900/20 bg-white px-4 py-2.5 text-left shadow-[2px_3px_0_rgba(14,116,144,0.12)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+                    onClick={() => setFortuneIdx((i) => (i + 1) % HOUSE_WHISPER_TIPS.length)}
+                    className="mt-1.5 flex w-full cursor-pointer items-start justify-between gap-3 border border-sky-900/20 bg-white px-4 py-2.5 text-left shadow-[2px_3px_0_rgba(14,116,144,0.12)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
                   >
-                    <span className="h-3 w-1 shrink-0 bg-sky-500" />
-                    <span className="flex-1 text-xs font-medium text-sky-950">
-                      {FORTUNE_SLIPS[fortuneIdx]}
+                    <span className="mt-1 h-3 w-1 shrink-0 bg-sky-500/75" />
+                    <span className="flex-1 text-[11.5px] leading-[1.68] font-normal text-sky-950">
+                      {HOUSE_WHISPER_TIPS[fortuneIdx]}
                     </span>
-                    <span className="font-mono text-[9px] text-sky-900/45">
-                      {String(fortuneIdx + 11).padStart(2, "0")}
+                    <span className="mt-0.5 shrink-0 font-mono text-[9px] text-sky-900/45">
+                      {String(fortuneIdx + 1).padStart(2, "0")}
                     </span>
                   </button>
                 </div>
@@ -1055,13 +1057,6 @@ export function ManualModal({
                         className="h-32 w-auto -rotate-3 object-contain drop-shadow-[0_14px_18px_rgba(12,74,110,0.25)]"
                       />
                     </button>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/images/manual/blue-ice.webp"
-                      alt="Blue Ice"
-                      loading="lazy"
-                      className="relative z-20 -ml-5 mt-12 h-14 w-auto object-contain drop-shadow-md"
-                    />
                   </div>
 
                   {/* Live Now-Playing Strip */}
@@ -1319,13 +1314,13 @@ export function ManualModal({
                               setPassNotice(null);
                               setTaste((p) => ({ ...p, drink: opt.val }));
                             }}
-                            className={`cursor-pointer border py-1.5 text-center transition-colors ${
+                            className={`cursor-pointer rounded-[6px] border py-1.5 text-center transition-all ${
                               taste.drink === opt.val
-                                ? "border-sky-500 bg-sky-500 font-bold text-white"
-                                : "border-sky-900/18 bg-white text-sky-950 hover:bg-sky-50"
+                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-semibold text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
+                                : "border-sky-900/15 bg-white/70 text-sky-900/75 hover:border-sky-300/70 hover:bg-white"
                             }`}
                           >
-                            {opt.label}
+                            {taste.drink === opt.val ? `✦ ${opt.label}` : opt.label}
                           </button>
                         ))}
                       </div>
@@ -1345,13 +1340,13 @@ export function ManualModal({
                               setPassNotice(null);
                               setTaste((p) => ({ ...p, time: opt.val }));
                             }}
-                            className={`cursor-pointer border py-1.5 text-center transition-colors ${
+                            className={`cursor-pointer rounded-[6px] border py-1.5 text-center transition-all ${
                               taste.time === opt.val
-                                ? "border-sky-500 bg-sky-500 font-bold text-white"
-                                : "border-sky-900/18 bg-white text-sky-950 hover:bg-sky-50"
+                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-semibold text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
+                                : "border-sky-900/15 bg-white/70 text-sky-900/75 hover:border-sky-300/70 hover:bg-white"
                             }`}
                           >
-                            {opt.label}
+                            {taste.time === opt.val ? `✦ ${opt.label}` : opt.label}
                           </button>
                         ))}
                       </div>
@@ -1371,13 +1366,13 @@ export function ManualModal({
                               setPassNotice(null);
                               setTaste((p) => ({ ...p, room: opt.val }));
                             }}
-                            className={`cursor-pointer border py-1.5 text-center transition-colors ${
+                            className={`cursor-pointer rounded-[6px] border py-1.5 text-center transition-all ${
                               taste.room === opt.val
-                                ? "border-sky-500 bg-sky-500 font-bold text-white"
-                                : "border-sky-900/18 bg-white text-sky-950 hover:bg-sky-50"
+                                ? "border-sky-400/80 bg-gradient-to-b from-white via-sky-100/90 to-cyan-100/85 font-semibold text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.18)]"
+                                : "border-sky-900/15 bg-white/70 text-sky-900/75 hover:border-sky-300/70 hover:bg-white"
                             }`}
                           >
-                            {opt.label}
+                            {taste.room === opt.val ? `✦ ${opt.label}` : opt.label}
                           </button>
                         ))}
                       </div>
