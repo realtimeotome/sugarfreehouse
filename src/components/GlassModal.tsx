@@ -149,7 +149,7 @@ function loadInitialEvents(): EventsByDate {
         id: String(item.id ?? generateRecordId()),
         title: String(item.title ?? ""),
         time: typeof item.time === "string" && item.time ? item.time : undefined,
-        visibility: item.visibility === "private" ? "private" : "public",
+        visibility: item.visibility === "public" ? "public" : "private",
       }));
     }
     return normalized;
@@ -261,7 +261,7 @@ export function GlassModal({
   const [eventsByDate, setEventsByDate] = useState<EventsByDate>(() => loadInitialEvents());
   const [eventInput, setEventInput] = useState("");
   const [eventTimeInput, setEventTimeInput] = useState("");
-  const [eventVisibility, setEventVisibility] = useState<"public" | "private">("public");
+  const [eventVisibility, setEventVisibility] = useState<"public" | "private">("private");
 
   // Updates pagination: show 5 initially, +5 on each "Load more"
   const [visibleUpdatesCount, setVisibleUpdatesCount] = useState(5);

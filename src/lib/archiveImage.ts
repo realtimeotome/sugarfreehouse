@@ -5,7 +5,8 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
 ]);
 
 export const ACCEPTED_IMAGE_INPUT = "image/jpeg,image/png,image/webp";
-export const MAX_IMAGE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB safety cap
+export const MAX_IMAGE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB raw input safety cap
+export const MAX_ENCODED_IMAGE_BYTES = 1 * 1024 * 1024; // ~1 MB post-conversion cap (Vercel/storage safe)
 
 const SAFE_RASTER_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
 
@@ -100,7 +101,22 @@ export async function compressAspectImage(file: File, maxDim = 540): Promise<str
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", 0.78));
+
+        // Verify actual output MIME and enforce ~1 MB post-conversion size cap
+        const qualities = [0.78, 0.64, 0.5];
+        for (const q of qualities) {
+          const encoded = canvas.toDataURL("image/jpeg", q);
+          if (!encoded.startsWith("data:image/jpeg;base64,")) {
+            reject(new Error("Browser failed to encode a safe JPEG image."));
+            return;
+          }
+          const estimatedBytes = Math.ceil(((encoded.length - 23) * 3) / 4);
+          if (estimatedBytes <= MAX_ENCODED_IMAGE_BYTES) {
+            resolve(encoded);
+            return;
+          }
+        }
+        reject(new Error("Compressed image still exceeds 1 MB. Please choose a smaller image."));
       };
       img.src = String(reader.result ?? "");
     };

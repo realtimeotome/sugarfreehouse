@@ -52,6 +52,10 @@ const ibmPlexMono = localFont({
 export const metadata: Metadata = {
   title: "SUGARFREEHOUSE",
   description: "Frutiger Aero & Glassmorphism Personal OS Desktop",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function RootLayout({

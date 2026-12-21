@@ -1275,7 +1275,7 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
                     <a
                       href={activeDetailMapHref}
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel="noopener noreferrer nofollow"
                       className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border border-white/85 bg-white/46 text-xs font-medium text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)] transition-all hover:bg-white/75 active:scale-[0.99]"
                     >
                       <svg

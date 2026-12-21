@@ -140,6 +140,89 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const MAX_RESTORE_TEXT_CHARS = 50_000;
+const MAX_RESTORE_DATA_URL_CHARS = 1_500_000; // ~1.1 MB base64 ceiling
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+const IMAGE_URL_FIELDS = new Set(["posterUrl", "coverUrl", "photoUrl"]);
+const HTTP_URL_FIELDS = new Set(["mapUrl"]);
+
+function isSafeHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function isSafeImageField(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("data:")) {
+    return trimmed.length <= MAX_RESTORE_DATA_URL_CHARS && SAFE_IMAGE_DATA_URL_RE.test(trimmed);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      !parsed.pathname.toLowerCase().endsWith(".svg")
+    );
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeRecordObject(obj: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [field, val] of Object.entries(obj)) {
+    if (typeof val === "string") {
+      if (IMAGE_URL_FIELDS.has(field)) {
+        if (isSafeImageField(val)) clean[field] = val.trim();
+      } else if (HTTP_URL_FIELDS.has(field)) {
+        if (isSafeHttpUrl(val)) clean[field] = val.trim();
+      } else {
+        clean[field] =
+          val.length > MAX_RESTORE_TEXT_CHARS ? val.slice(0, MAX_RESTORE_TEXT_CHARS) : val;
+      }
+    } else if (Array.isArray(val)) {
+      clean[field] = val.map((el) =>
+        isPlainObject(el)
+          ? sanitizeRecordObject(el)
+          : typeof el === "string" && el.length > 200
+            ? el.slice(0, 200)
+            : el,
+      );
+    } else {
+      clean[field] = val;
+    }
+  }
+  return clean;
+}
+
+function sanitizeDatasetValue(key: LocalBackupKey, value: unknown): unknown {
+  if (TAG_ARRAY_KEYS.has(key) && Array.isArray(value)) {
+    return value
+      .map((t) => String(t).trim().toLowerCase().slice(0, 60))
+      .filter(Boolean);
+  }
+  if (RECORD_ARRAY_KEYS.has(key) && Array.isArray(value)) {
+    return value
+      .filter(isPlainObject)
+      .map((item) => sanitizeRecordObject(item));
+  }
+  if (key === "sugarfreehouse_calendar_events_v1" && isPlainObject(value)) {
+    const cleanCal: Record<string, unknown[]> = {};
+    for (const [dateKey, list] of Object.entries(value)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !Array.isArray(list)) continue;
+      cleanCal[dateKey] = list
+        .filter(isPlainObject)
+        .map((ev) => sanitizeRecordObject(ev));
+    }
+    return cleanCal;
+  }
+  return value;
+}
+
 function validateDatasetShape(key: LocalBackupKey, value: unknown): boolean {
   if (key === "sugarfreehouse_calendar_events_v1") {
     if (!isPlainObject(value)) return false;
@@ -282,8 +365,11 @@ export function restoreLocalBackupJson(
       };
     }
 
+    const sanitizedIncoming = sanitizeDatasetValue(key, value);
     const nextValue =
-      mode === "merge" ? mergeDatasetValue(key, readExistingParsed(key), value) : value;
+      mode === "merge"
+        ? mergeDatasetValue(key, readExistingParsed(key), sanitizedIncoming)
+        : sanitizedIncoming;
     preparedEntries.push([key, JSON.stringify(nextValue)]);
   }
 
