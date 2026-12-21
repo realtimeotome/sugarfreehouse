@@ -11,6 +11,8 @@ export const LOCAL_BACKUP_KEYS = [
   "sugarfreehouse_food_custom_tags_v1",
   "sugarfreehouse_recipes_v1",
   "sugarfreehouse_recipe_custom_tags_v1",
+  "sugarfreehouse_beauty_v1",
+  "sugarfreehouse_beauty_custom_tags_v1",
   "sugarfreehouse_calendar_events_v1",
   "sugarfreehouse_guestbook_v1",
 ] as const;
@@ -153,6 +155,7 @@ const RECORD_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_books_v1",
   "sugarfreehouse_foods_v1",
   "sugarfreehouse_recipes_v1",
+  "sugarfreehouse_beauty_v1",
   "sugarfreehouse_guestbook_v1",
 ]);
 
@@ -161,6 +164,7 @@ const TAG_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_book_custom_tags_v1",
   "sugarfreehouse_food_custom_tags_v1",
   "sugarfreehouse_recipe_custom_tags_v1",
+  "sugarfreehouse_beauty_custom_tags_v1",
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

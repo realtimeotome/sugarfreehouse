@@ -15,6 +15,7 @@ export interface ManualStats {
   booksCount: number;
   foodsCount: number;
   recipesCount: number;
+  beautyCount: number;
 }
 
 interface ManualModalProps {
@@ -29,7 +30,7 @@ interface ManualModalProps {
 
 type ManualEdition = "guest" | "admin";
 type CatalogKey = "ipod" | "apple" | "key" | "water";
-type RoomKey = "cinema" | "reading" | "dining" | "recipes" | "upcoming";
+type RoomKey = "cinema" | "reading" | "dining" | "recipes" | "beauty" | "upcoming";
 
 interface TasteSelection {
   drink: "FIZZ" | "STILL" | null;
@@ -83,7 +84,7 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "남은 아카이브 5종 완성 (다음: 1F Beauty & Scent)" },
+  { id: "stage1", stage: "1단계", text: "남은 아카이브 4종 + 거울 루틴 팝업 완성" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
@@ -163,7 +164,11 @@ export function ManualModal({
 
   const totalSpreads = 4;
   const totalLogs =
-    stats.moviesCount + stats.booksCount + stats.foodsCount + stats.recipesCount;
+    stats.moviesCount +
+    stats.booksCount +
+    stats.foodsCount +
+    stats.recipesCount +
+    stats.beautyCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
   const storagePercentExact = Math.min(100, (storageInfo.usedKb / 5000) * 100);
@@ -189,6 +194,12 @@ export function ManualModal({
       return {
         bar: "bg-gradient-to-b from-cyan-300 via-teal-300 to-teal-400/90",
         dot: "bg-teal-400",
+      };
+    }
+    if (key.includes("beauty")) {
+      return {
+        bar: "bg-gradient-to-b from-sky-200 via-cyan-200 to-indigo-200/90",
+        dot: "bg-cyan-300",
       };
     }
     if (key.includes("recipe")) {
@@ -330,17 +341,29 @@ export function ManualModal({
       adminNote:
         "My Kitchen/Want to Cook 2탭 · 줄바꿈 복붙 재료/순서 · My Twist · +1 Cooked · nofollow 출처 링크 지원. (키: sugarfreehouse_recipes_v1)",
     },
+    beauty: {
+      floor: "1F · VANITY",
+      name: "뷰티 · 향수",
+      en: "Beauty & Scent",
+      count: `${stats.beautyCount}개`,
+      img: "/images/cutouts/pastel-soaps-stack.webp",
+      storageKey: "sugarfreehouse_beauty_v1",
+      guestNote:
+        "1층 파우더룸에 진열된 향수, 스킨케어, 메이크업, 바디·헤어 기록장이에요. 지금 쓰는 선반(On Shelf)부터 다 비운 공병(Empties), 위시리스트까지 향 인상과 재구매 평을 함께 훑어볼 수 있어요.",
+      adminNote:
+        "On Shelf / Empties / Wishlist 3탭 · 심플 Scent 기록 · 재구매 판정 · 공병 수(+1 Bottle) · nofollow 링크 지원. (키: sugarfreehouse_beauty_v1)",
+    },
     upcoming: {
       floor: "1F·2F · ?????",
-      name: "해동 중인 5개 구역",
+      name: "해동 중인 4개 구역 + 거울 루틴",
       en: "Defrosting Rooms",
-      count: "5종 대기",
+      count: "4종+ 대기",
       img: "/images/manual/ufo-silver.webp",
-      storageKey: "NEXT: Beauty & Scent → 3D .glb → 2호점",
+      storageKey: "NEXT: VanityMirror 루틴 · Scrapbook · Closet · Night Notes",
       guestNote:
-        "지금은 4개의 방이 열려 있고, 나머지 5개 공간은 천천히 해동 중이에요. 파우더룸 향수, 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 그리고 2층 유리 빌라 3D 본체까지 차례대로 채워질 예정입니다.",
+        "지금은 5개의 방이 열려 있고, 나머지 공간들은 천천히 해동 중이에요. 파우더룸 거울 데일리 루틴, 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 그리고 2층 유리 빌라 3D 본체까지 차례대로 열릴 예정입니다.",
       adminNote:
-        "다음으로 만들 공간은 1F PowderVanity '뷰티 · 향수 & 루틴(Beauty & Scent)'이에요. 새 아카이브를 열 때마다 LOCAL_BACKUP_KEYS와 이 P.04 방 안내도 함께 업데이트해 주세요.",
+        "다음 후보: 1F VanityMirror(거울 클릭 데일리 루틴 팝업) 또는 2F WorkDesk 스크랩북. 새 아카이브 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
     },
   };
 
@@ -913,7 +936,7 @@ export function ManualModal({
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        THE GLASS ROOMS · 4 / 9 OPEN
+                        THE GLASS ROOMS · 5 / 9 OPEN
                       </span>
                       <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
@@ -924,7 +947,7 @@ export function ManualModal({
 
                   {/* Inner Scrollable Room List (fills full middle band; keeps header & speech bubble pinned) */}
                   <div className="aero-scroll mt-2 max-h-[340px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1 md:max-h-none">
-                    {(["cinema", "reading", "dining", "recipes", "upcoming"] as const).map((rk) => {
+                    {(["cinema", "reading", "dining", "recipes", "beauty", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
                       return (
@@ -1324,22 +1347,26 @@ export function ManualModal({
                   </div>
 
                   {/* Live Counts Strip */}
-                  <div className="mt-3.5 grid grid-cols-4 gap-1.5 border-b border-sky-900/15 pb-3.5 text-center font-mono">
+                  <div className="mt-3.5 grid grid-cols-5 gap-1.5 border-b border-sky-900/15 pb-3.5 text-center font-mono">
                     <div className="border border-sky-900/15 bg-white/75 py-2">
-                      <p className="text-[8.5px] text-sky-900/55">CINEMA</p>
+                      <p className="text-[8px] text-sky-900/55">CINEMA</p>
                       <p className="font-display text-2xl text-sky-950">{stats.moviesCount}</p>
                     </div>
                     <div className="border border-sky-900/15 bg-white/75 py-2">
-                      <p className="text-[8.5px] text-sky-900/55">READING</p>
+                      <p className="text-[8px] text-sky-900/55">READING</p>
                       <p className="font-display text-2xl text-sky-950">{stats.booksCount}</p>
                     </div>
                     <div className="border border-sky-900/15 bg-white/75 py-2">
-                      <p className="text-[8.5px] text-sky-900/55">DINING</p>
+                      <p className="text-[8px] text-sky-900/55">DINING</p>
                       <p className="font-display text-2xl text-sky-950">{stats.foodsCount}</p>
                     </div>
                     <div className="border border-sky-900/15 bg-white/75 py-2">
-                      <p className="text-[8.5px] text-sky-900/55">RECIPES</p>
+                      <p className="text-[8px] text-sky-900/55">RECIPES</p>
                       <p className="font-display text-2xl text-sky-950">{stats.recipesCount}</p>
+                    </div>
+                    <div className="border border-sky-900/15 bg-white/75 py-2">
+                      <p className="text-[8px] text-sky-900/55">BEAUTY</p>
+                      <p className="font-display text-2xl text-sky-950">{stats.beautyCount}</p>
                     </div>
                   </div>
 
