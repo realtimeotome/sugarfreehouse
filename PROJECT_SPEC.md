@@ -6,7 +6,7 @@
 
 ## 0. 현재 진행 현황 & 다음 할 일 *(매 기능 완료 · 커밋 시 최상단 갱신)*
 
-> **마지막 업데이트**: 2026.12.21 (KST) · **현재 단계**: **1단계 — 내부 대형 아카이브 UI 제작 (3 / 9 완료)** · **저장 방식**: 로컬 `localStorage` 임시 운영 (UUID · 쓰기 실패 롤백 · `Merge` JSON 백업/복구 + URL/길이 검증 적용)
+> **마지막 업데이트**: 2026.12.22 (KST) · **현재 단계**: **1단계 — 내부 대형 아카이브 UI 제작 (3 / 9 완료)** · **저장 방식**: 로컬 `localStorage` 임시 운영 (UUID · 쓰기 실패 롤백 · `Merge` JSON 백업/복구 + URL/길이 검증 적용)
 
 ### 서비스 성격과 보안 수준 *(기준 전제)*
 - **운영 목적**: 개인 백업 및 자기만족용 아카이브. 소수 지인(인스타그램 맞팔 등)에게만 공유하며 검색 노출은 원하지 않음(`noindex` 적용).
@@ -45,8 +45,8 @@
    - [ ] **4a**: Supabase 스키마·RLS(`public.is_owner()` 단일화, 방명록 즉시 공개 + 서버 API 경유, 캘린더 `is_public default false`, 방문자 RPC `anon` 권한 회수)·관리자 Auth(가입 차단 전 계정 생성 + MFA) 로컬 검증
    - [ ] **4b**: Cloudflare R2 일원화(버킷·서버 전용 키, 이미지 1080px WebP/Safari JPEG 폴백 + 변환 후 ~1MB, MP3·GLB 이전, \$1 청구 알림)
    - [ ] **4c**: Vercel `icn1` 첫 Preview 빌드(Linux 대소문자·파일명 검증), Private GitHub `Updates` 읽기 토큰(만료일 달력 기재)·5분 캐시·본문 비노출, M1 Air·iPad Air Safari 최종 검수
-5. **5단계 · 2호점 (`my-cyworld-chat`) & 2F `SecretPortal` 연결**
-   - [ ] 별도 폴더·저장소·Vercel·Supabase 프로젝트로 분리 구축 (Supabase Auth MFA 또는 Vercel Authentication 우선 검토, OpenRouter ZDR/공식 API)
+5. **5단계 · 2호점 (`my-cyworld-chat`) & 2F `SecretPortal` 연결** *(상세 명세: 아래 10번 섹션)*
+   - [ ] 별도 폴더·저장소·Vercel·Supabase 프로젝트로 분리 구축 (Marinara-Engine 롤플레잉 체제 참고·독자 구현: JSON/PNG 카드 V2, Protected Tail 캐시 보호 요약, 양방향 문단별 번역·앞문맥·단어장, NAI 삽화, OpenRouter/NAI 잔액·턴별 캐싱 영수증)
 
 ---
 
@@ -231,7 +231,7 @@
 | **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`)<br>• 관리자 계정 먼저 생성 후 회원가입 비활성화 + MFA 권장, **`public.is_owner()` 단일화**(`app_admins` 이중 제거)<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 **즉시 공개(본인 결정)** + 서버 API 경유(글자 수 제한·관리자 단독 삭제), 방문자 RPC `anon` 권한 회수, `{ online, country }` Heartbeat<br>• *완료 기준*: 로컬에서 비로그인/로그인 전환 시 읽기·쓰기·비공개 격리가 DB 레벨에서 통과 | 예정 |
 | **4b단계** | **Cloudflare R2 업로드 & 에셋 이전** | • 버킷 전용·서버 전용 R2 키 발급, 월 \$1 청구 알림 설정<br>• 이미지 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증, 비공개 이미지는 공개 R2 버킷 금지<br>• MP3 6곡(30.7MB)·`.glb` R2 이전 및 `public/audio/` 제거, DB에는 URL만 저장<br>• *완료 기준*: 이미지·MP3·GLB가 R2에서 정상 로드되고 DB에는 URL만 저장 | 예정 |
 | **4c단계** | **Vercel 배포 · 보안 헤더 · Updates 연동** | • Vercel(`icn1` Seoul) 첫 Preview 빌드(Linux 대소문자·파일명 검증)<br>• `noindex` + 기본 보안 헤더 확인, 엄격 CSP는 배포 후 선택(`Report-Only` 먼저)<br>• Private GitHub `Updates` 서버 전용 읽기 토큰(만료일 달력 기재) + 5분 CDN 캐시 + 커밋 본문 비노출 + 프로덕션 폴링 제거<br>• 파비콘, OG, M1 Air·iPad Air Safari 최종 검수<br>• *완료 기준*: 실배포 URL에서 전 기능 동작, `noindex` 헤더 확인, 비공개 저장소 Updates 정상 표시 | 예정 |
-| **5단계** | **2호점(`my-cyworld-chat`) & 비밀 포털** | • **별도 폴더(`port 3001`, `cyworld_*` 쿠키) + 별도 GitHub + 별도 Vercel + 별도 Supabase 프로젝트(`ap-northeast-2`)**<br>• 자체 비밀번호 시스템 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(Hobby 프로덕션 지원 여부 직접 확인)* + 세션 쿠키 서명·만료·로그아웃 서버 무효화 + `noindex`<br>• AI API는 OpenRouter ZDR(도구·웹검색 끄기) 또는 공식 1차 API + 월간 달러 하드캡 + 대화 보관 기간·전체 삭제·AI 응답 안전 표시<br>• 1호점 관리자 로그인 시에만 2F `SecretPortal` 노출 (2호점 직접 URL 접속 시에도 독립 인증 필수) | 예정 |
+| **5단계** | **2호점(`my-cyworld-chat`) & 비밀 포털** | • **별도 폴더(`port 3001`, `cyworld_*` 쿠키) + 별도 GitHub + 별도 Vercel + 별도 Supabase 프로젝트(`ap-northeast-2`)**<br>• 자체 비밀번호 시스템 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(Hobby 프로덕션 지원 여부 직접 확인)* + 세션 쿠키 서명·만료·로그아웃 서버 무효화 + `noindex`<br>• 롤플레잉 전용 독자 엔진(상세: **10번 섹션** — JSON/PNG 카드 V2, Protected Tail 요약, 양방향 문단별 번역·단어장, NAI 삽화, OpenRouter/NAI 잔액 & 턴별 캐싱 영수증)<br>• 1호점 관리자 로그인 시에만 2F `SecretPortal` 노출 (2호점 직접 URL 접속 시에도 독립 인증 필수) | 예정 |
 
 ---
 
@@ -299,4 +299,85 @@
 - **Supabase Free**: 프로젝트 2개, DB 500MB / Storage 1GB / Egress 5GB+5GB(캐시). **7일 미활동 시 자동 일시중지**(약 1주 전 경고 메일, 대시보드 방문·API 호출로 방지, 90일 내 재개, 이후 백업 내려받아 새 프로젝트 이전).
 - **Cloudflare R2 (Standard)**: 저장 10GB / Class A 100만 회 / Class B 1,000만 회 무료, **Egress 영구 \$0** *(카드 등록 필수 + 초과 시 저장 \$0.0185/GB·월 등 종량 과금 → 월 \$1 청구 알림 필수. **확인 필요**: R2 커스텀 도메인 연결 시 DNS를 Cloudflare에서 관리해야 하는지 여부)*.
 - **Vercel Hobby**: Fast Data Transfer 100GB / Fast Origin Transfer 10GB (초과 시 일시정지, 서버 함수 요청 본문 기본 한도 **4.5MB**).
+
+---
+
+## 10. 2호점 (`my-cyworld-chat`) 롤플레잉 전용 AI 채팅 상세 설계 명세 *(5단계 기준)*
+
+1호점(`SUGARFREEHOUSE`)과는 완전히 분리된 별도 로컬 폴더·GitHub·Vercel·Supabase 프로젝트로 구축하며, 기존 사용하던 `Pasta-Devs/Marinara-Engine`의 **롤플레잉 핵심 체제만 개념적으로 참고**해 백지부터 독자 구현한다.
+
+### 10.1 설계 원칙 · 라이선스 · 제외 범위
+- **라이선스 준수 (`AGPL-3.0` 비오염)**: Marinara-Engine의 소스코드는 일절 복사·재사용하지 않고 기능 구조·UX 흐름만 참고해 독자 코드로 작성한다. UI·디자인·감성은 100% 본인 취향으로 새로 설계한다.
+- **롤플레잉 외 기능 완전 제외**: 게임 모드(전투·파티·인벤토리·퀘스트), 소셜 네트워크(Noodle), 외부 카드 브라우저 크롤러, 로컬 GPU(ComfyUI·로컬 TTS·로컬 LLM), 멀티 에이전트 연쇄 호출은 넣지 않는다.
+- **실행 원칙**: Vercel 서버리스 환경과 비용 효율을 위해 **“메인 롤플레잉 1턴 = 스트리밍(`SSE`) 1회 호출 + 중단(`Abort`) 지원”**을 기본으로 삼는다.
+- **보안 기본선**: 접속 즉시 서버 인증 잠금(Supabase Auth MFA 또는 Vercel Authentication), 모든 API 키(`OpenRouter`, `OpenRouter Management Key`, `NovelAI Persistent Token`, 번역용 API 키)는 서버 환경변수 전용, AI 출력 마크다운/HTML 렌더링 시 반드시 `sanitize` 적용, OpenRouter ZDR 사용 시 도구·웹검색 끄기 + 월간 달러 하드캡 설정.
+
+### 10.2 핵심 데이터 모델 & 캐릭터 카드 호환 (`Supabase DB` + `비공개 R2`)
+- **주요 테이블 구성**:
+  - `characters`: 이름, 성격, 시나리오, 시스템 지시문, 다중 첫 인사(`alternate_greetings[]`), 대화 예시, 기본 스프라이트/아바타 R2 경로, 카드 메타데이터
+  - `personas`: 방/상황별로 교체 가능한 내 프로필(이름, 외모, 설정, 아바타)
+  - `lorebooks`: 상시 주입 / 1차·2차 키워드(`AND`/`NOT` 조건) / 우선순위 / 토큰 예산 상한을 갖춘 세계관 설정집 (글로벌 로어북 + 캐릭터 귀속 `character_book`)
+  - `presets`: 프롬프트 블록 조립 순서(`시스템 → 캐릭터 → 페르소나 → 로어북 → 요약 → 최근 대화 → 작가의 노트`) + 모델 파라미터(`temperature`, `top_p`, `max_tokens` 등) + 컨텍스트 토큰 한도
+  - `glossaries`: **번역 전용 고유명사·용어집 단어장** (캐릭터별·글로벌 분리 가능, 원문 단어 ↔ 고정 번역어 매핑 + 메모/어조 규칙)
+  - `chats` / `messages`: 메시지마다 `content_raw`(영어 원문), `content_translated`(한국어 번역문), `paragraphs_translated[]`(문단별 수정·재번역용), `swipes[]`(다중 답변 배열 + 활성 인덱스), `branch_from_message_id`(대화 분기 기준), `usage_receipt`(턴별 토큰·캐시·비용 JSON), `illustrations[]`(NAI 삽화 R2 URL) 보관
+  - `chat_summaries`: 시간순 확정 요약 블록 목록(커버하는 메시지 범위 ID, 요약 텍스트, 확정 시각)
+- **JSON / PNG 캐릭터 카드 호환**:
+  - SillyTavern · Marinara · RisuAI 표준인 **Character Card V2 (`spec: "chara_card_v2"`) JSON**과 **PNG 메타데이터(`chara` tEXt 청크)** 양쪽의 가져오기(Import)·내보내기(Export)를 단일 파서로 지원한다.
+  - 카드에 내장된 **`alternate_greetings`(다중 첫 인사)**와 **`character_book`(캐릭터 전용 로어북)**까지 한 번에 자동 임포트한다.
+
+### 10.3 핵심 롤플레잉 조작 · 비주얼 연출 · 프롬프트 조립기
+- **기본 조작 5종**: 스와이프(`< 1 / N >`), 특정 시점 대화 분기(`Branch`), 내 말·AI 말 직접 수정(`Edit`), 끊긴 묘사 이어쓰기(`Continue`), 재생성(`Regenerate`).
+- **프롬프트 조립 & 컨텍스트 예산 관리**: 토큰 한도에 도달하면 `시스템 · 캐릭터 · 페르소나 · 발동된 로어북 · 확정 요약 · 작가의 노트`는 우선 보존하고 오래된 대화만 순서대로 제외한다.
+- **정규식 후처리 (`Regex`)**: `<thinking>` 추론 태그 숨기기, 특정 말투/기호 치환, 상태창 블록 파싱용 규칙 세트(전역/캐릭터별 스코프 + 실시간 테스트 칸).
+- **표정 스프라이트 · 배경 · 미니 HUD (추가 API 비용 0원 구조)**:
+  - Marinara처럼 매 턴 보조 AI를 따로 돌리지 않고, 메인 AI 프롬프트에 출력 태그 규칙(예: `[mood:smile] [loc:beach] [time:02:00]`)을 넣고 **정규식으로 즉시 파싱**해 캐릭터 표정 스프라이트·장면 배경·접이식 미니 상태창(`HUD`)을 자동 반영한다.
+
+### 10.4 Marinara식 대화 요약 & 프롬프트 캐싱 보호 방식
+- **Protected Tail(보호 구간) 요약 구조**:
+  - 최근 `N`개 메시지(예: 최근 12~20턴)는 원문 그대로 컨텍스트에 유지하고, 그보다 오래된 메시지 구간만 별도 요약 블록(`chat_summaries`)으로 압축한다.
+  - 요약 완료된 과거 원문은 화면 스크롤에서는 계속 읽을 수 있되, **프롬프트 전송 목록에서는 자동 제외(`hide_from_prompt`)**해 토큰을 절감한다.
+  - 여러 요약 블록을 시간순으로 누적하거나 하나로 병합(Merge)하는 기능, 그리고 요약 전용 경량·저가 모델 별도 지정을 지원한다.
+- **프롬프트 캐싱 보호 규칙 *(핵심)***:
+  - 매 턴 요약문을 조금씩 갱신하면 앞부분 프롬프트가 바뀌어 캐시가 매번 깨진다.
+  - 따라서 **일정 턴 단위(예: 20~30턴마다) 또는 사용자가 수동 요약 버튼을 누를 때만 새 요약 블록을 확정·고정**하고, 그사이 턴에서는 앞부분(시스템+캐릭터+확정 요약)을 1바이트도 바꾸지 않아 **캐시 히트율(Cache Hit)을 극대화**한다.
+
+### 10.5 양방향 자동 번역 · 문단별 수정 · 앞문맥 참조 · 고유명사 단어장
+- **영어 원문 / 한국어 표시문 이중 저장**:
+  - 메인 롤플레잉 AI는 품질과 토큰 효율이 가장 높은 **영어(`content_raw`)로 출력**하고, 다음 턴 컨텍스트와 캐싱에는 항상 영어 원문만 사용한다.
+  - 화면 표시에는 별도 번역 API로 생성한 **한국어(`content_translated`)**를 보여주며, 말풍선마다 **`[한 / EN]` 원문 전환 토글**을 제공한다.
+- **양방향 번역 파이프라인**:
+  1. **유저 입력 (KO → EN, On/Off 스위치)**: 사용자가 한국어로 입력 → 별도 번역 API + 번역 프롬프트 + 단어장(`Glossary`) 적용 → 영어(`content_raw`)로 변환해 메인 AI에 전송 *(원문 한국어도 함께 저장해 화면에서 확인 가능)*.
+  2. **AI 출력 (EN → KO, 자동 실행)**: 메인 AI의 영어 스트리밍 완료 직후 → 별도 번역 API(예: 빠르고 한국어 자연스러운 경량 모델 선택 가능) + **사용자 커스텀 번역 프롬프트**(문체·존댓말/반말·서술 스타일 지정) 호출.
+- **번역 품질 편의 기능 3종**:
+  - **앞선 대화 번역 컨텍스트 참조**: 번역 요청 시 현재 영어 원문만 달랑 보내지 않고, **직전 `K`턴(예: 3~5턴)의 `영어 원문 ↔ 한국어 번역문` 쌍**을 참고 문맥으로 함께 넘겨 캐릭터 말투·호칭·시점·어조가 갑자기 바뀌지 않게 유지한다.
+  - **고유명사 · 용어집 단어장 (`Glossary`)**: 캐릭터 이름, 지명, 애칭, 세계관 고유 용어를 `원문 → 지정 한국어`(및 역방향 `한국어 → 지정 영어`) 표로 등록해 두고, 현재 텍스트에 등장하는 항목만 번역 프롬프트에 자동 주입해 **지정한 단어로만 일관되게 번역**되도록 강제한다.
+  - **문단별 직접 수정 & 문단별 부분 재번역**: 번역된 답변을 문단(`\n\n`) 단위로 분리해 렌더링한다. 어색한 문단 하나만 클릭해 **직접 텍스트를 고쳐 저장**하거나, **해당 문단만 주변 문단 문맥 + 단어장을 붙여 초저비용으로 부분 재번역(`↻`)**할 수 있다(메인 AI 재생성 불필요).
+
+### 10.6 NAI (NovelAI) API 삽화 생성 파이프라인
+- **서버 연동 방식**:
+  - 서버 전용 라우트(`/api/image/nai`)에서 환경변수 `NOVELAI_API_TOKEN`(Persistent API Token)으로 **`https://image.novelai.net/ai/generate-image`** 호출 *(구 `api.novelai.net` 미사용)*.
+  - `nai-diffusion-4.5` / `nai-diffusion-5-full`·`curated`, 해상도·스텝·네거티브 프롬프트·스타일 레퍼런스 프리셋 설정 지원.
+- **생성 → 저장 흐름**:
+  1. 말풍선의 **`삽화 생성` 버튼 클릭** *(NAI 약관 준수: 사람 개입 없는 무인 무한 루프 금지)*
+  2. 현재 장면 텍스트 → (선택) 경량 LLM으로 Danbooru 태그 스타일 영어 프롬프트 초안 생성 → 사용자가 한 줄 수정 후 생성 실행
+  3. 서버가 NAI 응답 `.zip` 압축을 해제해 **비공개 Cloudflare R2**에 저장 후, 해당 말풍선 하단 카드 및 채팅방 전용 갤러리에 연결
+  4. 생성 지연(5~15초)을 고려해 Vercel Route Handler 타임아웃(`maxDuration`)을 넉넉히 설정한다.
+
+### 10.7 API 충전액(잔액) 위젯 & 턴별 캐싱 · 토큰 영수증
+- **턴별 영수증 (`usage_receipt`, 말풍선 하단 미니 뱃지 + 클릭 시 상세 영수증)**:
+  - **OpenRouter 사용 시**: 응답 `usage`의 `prompt_tokens`(인풋), `prompt_tokens_details.cached_tokens`(캐시 히트), `cache_write_tokens`(캐시 쓰기), `completion_tokens`(아웃풋), `reasoning_tokens`(추론), `cost`(실제 USD 청구액)를 그대로 저장.
+  - **공식 API(Anthropic·OpenAI·Gemini 등) 직접 사용 시**: 응답 토큰 수와 내장 모델별 단가표(캐시 읽기/쓰기 단가 포함)로 동일 형식의 영수증을 자동 산출.
+  - **합산 표시**: 한 턴에 발생한 **메인 모델 비용 + 양방향 번역 비용 + (발생 시) 요약 비용**을 항목별로 쪼개고 총액(USD + 환산 원화, 캐시 적중률 `%`)을 한눈에 표시한다.
+- **사이트별 남은 충전액(잔액) 위젯**:
+  - **OpenRouter**: 서버 API에서 별도 환경변수 `OPENROUTER_MANAGEMENT_KEY`로 **`GET https://openrouter.ai/api/v1/credits`** 호출 → 총 충전액(`total_credits_purchased`), 사용액(`total_credits_used`), **남은 잔액(`balance`)** 표시.
+  - **NovelAI**: 서버 API에서 **`GET https://image.novelai.net/user/subscription`** 호출 → 구독 상태 및 **남은 Anlas 잔액** 표시.
+  - **잔액 조회 API 미제공 공식 API**: DB에 기록된 해당 제공사 **월간 `usage_receipt` 누적 사용액**을 자동 합산해 대체 표시한다.
+
+### 10.8 맥북 M1 · 아이패드 에어 UX 원칙 & 단계별 구현 순서
+- **아이패드 터치 UX**: 자주 쓰는 조작(대화·스와이프·문단 수정/재번역·`[한/EN]` 토글·삽화 버튼·영수증·접이식 미니 HUD)만 전면에 배치하고, 무거운 설정(프리셋·로어북·정규식·단어장)은 서랍/별도 탭으로 분리한다. 입력 중인 장문 답장은 `localStorage`에 자동 임시저장해 사파리 탭 리로드 손실을 막는다.
+- **3단계 구축 순서**:
+  - **Phase 1 (핵심 채팅 & 영수증)**: 로그인 잠금 + JSON/PNG 캐릭터 카드 V2 + 페르소나 + 프리셋 조립기 + 스트리밍/스와이프/수정 + OpenRouter/NAI 잔액 위젯 & 턴별 캐싱 영수증 + 나만의 UI.
+  - **Phase 2 (번역 · 로어북 · 연출)**: 양방향 번역(앞문맥 참조 + 단어장 `Glossary` + 문단별 수정·재번역) + 로어북 + 정규식(`Regex`) + 표정/배경/미니 HUD.
+  - **Phase 3 (장기전 & 삽화)**: Marinara식 Protected Tail 캐시 보호 요약 + 대화 분기(`Branch`) + NAI API 삽화 생성 & 비공개 R2 갤러리.
+
 
