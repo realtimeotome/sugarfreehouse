@@ -1,9 +1,54 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "SCoreDream";
+  src: url("/fonts/s-core-dream-300.woff") format("woff");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+3130-318F, U+AC00-D7AF;
+}
+
+@font-face {
+  font-family: "SCoreDream";
+  src: url("/fonts/s-core-dream-400.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+3130-318F, U+AC00-D7AF;
+}
+
+@font-face {
+  font-family: "SCoreDream";
+  src: url("/fonts/s-core-dream-500.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+3130-318F, U+AC00-D7AF;
+}
+
+@font-face {
+  font-family: "SCoreDream";
+  src: url("/fonts/s-core-dream-600.woff") format("woff");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+1100-11FF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+3130-318F, U+AC00-D7AF;
+}
+
+@font-face {
+  font-family: "Gamdasal";
+  src: url("/fonts/gamdasal-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 120%;
+}
+
 @theme inline {
-  --font-sans: var(--font-sans-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
-  --font-display: var(--font-display-ui), var(--font-display-kr), "Noto Serif JP", "Noto Serif KR", Georgia, serif;
-  --font-mono: var(--font-mono-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "SCoreDream", "Pretendard JP", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  --font-display: var(--font-display-ui), var(--font-display-kr), var(--font-display-jp), Georgia, serif;
+  --font-mono: "Gamdasal", "Pretendard JP", "SCoreDream", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
@@ -20,7 +65,7 @@
 
 body {
   color: var(--aero-text);
-  font-family: var(--font-sans-ui), "IBM Plex Sans KR", "IBM Plex Sans JP", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  font-family: "SCoreDream", "Pretendard JP", "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
   font-weight: 300;
   background: #edf8fc;
 }
@@ -204,7 +249,7 @@ body {
 
 /* Temporary Translucent Glass Title for SUGARFREEHOUSE (Instrument Serif + Yareu KR + Noto Serif JP) */
 .aero-title-glass {
-  font-family: var(--font-display-ui), var(--font-display-kr), "Noto Serif JP", "Noto Serif KR", Georgia, serif;
+  font-family: var(--font-display-ui), var(--font-display-kr), var(--font-display-jp), "Noto Serif JP", Georgia, serif;
   font-weight: 400;
   background: linear-gradient(
     180deg,

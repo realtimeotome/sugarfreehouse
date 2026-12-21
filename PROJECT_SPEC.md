@@ -15,11 +15,11 @@
 
 ### ✅ 완료된 작업
 - **0단계 · 메인 OS 데스크톱 뼈대 & 위젯**
-  - [x] 글래스모피즘 OS 레이아웃(`DesktopBackground`, `TopBar`, `BottomTaskbar`), EN/KO/JP 통일 폰트 스택, Safari 호환성
+  - [x] 글래스모피즘 OS 레이아웃(`DesktopBackground`, `TopBar`, `BottomTaskbar`), EN/KO/JP 확정 폰트 체계(디스플레이 `Instrument Serif`·`야르체`·`白光明朝` / 본문 `에스코어드림`·`Pretendard JP` / 고정폭·라벨 `감다살체 120%` · Google Fonts 제거), Safari 호환성
   - [x] 프루티거 에어로 투명 유리 커서 2종(`aero-arrow.svg` 화살표 + `aero-pointer.svg` 유리 손가락, 입력창 `I` 커서 유지·터치 자동 비활성화), 클릭 아쿠아 물결 링, 일부 핵심 오브제 전용 반투명 OS 유리 툴팁(`DesktopCursorEffects`, `data-tooltip` 기반 · 3D 오브제 재사용 가능)
   - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리, **기본값 `private`**), `Guestbook` (좌클릭/터치 드래그 자유 이동·위치 기억 파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
-  - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 경량 투명 WebP 누끼 15종(`public/images/manual/`, 238KB) + 로컬 `야르체(Yareu 400)` 한글 디스플레이 + 잡지 본문 `Light(300)` + 가짜 볼드 완전 제거(`500` 이하) + `P.02` 점선 리더 인쇄물 목차 + 하단 맑은 파랑 유리 알약 통일 · 독자본(`P.04` 유리 말풍선 안내, `P.05` `되는 것/안 되는 것`·보그체 `HOUSE WHISPER` 숨은 팁 8종, `P.06` 아이팟 라이브 재생, `P.07` 아쿠아 유리 취향 3문항 홀로그램 입주증) & 편집장 교정지 LV.99(`P.05` 눈금 투명 유리관 항목별 스택 용량 게이지·원클릭 JSON 백업·마지막 백업 시각, `P.07–08` 실배포 체크리스트·퀵 콘솔) 분리 *(※ 잡지 본문 폰트는 사용자 최종 선택 대기)*
+  - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 경량 투명 WebP 누끼 15종(`public/images/manual/`, 238KB) + 로컬 `야르체(Yareu 400)` 한글 디스플레이 + 잡지 본문 `에스코어드림 Light(300)` + 가짜 볼드 완전 제거(`500` 이하) + `P.02` 점선 리더 인쇄물 목차 + 하단 맑은 파랑 유리 알약 통일 · 독자본(`P.04` 유리 말풍선 안내, `P.05` `되는 것/안 되는 것`·보그체 `HOUSE WHISPER` 숨은 팁 8종, `P.06` 아이팟 라이브 재생, `P.07` 아쿠아 유리 취향 3문항 홀로그램 입주증) & 편집장 교정지 LV.99(`P.05` 눈금 투명 유리관 항목별 스택 용량 게이지·원클릭 JSON 백업·마지막 백업 시각, `P.07–08` 실배포 체크리스트·퀵 콘솔) 분리
   - [x] 공용 경량 WebP 사진 누끼 소재 창고 구축 (`public/images/cutouts/` 22종 `685KB` + `public/images/manual/` 15종 `238KB` = 총 37종, `public/images/cutouts/INDEX.md` 카탈로그 & `AGENTS.md` 활용/신규 요청 지침 등록)
 - **1단계 · 내부 대형 아카이브 UI (완료 3종)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
@@ -61,9 +61,9 @@
 - **UI 언어**: 전체 UI 텍스트 **100% 영어** 유지 *(단, 음악 트랙 원제·아티스트는 일본어 곡의 경우 원제/원곡가수 일본어 표기)*
 - **다국어(영어·한글·일본어) 통일 폰트 규칙 *(필수 엄수)***:
   - 모든 폰트 스택은 **영어(Latin) · 한글(KO) · 일본어(JP) 3개 언어 모두 통일된 톤으로 렌더링**되도록 구성한다.
-  - 디스플레이/타이틀/큰 숫자: `Instrument Serif` (로컬 셀프 호스팅) + **`야르체(Yareu)`** (로컬 셀프 호스팅 `src/app/fonts/yareu-400.woff2`, SIL OFL, 세로장체 명조) + `Noto Serif JP` (400, *현재 코드 기준 Google Fonts 로드*)
-  - 본문 UI: `DM Sans` (로컬 셀프 호스팅, Light 300 중심) + **`IBM Plex Sans KR` / `IBM Plex Sans JP`** (300/400/500, *현재 코드 기준 Google Fonts 로드*)
-  - 고정폭/주소란/시계/태그: `IBM Plex Mono` (로컬 셀프 호스팅, Light 300 중심) + **`IBM Plex Sans KR` / `IBM Plex Sans JP`** (*현재 코드 기준 Google Fonts 로드*)
+  - 디스플레이/타이틀/큰 숫자: `Instrument Serif` (로컬 셀프 호스팅) + **`야르체(Yareu)`** (로컬 `src/app/fonts/yareu-400.woff2`, SIL OFL) + **`白光明朝(Hakkou Mincho)`** (로컬 `src/app/fonts/hakkou-mincho-400.woff2`, `3.0MB`, SIL OFL 1.1, `preload: false` 온디맨드 로드)
+  - 본문 UI: **`에스코어드림(S-Core Dream)`** (EN/KO, 로컬 `public/fonts/s-core-dream-300~600.woff`, `unicode-range`로 영어·한글 전용 지정) + **`Pretendard JP`** (JP, `cdn.jsdelivr.net` 공식 동적 서브셋)
+  - 고정폭/주소란/시계/태그/라벨: **`감다살체(Gamdasal)`** (EN/KO, 로컬 `public/fonts/gamdasal-400.woff2`, SIL OFL 1.1, `@font-face` `size-adjust: 120%` 광학 보정) + **`Pretendard JP`** (JP)
 - **이미지 비율 보존 규칙 *(필수 엄수)***:
   - 포스터·스크랩 등 업로드 이미지가 프레임 비율과 맞지 않을 때 임의로 늘리거나 잘라내지 않고 **`object-contain`으로 원본 비율을 그대로 유지**하며 여백(상하/좌우 유리 프레임 여백)을 둔다.
 
@@ -108,7 +108,7 @@
 
 ### 메인 화면 사용설명서 (`SUGARFREE ZINE` · `ManualModal`) 사양
 - **진입점**: 바탕화면 유리 CD 아이콘(`ManualIcon`) + 상단바 `?` 버튼. 관리자 로그인 시 `편집장 교정지 · LV.99`로 자동 열리며 상단 `독자용 보기` ↔ `교정지 복귀` 토글 지원.
-- **비주얼 규칙**: 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 중앙 제본 그림자 + 로컬 `야르체(Yareu 400)` 한글 타이틀 + `Subject 01~04` 및 하단 페이지 알약·취향 선택 버튼은 **맑은 파랑 유리질감**으로 통일(가짜 볼드 `600`/`700` 배제, 본문 `Light 300`, 추후 본문 폰트 교체 예정).
+- **비주얼 규칙**: 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 중앙 제본 그림자 + 로컬 `야르체(Yareu 400)` 한글 타이틀 + `에스코어드림 Light(300)` 본문 + `감다살체(120%)` 라벨 + 하단 페이지 알약·취향 선택 버튼은 **맑은 파랑 유리질감**으로 통일(가짜 볼드 `600`/`700` 배제).
 - **8페이지 구성**:
   - **`P.01–P.02` (표지 & 목차)**: 혼합 타이포 표지 + `( WebP )` 누끼 목차 + 모드별 파일 드롭다운(독자용 `POCKET_FILES.EXE` vs 관리자용 `DEV_BUILD_INDEX.EXE`).
   - **`P.03–P.04` (사물 카탈로그 & 공간 안내)**: 2000년대 원형 오브제 4종 카탈로그 + 2층 빌라 방 목록 + 투명 유리 말풍선(`ROOM GUIDE`, 친절한 안내 문구). *새 아카이브 추가 시 `P.04` `roomItems` 필수 동시 갱신.*
@@ -277,7 +277,7 @@
 ### [보류] — 재검토 트리거 발동 시 도입
 - **Cloudflare Turnstile & 방명록 승인제**: 소수 지인 공유 단계에서는 즉시 공개의 자연스러움을 우선해 보류하고, 스팸 유입 시 도입. *(이유: 초기 방문자 마찰 최소화)*
 - **IP 해시 Rate Limit & 외부 Redis**: 스팸·과다 호출 징후 시 도입. *(이유: 외부 인프라 복잡도 최소화)*
-- **엄격한 Content-Security-Policy (CSP)**: 배포 안정화 후 선택 적용(적용 시 `Report-Only`로 먼저 테스트). 현재 코드 기준 CJK 폰트가 Google Fonts이므로 유지 시 허용, 로컬 전환 시 삭제. 3D/Base64용 `blob:`·`data:`·`worker-src blob:` 필요 여부 확인. *(이유: 초기 디버깅 비용 방지)*
+- **엄격한 Content-Security-Policy (CSP)**: 배포 안정화 후 선택 적용(적용 시 `Report-Only`로 먼저 테스트). 현재 코드 기준 Google Fonts 요청은 제거되었으며 일본어 본문 `Pretendard JP`만 `cdn.jsdelivr.net`에서 로드하므로 CSP 도입 시 해당 도메인만 허용(또는 로컬 전환). 3D/Base64용 `blob:`·`data:`·`worker-src blob:` 필요 여부 확인. *(이유: 초기 디버깅 비용 방지)*
 
 ### 현재 보안 · 안정성 점검 현황 요약 *(2026.12.21 기준)*
 
@@ -293,7 +293,7 @@
 | `Updates` 위젯 비공개 GitHub 미작동 & 커밋 본문 노출 | ⚠️ 남은 위험 *(보통)* | **4c단계** 서버 전용 읽기 토큰(만료일 달력 기재)·5분 캐시·본문 제거 |
 | 음식 아카이브 동네·정확한 날짜·지도 링크 노출 | ⚠️ 남은 위험 *(보통)* | **4a단계** 항목별 공개 옵션(월 단위 날짜 / 동네 관리자만 보기) 추가 |
 | MP3 6곡 Git 용량(31MB) & 저작권 리스크 *(현행 유지 · 본인 결정)* | ⚠️ 남은 위험 *(보통)* | **4b단계** R2 이전, 링크 확산 시 재검토 트리거 발동 |
-| 한글·일본어 4종 Google Fonts 외부 요청 | ℹ️ 참고 *(낮음)* | **4c단계** 엄격 CSP 도입 시 허용 또는 로컬 전환 결정 |
+| 일본어 본문 `Pretendard JP` 외부 CDN(`cdn.jsdelivr.net`) 1건 | ℹ️ 참고 *(낮음)* | Google Fonts 완전 제거 완료 · **4c단계** 엄격 CSP 도입 시 `cdn.jsdelivr.net` 허용 |
 | 과거 커밋 16개 구 이메일 흔적 | ℹ️ 참고 *(낮음)* | 비공개(Private) 저장소 유지 시 조치 불필요 |
 
 ### 무료 플랜 한도 · 절전 · 비용 요약 (2026~2027 공식 요금 기준)
