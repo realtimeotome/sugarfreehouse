@@ -164,11 +164,42 @@ export function ManualModal({
   const totalLogs = stats.moviesCount + stats.booksCount + stats.foodsCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
-  const storagePercent = Math.min(100, Math.max(2, (storageInfo.usedKb / 5000) * 100));
-  const memoryBlocks = useMemo(() => {
-    const filled = Math.min(32, Math.max(1, Math.round((storageInfo.usedKb / 5000) * 32)));
-    return Array.from({ length: 32 }, (_, idx) => idx < filled);
-  }, [storageInfo.usedKb]);
+  const storagePercentExact = Math.min(100, (storageInfo.usedKb / 5000) * 100);
+  const storagePercentLabel =
+    storagePercentExact > 0 && storagePercentExact < 0.1
+      ? "< 0.1"
+      : storagePercentExact.toFixed(1);
+
+  const getStorageKeyStyle = (key: string) => {
+    if (key.includes("guestbook")) {
+      return {
+        bar: "bg-gradient-to-b from-indigo-200 via-sky-200 to-indigo-300/90",
+        dot: "bg-indigo-300",
+      };
+    }
+    if (key.includes("movie")) {
+      return {
+        bar: "bg-gradient-to-b from-sky-300 via-sky-400 to-sky-500/90",
+        dot: "bg-sky-400",
+      };
+    }
+    if (key.includes("book")) {
+      return {
+        bar: "bg-gradient-to-b from-cyan-300 via-teal-300 to-teal-400/90",
+        dot: "bg-teal-400",
+      };
+    }
+    if (key.includes("food")) {
+      return {
+        bar: "bg-gradient-to-b from-lime-300 via-emerald-300 to-emerald-400/90",
+        dot: "bg-emerald-400",
+      };
+    }
+    return {
+      bar: "bg-gradient-to-b from-slate-200 via-sky-200 to-slate-300/90",
+      dot: "bg-slate-300",
+    };
+  };
 
   const spreadFolios = [
     { left: "P.01", right: "P.02", topic: edition === "admin" ? "EDITOR'S PROOF" : "COVER & INDEX" },
@@ -538,7 +569,7 @@ export function ManualModal({
                 </div>
 
                 <div className="mt-5 space-y-3 border-t border-sky-900/15 pt-3.5">
-                  <p className="text-[12px] leading-[1.82] font-normal text-sky-950/90">
+                  <p className="text-[12.5px] leading-[1.85] font-light text-sky-950/90">
                     {edition === "admin"
                       ? "편집장 로그인 확인됨. 현재 영화·독서·음식 전 구역의 생성·수정·삭제, 캘린더 비공개(Private) 일정, 방명록 청소 권한이 열려 있습니다. 4a단계 진짜 로그인을 붙이기 전까지 이 교정지는 로컬호스트에서만 열어두시고, P.05에서 원클릭 JSON 백업을 챙겨두세요."
                       : "원래 찾으면 안 되는 주소였는데, 결국 여기까지 와버리셨습니다. 신발과 알고리즘은 문 앞에 벗어두고 천천히 페이지를 넘겨보세요. 당분 0.00g의 탄산수와 수상할 정도로 깔끔한 폴더들, 그리고 만질 순 없지만 다 훔쳐볼 수 있는 기록들이 실온 보관 중입니다."}
@@ -650,14 +681,14 @@ export function ManualModal({
                           className="group block w-full cursor-pointer text-left"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="rounded-full border border-sky-300/80 bg-sky-50/90 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold text-sky-900 transition-colors group-hover:bg-sky-500 group-hover:text-white">
+                            <span className="rounded-full border border-sky-300/85 bg-gradient-to-b from-white/95 via-sky-100/85 to-cyan-100/75 px-2.5 py-0.5 font-mono text-[9.5px] font-medium text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_6px_rgba(56,189,248,0.16)] transition-all group-hover:border-sky-400/90 group-hover:from-white group-hover:via-sky-100 group-hover:to-sky-200/85 group-hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_3px_10px_rgba(56,189,248,0.28)]">
                               {row.sub}
                             </span>
                             <span className="font-mono text-[9.5px] text-sky-900/50">
                               {row.page}
                             </span>
                           </div>
-                          <p className="mt-1 font-display text-[15.5px] leading-snug font-normal text-[#1d4ed8] underline decoration-[#1d4ed8]/45 underline-offset-4 transition-colors group-hover:text-sky-600 group-hover:decoration-sky-500">
+                          <p className="mt-1 font-display text-[17px] leading-snug font-normal text-[#1d4ed8] underline decoration-[#1d4ed8]/45 underline-offset-4 transition-colors group-hover:text-sky-600 group-hover:decoration-sky-500">
                             {row.title}
                           </p>
                         </button>
@@ -829,7 +860,7 @@ export function ManualModal({
                       </button>
                     )}
                   </div>
-                  <p className="mt-1.5 text-[12px] leading-relaxed font-normal text-sky-950/88">
+                  <p className="mt-1.5 text-[12px] leading-relaxed font-light text-sky-950/90">
                     {activeCatalog.copy}
                   </p>
                 </div>
@@ -917,7 +948,7 @@ export function ManualModal({
                         빌라 들어가기 ↗
                       </button>
                     </div>
-                    <p className="relative z-10 mt-1.5 text-[11.8px] leading-[1.75] font-normal text-sky-950/90">
+                    <p className="relative z-10 mt-1.5 text-[12px] leading-[1.78] font-light text-sky-950/90">
                       {edition === "admin" ? activeRoom.adminNote : activeRoom.guestNote}
                     </p>
                   </div>
@@ -967,12 +998,12 @@ export function ManualModal({
                   </div>
 
                   {/* Sharper, Drier Japanese Magazine "되는 것 / 안 되는 것" 2-Col List */}
-                  <div className="mt-4 grid grid-cols-1 gap-3.5 border-t border-sky-900/15 pt-3.5 text-[11.5px] leading-[1.82] text-sky-950/90 sm:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-1 gap-3.5 border-t border-sky-900/15 pt-3.5 text-[12px] leading-[1.85] text-sky-950/90 sm:grid-cols-2">
                     <div>
                       <p className="mb-1 font-display text-base text-emerald-800">
                         이 집에서 되는 것 ○
                       </p>
-                      <ul className="space-y-0.5 font-normal">
+                      <ul className="space-y-0.5 font-light">
                         <li>· 숨겨둔 영화 포스터 훔쳐보기</li>
                         <li>· 유리 책등 두께 눈으로 재보기</li>
                         <li>· 파란 사과에 생존신고 붙이기</li>
@@ -983,7 +1014,7 @@ export function ManualModal({
                       <p className="mb-1 font-display text-base text-sky-900">
                         이 집에서 안 되는 것 ×
                       </p>
-                      <ul className="space-y-0.5 font-normal">
+                      <ul className="space-y-0.5 font-light">
                         <li>· 검색엔진·알고리즘 데려오기</li>
                         <li>· 자물쇠 열어서 남의 글 고치기</li>
                         <li>· 음식 아카이브 칼로리 따지기</li>
@@ -1013,7 +1044,7 @@ export function ManualModal({
                     className="mt-1.5 flex w-full cursor-pointer items-start justify-between gap-3 border border-sky-900/20 bg-white px-4 py-2.5 text-left shadow-[2px_3px_0_rgba(14,116,144,0.12)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
                   >
                     <span className="mt-1 h-3 w-1 shrink-0 bg-sky-500/75" />
-                    <span className="flex-1 text-[11.5px] leading-[1.68] font-normal text-sky-950">
+                    <span className="flex-1 text-[11.8px] leading-[1.72] font-light text-sky-950">
                       {HOUSE_WHISPER_TIPS[fortuneIdx]}
                     </span>
                     <span className="mt-0.5 shrink-0 font-mono text-[9px] text-sky-900/45">
@@ -1138,59 +1169,102 @@ export function ManualModal({
                     <span className="font-mono text-[10px] text-sky-900/55">P.05</span>
                   </div>
 
-                  <div className="mt-3.5 flex items-baseline justify-between">
+                  <div className="mt-3.5 flex items-baseline justify-between gap-2">
                     <h3 className="font-display text-[28px] leading-none text-sky-950">
                       실시간 용량 검표표
                     </h3>
-                    <span className="font-mono text-xs font-bold text-emerald-800">
-                      {storageInfo.usedKb} KB / 5,000 KB ({Math.round(storagePercent)}%)
-                    </span>
-                  </div>
-
-                  {/* 32-Sector Crystal Memory Strip */}
-                  <div className="mt-3 border border-sky-900/20 bg-white/80 p-2">
-                    <div className="grid grid-cols-16 gap-1">
-                      {memoryBlocks.map((used, i) => (
-                        <span
-                          key={i}
-                          className={`h-4 border ${
-                            used
-                              ? "border-emerald-500/70 bg-gradient-to-b from-lime-300 to-emerald-500"
-                              : "border-sky-900/10 bg-sky-50/70"
-                          }`}
-                        />
-                      ))}
+                    <div className="text-right font-mono">
+                      <span className="text-sm font-bold text-sky-950">
+                        {storagePercentLabel}%
+                      </span>
+                      <span className="ml-1.5 text-[10px] text-sky-900/60">
+                        ({storageInfo.usedKb} / 5,000 KB)
+                      </span>
                     </div>
                   </div>
 
-                  <div className="mt-3.5 divide-y divide-sky-900/12 border-t border-b border-sky-900/20 font-mono text-[10.5px]">
-                    {storageInfo.perKey.map((item) => (
-                      <div key={item.key} className="flex items-center justify-between py-1.5">
-                        <span className="text-sky-900/80">{item.key}</span>
-                        <span className="font-semibold text-sky-950">{item.kb} KB</span>
+                  {/* Graduated Crystal Water-Tube Stacked Category Gauge */}
+                  <div className="mt-3">
+                    <div className="mb-1 flex justify-between px-0.5 font-mono text-[8.5px] text-sky-900/45">
+                      <span>0%</span>
+                      <span>25%</span>
+                      <span>50%</span>
+                      <span>75%</span>
+                      <span>100%</span>
+                    </div>
+                    <div className="relative h-6 overflow-hidden rounded-full border border-sky-300/80 bg-gradient-to-b from-sky-50/90 via-white/80 to-sky-100/70 p-0.5 shadow-[inset_0_2px_6px_rgba(14,116,144,0.12),inset_0_-1px_1px_rgba(255,255,255,0.95)]">
+                      {/* Ruler Hairline Ticks */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-10 grid grid-cols-4"
+                      >
+                        <span className="border-r border-sky-900/10" />
+                        <span className="border-r border-sky-900/10" />
+                        <span className="border-r border-sky-900/10" />
+                        <span />
                       </div>
-                    ))}
+                      {/* Stacked Liquid Segments */}
+                      <div className="relative flex h-full w-full overflow-hidden rounded-full">
+                        {storageInfo.perKey
+                          .filter((item) => item.kb > 0)
+                          .map((item) => {
+                            const segPct = Math.max(0.8, (item.kb / 5000) * 100);
+                            const st = getStorageKeyStyle(item.key);
+                            return (
+                              <span
+                                key={item.key}
+                                title={`${item.key}: ${item.kb} KB`}
+                                style={{ width: `${Math.min(100, segPct)}%` }}
+                                className={`h-full min-w-[6px] transition-all duration-500 ${st.bar}`}
+                              />
+                            );
+                          })}
+                      </div>
+                      {/* Upper Glossy Glass Tube Sheen */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-1.5 top-0.5 z-20 h-2 rounded-full bg-gradient-to-b from-white/90 to-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-3 divide-y divide-sky-900/12 border-t border-b border-sky-900/20 font-mono text-[10.5px]">
+                    {storageInfo.perKey.map((item) => {
+                      const st = getStorageKeyStyle(item.key);
+                      return (
+                        <div key={item.key} className="flex items-center justify-between py-1.5">
+                          <span className="flex items-center gap-2 text-sky-900/80">
+                            <span
+                              aria-hidden="true"
+                              className={`h-2 w-2 rounded-full ${st.dot} ring-1 ring-sky-900/10`}
+                            />
+                            {item.key}
+                          </span>
+                          <span className="font-semibold text-sky-950">{item.kb} KB</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* Direct 1-Click Export JSON + Last Backup Timestamp */}
                 <div className="mt-4 space-y-2 border border-emerald-400/50 bg-emerald-50/80 p-3">
                   <div className="flex items-center justify-between font-mono text-[10px] text-emerald-950">
-                    <span className="font-bold">LAST BACKUP</span>
-                    <span>{lastBackupAt ?? "백업 기록 없음 (지금 권장)"}</span>
+                    <span className="font-medium tracking-wider">LAST BACKUP</span>
+                    <span className="font-light">{lastBackupAt ?? "백업 기록 없음 (지금 권장)"}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={handleDirectExportJson}
-                      className="aero-start-btn cursor-pointer rounded-full px-4 py-1.5 font-mono text-[11px] font-bold text-white"
+                      className="aero-start-btn cursor-pointer rounded-full px-4 py-1.5 font-mono text-[11px] font-medium text-white"
                     >
                       <span className="relative z-10">Export JSON 바로 저장 ↓</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => jumpTo(onOpenAdmin)}
-                      className="cursor-pointer font-mono text-[10.5px] font-semibold text-[#1d4ed8] underline underline-offset-2"
+                      className="cursor-pointer font-mono text-[10.5px] font-medium text-[#1d4ed8] underline underline-offset-2"
                     >
                       Import/복구 창 열기 ↗
                     </button>
@@ -1488,7 +1562,7 @@ export function ManualModal({
                     Here&apos;s a little glasshouse to watch over you and your localhost to keep it
                     crisp ~ Ok!
                   </p>
-                  <p className="mt-2 text-[11.5px] leading-relaxed font-normal text-sky-900/80">
+                  <p className="mt-2 text-[12px] leading-relaxed font-light text-sky-900/80">
                     오늘도 수분 섭취 잊지 마세요.
                     <br />
                     와이파이가 닿는 날이면 언제든 다시 펼쳐보세요.
@@ -1617,28 +1691,28 @@ export function ManualModal({
                     <button
                       type="button"
                       onClick={handleDirectExportJson}
-                      className="aero-start-btn cursor-pointer rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-white"
+                      className="aero-start-btn cursor-pointer rounded-xl px-3.5 py-2.5 text-left text-xs font-medium text-white"
                     >
                       <span className="relative z-10">Export JSON 바로 받기 ↓</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => jumpTo(onOpenAdmin)}
-                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-semibold text-sky-950 hover:bg-sky-50"
+                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-medium text-sky-950 hover:bg-sky-50"
                     >
                       Owner 복구 · 잠금 창 ↗
                     </button>
                     <button
                       type="button"
                       onClick={() => jumpTo(onEnterHouse)}
-                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-semibold text-sky-950 hover:bg-sky-50"
+                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-medium text-sky-950 hover:bg-sky-50"
                     >
                       3D 빌라 아카이브 구역 ↗
                     </button>
                     <button
                       type="button"
                       onClick={() => jumpTo(onOpenGuestbook)}
-                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-semibold text-sky-950 hover:bg-sky-50"
+                      className="cursor-pointer border border-sky-900/20 bg-white/85 px-3.5 py-2.5 text-left text-xs font-medium text-sky-950 hover:bg-sky-50"
                     >
                       방명록 확인 · 청소 ↗
                     </button>
@@ -1686,12 +1760,10 @@ export function ManualModal({
                 key={f.left}
                 type="button"
                 onClick={() => setSpreadIdx(idx)}
-                className={`cursor-pointer rounded-full px-2.5 py-0.5 font-mono text-[10px] transition-all ${
+                className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[10px] transition-all ${
                   idx === spreadIdx
-                    ? edition === "admin"
-                      ? "bg-emerald-600 font-bold text-white"
-                      : "bg-sky-600 font-bold text-white"
-                    : "text-sky-900/65 hover:bg-sky-100/80"
+                    ? "border-sky-300/90 bg-gradient-to-b from-white via-sky-100/95 to-cyan-100/85 font-medium text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(56,189,248,0.2)]"
+                    : "border-transparent text-sky-900/60 hover:border-sky-200/80 hover:bg-white/75"
                 }`}
               >
                 {f.left}–{f.right}
