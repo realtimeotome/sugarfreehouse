@@ -818,23 +818,23 @@ export function ManualModal({
               SPREAD 2 (P.03 — P.04): 2000s CIRCULAR CATALOG & ASCII ROOM INDEX
              ================================================================= */}
           {spreadIdx === 1 && (
-            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:h-full md:grid-cols-2">
               {/* LEFT PAGE (P.03) */}
-              <section className="relative flex flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
-                <div>
-                  <div className="flex items-baseline justify-between border-b border-sky-900/20 pb-2">
-                    <div>
-                      <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        OBJECT SPECIMENS
-                      </span>
-                      <h3 className="font-display text-[28px] leading-tight text-sky-950">
-                        이 집의 주요 사물 4종
-                      </h3>
-                    </div>
-                    <span className="font-mono text-[10px] text-sky-900/55">P.03 · TAP ITEM</span>
+              <section className="relative flex min-h-0 flex-col border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
+                <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
+                  <div>
+                    <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
+                      OBJECT SPECIMENS
+                    </span>
+                    <h3 className="font-display text-[28px] leading-tight text-sky-950">
+                      이 집의 주요 사물 4종
+                    </h3>
                   </div>
+                  <span className="font-mono text-[10px] text-sky-900/55">P.03 · TAP ITEM</span>
+                </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="flex flex-1 items-center justify-center py-5">
+                  <div className="grid w-full grid-cols-2 gap-x-4 gap-y-6">
                     {(["ipod", "apple", "key", "water"] as const).map((k) => {
                       const item = catalogItems[k];
                       const active = selectedCatalog === k;
@@ -881,7 +881,7 @@ export function ManualModal({
                   </div>
                 </div>
 
-                <div className="mt-4 border-t border-b border-sky-900/20 py-2.5">
+                <div className="shrink-0 border-t border-b border-sky-900/20 py-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-medium text-sky-950">{activeCatalog.title}</p>
                     {activeCatalog.action && (
@@ -901,7 +901,7 @@ export function ManualModal({
               </section>
 
               {/* RIGHT PAGE (P.04) */}
-              <section className="relative flex min-h-0 flex-col justify-between overflow-hidden p-5 sm:p-6">
+              <section className="relative flex min-h-0 flex-col overflow-hidden p-5 sm:p-6">
                 <pre
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-10 overflow-hidden font-mono text-[10px] leading-[1.35] text-sky-500/[0.15] select-none"
@@ -909,7 +909,7 @@ export function ManualModal({
                   {ASCII_WAVE_BG}
                 </pre>
 
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between">
+                <div className="relative z-10 flex min-h-0 flex-1 flex-col">
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
@@ -922,8 +922,8 @@ export function ManualModal({
                     <span className="font-mono text-[10px] text-sky-900/55">P.04</span>
                   </div>
 
-                  {/* Inner Scrollable Room List (keeps header & speech bubble pinned) */}
-                  <div className="aero-scroll mt-3 max-h-[246px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1">
+                  {/* Inner Scrollable Room List (fills full middle band; keeps header & speech bubble pinned) */}
+                  <div className="aero-scroll mt-2 max-h-[340px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1 md:max-h-none">
                     {(["cinema", "reading", "dining", "recipes", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
@@ -963,7 +963,7 @@ export function ManualModal({
                   </div>
 
                   {/* Friendly Translucent Glass Speech Bubble */}
-                  <div className="relative mt-4 shrink-0 rounded-[20px] border border-sky-300/75 bg-gradient-to-b from-white/92 to-sky-50/80 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_6px_18px_-10px_rgba(14,116,144,0.22)]">
+                  <div className="relative mt-3 shrink-0 rounded-[20px] border border-sky-300/75 bg-gradient-to-b from-white/92 to-sky-50/80 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.96),0_6px_18px_-10px_rgba(14,116,144,0.22)]">
                     {/* Speech Bubble Pointer Tail */}
                     <span
                       aria-hidden="true"
@@ -1193,9 +1193,9 @@ export function ManualModal({
               SPREAD 3 (P.05 — P.06) — ADMIN: DIRECT EXPORT BACKUP + SECURITY PROOF
              ================================================================= */}
           {spreadIdx === 2 && edition === "admin" && (
-            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:grid-cols-2">
+            <div className="animate-fade-soft grid min-h-full grid-cols-1 md:h-full md:grid-cols-2">
               {/* LEFT PAGE (P.05): LIVE STORAGE + 1-CLICK DIRECT EXPORT JSON */}
-              <section className="relative flex min-h-0 flex-col justify-between border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
+              <section className="relative flex min-h-0 flex-col border-b border-sky-900/12 p-5 sm:p-6 md:border-r md:border-b-0">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <span className="font-mono text-[10px] font-medium tracking-widest text-emerald-800 uppercase">
@@ -1263,8 +1263,8 @@ export function ManualModal({
                     </div>
                   </div>
 
-                  {/* Inner Scrollable Storage Key List (keeps gauge & backup card pinned) */}
-                  <div className="aero-scroll mt-3 max-h-[224px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-t border-b border-sky-900/20 pr-1.5 font-mono text-[10.5px]">
+                  {/* Inner Scrollable Storage Key List (fills full middle band; keeps gauge & backup card pinned) */}
+                  <div className="aero-scroll mt-3 max-h-[260px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-t border-b border-sky-900/20 pr-1.5 font-mono text-[10.5px] md:max-h-none">
                     {storageInfo.perKey.map((item) => {
                       const st = getStorageKeyStyle(item.key);
                       return (
