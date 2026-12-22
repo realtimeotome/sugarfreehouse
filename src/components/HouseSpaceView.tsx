@@ -10,6 +10,8 @@ interface HouseSpaceViewProps {
   onOpenRoutines: () => void;
   onOpenWorks: () => void;
   onOpenDiary: () => void;
+  onOpenCloset: () => void;
+  onOpenLookbook: () => void;
 }
 
 export function HouseSpaceView({
@@ -22,6 +24,8 @@ export function HouseSpaceView({
   onOpenRoutines,
   onOpenWorks,
   onOpenDiary,
+  onOpenCloset,
+  onOpenLookbook,
 }: HouseSpaceViewProps) {
   return (
     <section
@@ -32,7 +36,7 @@ export function HouseSpaceView({
         [Future 3D Canvas Slot]
         Replace this placeholder card with a React Three Fiber <Canvas> when the Blender (.glb) model is ready.
       */}
-      <div className="aero-glass mx-auto flex w-full max-w-lg flex-col items-center rounded-2xl px-6 py-9 text-center sm:px-9 sm:py-11">
+      <div className="aero-glass aero-scroll mx-auto flex max-h-full w-full max-w-lg flex-col items-center overflow-y-auto rounded-2xl px-6 py-7 text-center sm:px-9 sm:py-8">
         {/* Glass 3D Cube Placeholder Icon */}
         <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[14px] border border-white/80 bg-gradient-to-br from-white/65 via-sky-100/50 to-emerald-100/45 shadow-[0_12px_28px_rgba(14,165,233,0.16),inset_0_1px_2px_rgba(255,255,255,0.95)]">
           <svg
@@ -259,6 +263,50 @@ export function HouseSpaceView({
                   <p className="truncate text-xs font-medium text-sky-950">Night Notes</p>
                   <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
                     2F Bedroom · Bed
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] font-light text-sky-900/70 transition-transform group-hover:translate-x-0.5">
+                ›
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCloset}
+              className="group flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[12px] border border-white/75 bg-white/30 px-3.5 py-2.5 text-left transition-all hover:border-white hover:bg-white/55 hover:shadow-[0_8px_22px_-8px_rgba(14,165,233,0.28)] active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-300/70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-sky-200 to-indigo-400" />
+                </span>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="truncate text-xs font-medium text-sky-950">Wardrobe &amp; Wishlist</p>
+                  <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
+                    2F Dressing · Closet
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] font-light text-sky-900/70 transition-transform group-hover:translate-x-0.5">
+                ›
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenLookbook}
+              className="group flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[12px] border border-white/75 bg-white/30 px-3.5 py-2.5 text-left transition-all hover:border-white hover:bg-white/55 hover:shadow-[0_8px_22px_-8px_rgba(6,182,212,0.28)] active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300/70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-white to-cyan-400" />
+                </span>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="truncate text-xs font-medium text-sky-950">Lookbook</p>
+                  <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
+                    2F Dressing · DressMirror
                   </p>
                 </div>
               </div>

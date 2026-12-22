@@ -4,8 +4,10 @@ import { useState, useSyncExternalStore } from "react";
 import { useAdminSession } from "@/hooks/useAdminSession";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useBeautyArchive } from "@/hooks/useBeautyArchive";
+import { useClosetArchive } from "@/hooks/useClosetArchive";
 import { useDiaryArchive } from "@/hooks/useDiaryArchive";
 import { useFoodArchive } from "@/hooks/useFoodArchive";
+import { useLookbookArchive } from "@/hooks/useLookbookArchive";
 import { useMemoArchive } from "@/hooks/useMemoArchive";
 import { useMovieArchive } from "@/hooks/useMovieArchive";
 import { useReadingArchive } from "@/hooks/useReadingArchive";
@@ -21,8 +23,10 @@ import {
 } from "@/lib/localStorageSafety";
 import type { ViewMode, WidgetId } from "@/types/desktop";
 import { BeautyArchiveModal } from "./archives/BeautyArchiveModal";
+import { ClosetArchiveModal } from "./archives/ClosetArchiveModal";
 import { DiaryArchiveModal } from "./archives/DiaryArchiveModal";
 import { FoodArchiveModal } from "./archives/FoodArchiveModal";
+import { LookbookArchiveModal } from "./archives/LookbookArchiveModal";
 import { MovieArchiveModal } from "./archives/MovieArchiveModal";
 import { ReadingArchiveModal } from "./archives/ReadingArchiveModal";
 import { RecipeArchiveModal } from "./archives/RecipeArchiveModal";
@@ -49,7 +53,17 @@ export function SugarFreeDesktop() {
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
   const [activeArchive, setActiveArchive] = useState<
-    "movies" | "books" | "foods" | "recipes" | "beauty" | "routines" | "works" | "diary" | null
+    | "movies"
+    | "books"
+    | "foods"
+    | "recipes"
+    | "beauty"
+    | "routines"
+    | "works"
+    | "diary"
+    | "closet"
+    | "lookbook"
+    | null
   >(null);
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [isMemoOpen, setIsMemoOpen] = useState(false);
@@ -66,6 +80,8 @@ export function SugarFreeDesktop() {
   const routineArchive = useRoutineArchive();
   const workArchive = useWorkArchive();
   const diaryArchive = useDiaryArchive();
+  const closetArchive = useClosetArchive();
+  const lookbookArchive = useLookbookArchive();
   const memoArchive = useMemoArchive();
 
   const visibleMemoCount = adminSession.isAdmin
@@ -275,6 +291,8 @@ export function SugarFreeDesktop() {
             onOpenRoutines={() => setActiveArchive("routines")}
             onOpenWorks={() => setActiveArchive("works")}
             onOpenDiary={() => setActiveArchive("diary")}
+            onOpenCloset={() => setActiveArchive("closet")}
+            onOpenLookbook={() => setActiveArchive("lookbook")}
           />
         </div>
       </main>
@@ -355,6 +373,20 @@ export function SugarFreeDesktop() {
           onClose={() => setActiveArchive(null)}
         />
       )}
+      {activeArchive === "closet" && (
+        <ClosetArchiveModal
+          archive={closetArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
+      {activeArchive === "lookbook" && (
+        <LookbookArchiveModal
+          archive={lookbookArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
       {/* 6.4 Desktop Quick Memo Notepad (MEMO.TXT) */}
       {isMemoOpen && (
         <MemoModal
@@ -383,6 +415,12 @@ export function SugarFreeDesktop() {
             diaryCount: adminSession.isAdmin
               ? diaryArchive.entries.length
               : diaryArchive.entries.filter((e) => e.visibility === "public").length,
+            closetCount: adminSession.isAdmin
+              ? closetArchive.items.length
+              : closetArchive.items.filter((i) => i.visibility === "public").length,
+            lookbookCount: adminSession.isAdmin
+              ? lookbookArchive.entries.length
+              : lookbookArchive.entries.filter((e) => e.visibility === "public").length,
           }}
           onClose={() => setIsManualOpen(false)}
           onOpenGuestbook={() => {

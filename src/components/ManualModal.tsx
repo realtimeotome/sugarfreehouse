@@ -19,6 +19,8 @@ export interface ManualStats {
   routinesCount: number;
   worksCount: number;
   diaryCount: number;
+  closetCount: number;
+  lookbookCount: number;
 }
 
 interface ManualModalProps {
@@ -42,6 +44,8 @@ type RoomKey =
   | "routines"
   | "works"
   | "diary"
+  | "closet"
+  | "lookbook"
   | "upcoming";
 
 interface TasteSelection {
@@ -96,7 +100,7 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "남은 아카이브 2종 완성 (2F Closet · Central Hall)" },
+  { id: "stage1", stage: "1단계", text: "마지막 아카이브 1종 완성 (Central Hall 통합 디렉토리)" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
@@ -183,7 +187,9 @@ export function ManualModal({
     stats.beautyCount +
     stats.routinesCount +
     stats.worksCount +
-    stats.diaryCount;
+    stats.diaryCount +
+    stats.closetCount +
+    stats.lookbookCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
   const storagePercentExact = Math.min(100, (storageInfo.usedKb / 5000) * 100);
@@ -215,6 +221,12 @@ export function ManualModal({
       return {
         bar: "bg-gradient-to-b from-indigo-300 via-sky-300 to-indigo-400/90",
         dot: "bg-indigo-400",
+      };
+    }
+    if (key.includes("closet") || key.includes("lookbook")) {
+      return {
+        bar: "bg-gradient-to-b from-sky-200 via-cyan-300 to-indigo-300/90",
+        dot: "bg-cyan-400",
       };
     }
     if (key.includes("work")) {
@@ -422,17 +434,41 @@ export function ManualModal({
       adminNote:
         "Diary/Dream/Thought 3분류 · 기본 Private 안전 잠금 · 월별 2단 리더 · 밤 무드 5종 · 사진 첨부 지원. 자유 메모는 메인 화면 MEMO.TXT로 분리됨.",
     },
-    upcoming: {
-      floor: "1F·2F · ?????",
-      name: "해동 중인 2개 구역",
-      en: "Defrosting Rooms",
-      count: "2종 대기",
-      img: "/images/manual/ufo-silver.webp",
-      storageKey: "NEXT: 2F Closet · Central Hall Directory",
+    closet: {
+      floor: "2F · CLOSET",
+      name: "옷장 · 패션 위시리스트",
+      en: "Wardrobe & Wishlist",
+      count: `${stats.closetCount}벌`,
+      img: "/images/cutouts/denim-jeans.webp",
+      storageKey: "sugarfreehouse_closet_v1",
       guestNote:
-        "이제 8개의 공간이 활짝 열렸고, 드레스룸 옷장(위시리스트·룩북)과 중앙 홀 통합 디렉토리 딱 2곳만 해동 중이에요.",
+        "2층 드레스룸 붙박이장에 정리된 패션 전용 위시리스트와 보유 옷장이에요. 카테고리·브랜드·가격·사이즈 메모와 쇼핑 링크까지 깔끔한 카드와 인덱스로 구경할 수 있어요.",
       adminNote:
-        "남은 구역 2종: 2F Closet(위시리스트/룩북) · 1F/2F Central Hall(통합 디렉토리 런처). 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
+        "Wishlist/Owned 2탭 · 패션 8개 카테고리 · 가격/컬러·사이즈 · 1클릭 구매완료 이동 · Public/Private 개별 공개 전환 지원. (키: sugarfreehouse_closet_v1)",
+    },
+    lookbook: {
+      floor: "2F · MIRROR",
+      name: "전신 거울 룩북",
+      en: "Lookbook",
+      count: `${stats.lookbookCount}컷`,
+      img: "/images/cutouts/vanity-mirror-classic.webp",
+      storageKey: "sugarfreehouse_lookbook_v1",
+      guestNote:
+        "2층 드레스룸 전신 거울에 모아둔 계절별 코디(OOTD) 룩북이에요. Masonry와 Gallery 보기를 오가며 사진 속 착용 아이템 목록(Wearing)을 한눈에 훔쳐볼 수 있답니다.",
+      adminNote:
+        "Masonry↔Gallery 전환 · 계절 필터 · Wearing 줄바꿈 입력 · 드래그앤드롭/⌘V 840px 업로드 · 새 룩 기본 Private 안전 잠금(언제든 Public 전환 가능).",
+    },
+    upcoming: {
+      floor: "1F·2F · HALL",
+      name: "해동 중인 마지막 1개 구역",
+      en: "Central Hall Directory",
+      count: "1종 대기",
+      img: "/images/manual/ufo-silver.webp",
+      storageKey: "NEXT: Central Hall Unified Directory",
+      guestNote:
+        "이제 10개의 아카이브가 모두 열렸고, 집 안 모든 방을 한눈에 띄워 바로 이동할 수 있는 중앙 홀 통합 디렉토리 딱 1곳만 남았어요.",
+      adminNote:
+        "마지막 남은 1단계 구역: 1F/2F Central Hall(통합 디렉토리 런처). 완성 후 2단계 메인 비주얼 / 3단계 3D 빌라로 넘어갑니다.",
     },
   };
 
@@ -1005,7 +1041,7 @@ export function ManualModal({
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        THE GLASS ROOMS · 8 / 10 OPEN
+                        THE GLASS ROOMS · 10 / 11 OPEN
                       </span>
                       <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
@@ -1016,7 +1052,7 @@ export function ManualModal({
 
                   {/* Inner Scrollable Room List (fills full middle band; keeps header & speech bubble pinned) */}
                   <div className="aero-scroll mt-2 max-h-[340px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1 md:max-h-none">
-                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "works", "diary", "upcoming"] as const).map((rk) => {
+                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "works", "diary", "closet", "lookbook", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
                       return (
