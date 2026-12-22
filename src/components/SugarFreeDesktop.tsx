@@ -25,6 +25,7 @@ import type { ViewMode, WidgetId } from "@/types/desktop";
 import { BeautyArchiveModal } from "./archives/BeautyArchiveModal";
 import { ClosetArchiveModal } from "./archives/ClosetArchiveModal";
 import { DiaryArchiveModal } from "./archives/DiaryArchiveModal";
+import { DirectoryModal, type DirectoryTargetId } from "./archives/DirectoryModal";
 import { FoodArchiveModal } from "./archives/FoodArchiveModal";
 import { LookbookArchiveModal } from "./archives/LookbookArchiveModal";
 import { MovieArchiveModal } from "./archives/MovieArchiveModal";
@@ -53,6 +54,7 @@ export function SugarFreeDesktop() {
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
   const [activeArchive, setActiveArchive] = useState<
+    | "directory"
     | "movies"
     | "books"
     | "foods"
@@ -113,6 +115,25 @@ export function SugarFreeDesktop() {
     } else {
       returnToMain();
     }
+  };
+
+  const handleSelectDirectoryTarget = (target: DirectoryTargetId) => {
+    if (target === "memo") {
+      setActiveArchive(null);
+      setIsMemoOpen(true);
+      return;
+    }
+    if (target === "guestbook" || target === "music") {
+      setActiveArchive(null);
+      setActiveWidget(target);
+      return;
+    }
+    if (target === "manual") {
+      setActiveArchive(null);
+      setIsManualOpen(true);
+      return;
+    }
+    setActiveArchive(target);
   };
 
   const handleToggleDesktopHidden = () => {
@@ -283,6 +304,7 @@ export function SugarFreeDesktop() {
         >
           <HouseSpaceView
             onReturnMain={returnToMain}
+            onOpenDirectory={() => setActiveArchive("directory")}
             onOpenMovies={() => setActiveArchive("movies")}
             onOpenBooks={() => setActiveArchive("books")}
             onOpenFoods={() => setActiveArchive("foods")}
@@ -317,6 +339,36 @@ export function SugarFreeDesktop() {
       )}
 
       {/* 6. Large Interior Archive Modals (triggered from 3D House furniture objects) */}
+      {activeArchive === "directory" && (
+        <DirectoryModal
+          isAdmin={adminSession.isAdmin}
+          counts={{
+            movies: movieArchive.movies.length,
+            books: readingArchive.books.length,
+            foods: foodArchive.foods.length,
+            recipes: recipeArchive.recipes.length,
+            beauty: beautyArchive.items.length,
+            routines: adminSession.isAdmin
+              ? routineArchive.routines.length
+              : routineArchive.routines.filter((r) => r.visibility === "public").length,
+            works: adminSession.isAdmin
+              ? workArchive.works.length
+              : workArchive.works.filter((w) => w.visibility === "public").length,
+            diary: adminSession.isAdmin
+              ? diaryArchive.entries.length
+              : diaryArchive.entries.filter((e) => e.visibility === "public").length,
+            closet: adminSession.isAdmin
+              ? closetArchive.items.length
+              : closetArchive.items.filter((i) => i.visibility === "public").length,
+            lookbook: adminSession.isAdmin
+              ? lookbookArchive.entries.length
+              : lookbookArchive.entries.filter((e) => e.visibility === "public").length,
+            memo: visibleMemoCount,
+          }}
+          onSelectTarget={handleSelectDirectoryTarget}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
       {activeArchive === "movies" && (
         <MovieArchiveModal
           archive={movieArchive}

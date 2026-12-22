@@ -2,6 +2,7 @@
 
 interface HouseSpaceViewProps {
   onReturnMain: () => void;
+  onOpenDirectory: () => void;
   onOpenMovies: () => void;
   onOpenBooks: () => void;
   onOpenFoods: () => void;
@@ -16,6 +17,7 @@ interface HouseSpaceViewProps {
 
 export function HouseSpaceView({
   onReturnMain,
+  onOpenDirectory,
   onOpenMovies,
   onOpenBooks,
   onOpenFoods,
@@ -90,10 +92,20 @@ export function HouseSpaceView({
         </p>
 
         {/* Interactive Furniture Preview Slots (Temporary until Blender .glb replaces this card) */}
-        <div className="mt-6 w-full space-y-2 border-t border-white/55 pt-5 text-left">
-          <p className="font-mono text-[10px] font-light tracking-widest text-sky-900/55 uppercase">
-            Interactive Objects · Preview
-          </p>
+        <div className="mt-5 w-full space-y-2 border-t border-white/55 pt-4 text-left">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-mono text-[10px] font-light tracking-widest text-sky-900/55 uppercase">
+              Interactive Objects · Preview
+            </p>
+            <button
+              type="button"
+              onClick={onOpenDirectory}
+              className="group inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-300/85 bg-white/65 px-2.5 py-1 font-mono text-[10px] font-normal text-sky-950 shadow-xs transition-all hover:border-white hover:bg-white/90 active:scale-[0.98]"
+            >
+              <span>Central Hall Directory</span>
+              <span className="transition-transform group-hover:translate-x-0.5">↗</span>
+            </button>
+          </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"

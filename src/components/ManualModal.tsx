@@ -46,7 +46,7 @@ type RoomKey =
   | "diary"
   | "closet"
   | "lookbook"
-  | "upcoming";
+  | "directory";
 
 interface TasteSelection {
   drink: "FIZZ" | "STILL" | null;
@@ -100,7 +100,7 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "마지막 아카이브 1종 완성 (Central Hall 통합 디렉토리)" },
+  { id: "stage1", stage: "1단계", text: "내부 대형 아카이브 11종 완성 (Central Hall 포함 완료!)" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
@@ -458,17 +458,17 @@ export function ManualModal({
       adminNote:
         "Masonry↔Gallery 전환 · 계절 필터 · Wearing 줄바꿈 입력 · 드래그앤드롭/⌘V 840px 업로드 · 새 룩 기본 Private 안전 잠금(언제든 Public 전환 가능).",
     },
-    upcoming: {
+    directory: {
       floor: "1F·2F · HALL",
-      name: "해동 중인 마지막 1개 구역",
-      en: "Central Hall Directory",
-      count: "1종 대기",
-      img: "/images/manual/ufo-silver.webp",
-      storageKey: "NEXT: Central Hall Unified Directory",
+      name: "중앙 홀 파일 탐색기",
+      en: "Central Hall",
+      count: "14곳 연결",
+      img: "/images/cutouts/house-keychain-silver.webp",
+      storageKey: "C:\\SugarFreeHouse\\House\\CentralHall.app",
       guestNote:
-        "이제 10개의 아카이브가 모두 열렸고, 집 안 모든 방을 한눈에 띄워 바로 이동할 수 있는 중앙 홀 통합 디렉토리 딱 1곳만 남았어요.",
+        "1·2층 중앙 홀에서 열리는 Y2K 투명 유리 파일 탐색기예요. 1층·2층 모든 방과 바탕화면 도구를 폴더 트리처럼 한눈에 둘러보고 클릭 한 번으로 바로 순간이동할 수 있습니다.",
       adminNote:
-        "마지막 남은 1단계 구역: 1F/2F Central Hall(통합 디렉토리 런처). 완성 후 2단계 메인 비주얼 / 3단계 3D 빌라로 넘어갑니다.",
+        "1단계 내부 아카이브 11종 모두 완성! 3D 빌라 연결 시 1F CentralCounter · 2F 중앙 홀 오브제에서 이 탐색기가 열립니다.",
     },
   };
 
@@ -1041,7 +1041,7 @@ export function ManualModal({
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        THE GLASS ROOMS · 10 / 11 OPEN
+                        THE GLASS ROOMS · 11 / 11 OPEN
                       </span>
                       <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
@@ -1052,7 +1052,7 @@ export function ManualModal({
 
                   {/* Inner Scrollable Room List (fills full middle band; keeps header & speech bubble pinned) */}
                   <div className="aero-scroll mt-2 max-h-[340px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1 md:max-h-none">
-                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "works", "diary", "closet", "lookbook", "upcoming"] as const).map((rk) => {
+                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "works", "diary", "closet", "lookbook", "directory"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
                       return (
