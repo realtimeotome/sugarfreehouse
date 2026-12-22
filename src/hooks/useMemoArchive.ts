@@ -8,6 +8,7 @@ import {
   type MemoNote,
   type MemoVisibility,
 } from "@/data/memos";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const MEMOS_STORAGE_KEY = "sugarfreehouse_memos_v1";
@@ -65,54 +66,96 @@ export interface MemoArchiveController {
 export function useMemoArchive(): MemoArchiveController {
   const [memos, setMemos] = useState<MemoNote[]>(() => loadInitialMemos());
 
-  const addMemo = useCallback((draft: MemoDraftInput): MemoNote => {
-    const now = Date.now();
-    const entry: MemoNote = {
-      ...draft,
-      id: generateRecordId(),
-      createdAt: now,
-      updatedAt: now,
-    };
-    setMemos((prev) => {
-      const next = [entry, ...prev];
-      return safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-    return entry;
+  const handleCloudHydrate = useCallback((cloudItems: MemoNote[]) => {
+    setMemos(cloudItems);
   }, []);
 
-  const updateMemo = useCallback((id: string, patch: Partial<MemoDraftInput>) => {
-    setMemos((prev) => {
-      const next = prev.map((m) =>
-        m.id === id ? { ...m, ...patch, updatedAt: Date.now() } : m,
-      );
-      return safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const { cloudEnabled, syncUpsert, syncDelete } = useCloudArchiveSync<MemoNote>(
+    "memos",
+    handleCloudHydrate,
+  );
 
-  const togglePin = useCallback((id: string) => {
-    setMemos((prev) => {
-      const next = prev.map((m) => (m.id === id ? { ...m, pinned: !m.pinned } : m));
-      return safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const addMemo = useCallback(
+    (draft: MemoDraftInput): MemoNote => {
+      const now = Date.now();
+      const entry: MemoNote = {
+        ...draft,
+        id: generateRecordId(),
+        createdAt: now,
+        updatedAt: now,
+      };
+      setMemos((prev) => {
+        const next = [entry, ...prev];
+        return cloudEnabled || safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncUpsert(entry);
+      return entry;
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const toggleVisibility = useCallback((id: string) => {
-    setMemos((prev) => {
-      const next = prev.map((m) =>
-        m.id === id
-          ? { ...m, visibility: (m.visibility === "public" ? "private" : "public") as MemoVisibility }
-          : m,
-      );
-      return safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const updateMemo = useCallback(
+    (id: string, patch: Partial<MemoDraftInput>) => {
+      setMemos((prev) => {
+        const next = prev.map((m) =>
+          m.id === id ? { ...m, ...patch, updatedAt: Date.now() } : m,
+        );
+        const updated = next.find((m) => m.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const deleteMemo = useCallback((id: string) => {
-    setMemos((prev) => {
-      const next = prev.filter((m) => m.id !== id);
-      return safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const togglePin = useCallback(
+    (id: string) => {
+      setMemos((prev) => {
+        const next = prev.map((m) => (m.id === id ? { ...m, pinned: !m.pinned } : m));
+        const updated = next.find((m) => m.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
+
+  const toggleVisibility = useCallback(
+    (id: string) => {
+      setMemos((prev) => {
+        const next = prev.map((m) =>
+          m.id === id
+            ? { ...m, visibility: (m.visibility === "public" ? "private" : "public") as MemoVisibility }
+            : m,
+        );
+        const updated = next.find((m) => m.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
+
+  const deleteMemo = useCallback(
+    (id: string) => {
+      setMemos((prev) => {
+        const next = prev.filter((m) => m.id !== id);
+        return cloudEnabled || safeLocalStorageSet(MEMOS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
   return {
     memos,

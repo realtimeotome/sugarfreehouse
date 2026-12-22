@@ -9,6 +9,7 @@ import {
   type FoodEntry,
   type FoodStatus,
 } from "@/data/foods";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const FOODS_STORAGE_KEY = "sugarfreehouse_foods_v1";
@@ -131,6 +132,16 @@ export function useFoodArchive(): FoodArchiveController {
     return safeLocalStorageSet(CUSTOM_FOOD_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: FoodEntry[], cloudTags: string[]) => {
+    setFoods(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<FoodEntry>(
+    "foods",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -140,12 +151,13 @@ export function useFoodArchive(): FoodArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const removeSavedCustomTag = useCallback(
@@ -178,11 +190,14 @@ export function useFoodArchive(): FoodArchiveController {
       };
       setFoods((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateFood = useCallback(
@@ -195,7 +210,7 @@ export function useFoodArchive(): FoodArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -204,53 +219,84 @@ export function useFoodArchive(): FoodArchiveController {
 
       setFoods((prev) => {
         const next = prev.map((f) => (f.id === id ? { ...f, ...patch } : f));
-        return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((f) => f.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteFood = useCallback((id: string) => {
-    setFoods((prev) => {
-      const next = prev.filter((f) => f.id !== id);
-      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteFood = useCallback(
+    (id: string) => {
+      setFoods((prev) => {
+        const next = prev.filter((f) => f.id !== id);
+        return cloudEnabled || safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setFoods((prev) => {
-      const next = prev.map((f) => (f.id === id ? { ...f, isFavorite: !f.isFavorite } : f));
-      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setFoods((prev) => {
+        const next = prev.map((f) => (f.id === id ? { ...f, isFavorite: !f.isFavorite } : f));
+        const updated = next.find((f) => f.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const incrementVisitCount = useCallback((id: string) => {
-    setFoods((prev) => {
-      const next = prev.map((f) =>
-        f.id === id ? { ...f, visitCount: Math.max(1, f.visitCount) + 1 } : f,
-      );
-      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const incrementVisitCount = useCallback(
+    (id: string) => {
+      setFoods((prev) => {
+        const next = prev.map((f) =>
+          f.id === id ? { ...f, visitCount: Math.max(1, f.visitCount) + 1 } : f,
+        );
+        const updated = next.find((f) => f.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const markAsVisited = useCallback((id: string, rating: number | null, visitedDate: string) => {
-    const parsedYear = Number.parseInt(visitedDate.slice(0, 4), 10) || new Date().getFullYear();
-    setFoods((prev) => {
-      const next = prev.map((f) =>
-        f.id === id
-          ? {
-              ...f,
-              status: "visited" as const,
-              rating: rating ?? f.rating ?? 4.0,
-              date: visitedDate,
-              year: parsedYear,
-              visitCount: Math.max(1, f.visitCount),
-            }
-          : f,
-      );
-      return safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const markAsVisited = useCallback(
+    (id: string, rating: number | null, visitedDate: string) => {
+      const parsedYear = Number.parseInt(visitedDate.slice(0, 4), 10) || new Date().getFullYear();
+      setFoods((prev) => {
+        const next = prev.map((f) =>
+          f.id === id
+            ? {
+                ...f,
+                status: "visited" as const,
+                rating: rating ?? f.rating ?? 4.0,
+                date: visitedDate,
+                year: parsedYear,
+                visitCount: Math.max(1, f.visitCount),
+              }
+            : f,
+        );
+        const updated = next.find((f) => f.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(FOODS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     foods,

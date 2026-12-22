@@ -82,6 +82,10 @@ export function clearStorageWarning() {
   emitStorageWarning(null);
 }
 
+export function reportStorageWarning(message: string) {
+  emitStorageWarning(message);
+}
+
 /**
  * Generates a collision-free UUID suitable for seamless future migration to Supabase Postgres UUID columns.
  */

@@ -10,6 +10,7 @@ import {
   type ClosetStatus,
   type ClosetVisibility,
 } from "@/data/closet";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const CLOSET_STORAGE_KEY = "sugarfreehouse_closet_v1";
@@ -110,6 +111,16 @@ export function useClosetArchive(): ClosetArchiveController {
     return safeLocalStorageSet(CUSTOM_CLOSET_TAGS_KEY, JSON.stringify(next));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: ClosetItem[], cloudTags: string[]) => {
+    setItems(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<ClosetItem>(
+    "closet",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -118,12 +129,13 @@ export function useClosetArchive(): ClosetArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const addItem = useCallback(
@@ -148,11 +160,14 @@ export function useClosetArchive(): ClosetArchiveController {
       };
       setItems((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateItem = useCallback(
@@ -165,7 +180,7 @@ export function useClosetArchive(): ClosetArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -173,45 +188,76 @@ export function useClosetArchive(): ClosetArchiveController {
       }
       setItems((prev) => {
         const next = prev.map((it) => (it.id === id ? { ...it, ...patch } : it));
-        return safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteItem = useCallback((id: string) => {
-    setItems((prev) => {
-      const next = prev.filter((it) => it.id !== id);
-      return safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteItem = useCallback(
+    (id: string) => {
+      setItems((prev) => {
+        const next = prev.filter((it) => it.id !== id);
+        return cloudEnabled || safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setItems((prev) => {
-      const next = prev.map((it) => (it.id === id ? { ...it, isFavorite: !it.isFavorite } : it));
-      return safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setItems((prev) => {
+        const next = prev.map((it) => (it.id === id ? { ...it, isFavorite: !it.isFavorite } : it));
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const toggleVisibility = useCallback((id: string) => {
-    setItems((prev) => {
-      const next = prev.map((it) =>
-        it.id === id
-          ? { ...it, visibility: (it.visibility === "public" ? "private" : "public") as ClosetVisibility }
-          : it,
-      );
-      return safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleVisibility = useCallback(
+    (id: string) => {
+      setItems((prev) => {
+        const next = prev.map((it) =>
+          it.id === id
+            ? { ...it, visibility: (it.visibility === "public" ? "private" : "public") as ClosetVisibility }
+            : it,
+        );
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const moveStatus = useCallback((id: string, nextStatus: ClosetStatus, dateIso: string) => {
-    setItems((prev) => {
-      const next = prev.map((it) =>
-        it.id === id ? { ...it, status: nextStatus, date: dateIso } : it,
-      );
-      return safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const moveStatus = useCallback(
+    (id: string, nextStatus: ClosetStatus, dateIso: string) => {
+      setItems((prev) => {
+        const next = prev.map((it) =>
+          it.id === id ? { ...it, status: nextStatus, date: dateIso } : it,
+        );
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(CLOSET_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     items,

@@ -10,6 +10,7 @@ import {
   type BeautyStatus,
   type RepurchaseVerdict,
 } from "@/data/beauty";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const BEAUTY_STORAGE_KEY = "sugarfreehouse_beauty_v1";
@@ -137,6 +138,16 @@ export function useBeautyArchive(): BeautyArchiveController {
     return safeLocalStorageSet(CUSTOM_BEAUTY_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: BeautyEntry[], cloudTags: string[]) => {
+    setItems(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<BeautyEntry>(
+    "beauty",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -146,12 +157,13 @@ export function useBeautyArchive(): BeautyArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const removeSavedCustomTag = useCallback(
@@ -186,11 +198,14 @@ export function useBeautyArchive(): BeautyArchiveController {
       };
       setItems((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateItem = useCallback(
@@ -203,7 +218,7 @@ export function useBeautyArchive(): BeautyArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -212,51 +227,81 @@ export function useBeautyArchive(): BeautyArchiveController {
 
       setItems((prev) => {
         const next = prev.map((it) => (it.id === id ? { ...it, ...patch } : it));
-        return safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteItem = useCallback((id: string) => {
-    setItems((prev) => {
-      const next = prev.filter((it) => it.id !== id);
-      return safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteItem = useCallback(
+    (id: string) => {
+      setItems((prev) => {
+        const next = prev.filter((it) => it.id !== id);
+        return cloudEnabled || safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setItems((prev) => {
-      const next = prev.map((it) => (it.id === id ? { ...it, isFavorite: !it.isFavorite } : it));
-      return safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setItems((prev) => {
+        const next = prev.map((it) => (it.id === id ? { ...it, isFavorite: !it.isFavorite } : it));
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const incrementBottlesCount = useCallback((id: string) => {
-    setItems((prev) => {
-      const next = prev.map((it) =>
-        it.id === id ? { ...it, bottlesCount: Math.max(1, it.bottlesCount) + 1 } : it,
-      );
-      return safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const incrementBottlesCount = useCallback(
+    (id: string) => {
+      setItems((prev) => {
+        const next = prev.map((it) =>
+          it.id === id ? { ...it, bottlesCount: Math.max(1, it.bottlesCount) + 1 } : it,
+        );
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const moveStatus = useCallback((id: string, nextStatus: BeautyStatus, actionDate: string) => {
-    setItems((prev) => {
-      const next = prev.map((it) =>
-        it.id === id
-          ? {
-              ...it,
-              status: nextStatus,
-              date: actionDate,
-              bottlesCount:
-                nextStatus === "wishlist" ? 0 : Math.max(1, it.bottlesCount),
-            }
-          : it,
-      );
-      return safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const moveStatus = useCallback(
+    (id: string, nextStatus: BeautyStatus, actionDate: string) => {
+      setItems((prev) => {
+        const next = prev.map((it) =>
+          it.id === id
+            ? {
+                ...it,
+                status: nextStatus,
+                date: actionDate,
+                bottlesCount: nextStatus === "wishlist" ? 0 : Math.max(1, it.bottlesCount),
+              }
+            : it,
+        );
+        const updated = next.find((it) => it.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BEAUTY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     items,

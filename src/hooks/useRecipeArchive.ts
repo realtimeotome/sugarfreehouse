@@ -9,6 +9,7 @@ import {
   type RecipeEntry,
   type RecipeStatus,
 } from "@/data/recipes";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const RECIPES_STORAGE_KEY = "sugarfreehouse_recipes_v1";
@@ -131,6 +132,16 @@ export function useRecipeArchive(): RecipeArchiveController {
     return safeLocalStorageSet(CUSTOM_RECIPE_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: RecipeEntry[], cloudTags: string[]) => {
+    setRecipes(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<RecipeEntry>(
+    "recipes",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -140,12 +151,13 @@ export function useRecipeArchive(): RecipeArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const removeSavedCustomTag = useCallback(
@@ -180,11 +192,14 @@ export function useRecipeArchive(): RecipeArchiveController {
       };
       setRecipes((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateRecipe = useCallback(
@@ -197,7 +212,7 @@ export function useRecipeArchive(): RecipeArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -206,50 +221,81 @@ export function useRecipeArchive(): RecipeArchiveController {
 
       setRecipes((prev) => {
         const next = prev.map((r) => (r.id === id ? { ...r, ...patch } : r));
-        return safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((r) => r.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteRecipe = useCallback((id: string) => {
-    setRecipes((prev) => {
-      const next = prev.filter((r) => r.id !== id);
-      return safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteRecipe = useCallback(
+    (id: string) => {
+      setRecipes((prev) => {
+        const next = prev.filter((r) => r.id !== id);
+        return cloudEnabled || safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setRecipes((prev) => {
-      const next = prev.map((r) => (r.id === id ? { ...r, isFavorite: !r.isFavorite } : r));
-      return safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setRecipes((prev) => {
+        const next = prev.map((r) => (r.id === id ? { ...r, isFavorite: !r.isFavorite } : r));
+        const updated = next.find((r) => r.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const incrementCookedCount = useCallback((id: string) => {
-    setRecipes((prev) => {
-      const next = prev.map((r) =>
-        r.id === id ? { ...r, cookedCount: Math.max(1, r.cookedCount) + 1 } : r,
-      );
-      return safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const incrementCookedCount = useCallback(
+    (id: string) => {
+      setRecipes((prev) => {
+        const next = prev.map((r) =>
+          r.id === id ? { ...r, cookedCount: Math.max(1, r.cookedCount) + 1 } : r,
+        );
+        const updated = next.find((r) => r.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const markAsCooked = useCallback((id: string, cookedDate: string) => {
-    setRecipes((prev) => {
-      const next = prev.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              status: "cooked" as const,
-              date: cookedDate,
-              cookedCount: Math.max(1, r.cookedCount),
-            }
-          : r,
-      );
-      return safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const markAsCooked = useCallback(
+    (id: string, cookedDate: string) => {
+      setRecipes((prev) => {
+        const next = prev.map((r) =>
+          r.id === id
+            ? {
+                ...r,
+                status: "cooked" as const,
+                date: cookedDate,
+                cookedCount: Math.max(1, r.cookedCount),
+              }
+            : r,
+        );
+        const updated = next.find((r) => r.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(RECIPES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     recipes,

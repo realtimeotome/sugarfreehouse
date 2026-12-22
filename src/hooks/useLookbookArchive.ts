@@ -9,6 +9,7 @@ import {
   type LookbookSeason,
   type LookbookVisibility,
 } from "@/data/lookbook";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const LOOKBOOK_STORAGE_KEY = "sugarfreehouse_lookbook_v1";
@@ -106,6 +107,16 @@ export function useLookbookArchive(): LookbookArchiveController {
     return safeLocalStorageSet(CUSTOM_LOOKBOOK_TAGS_KEY, JSON.stringify(next));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: LookbookEntry[], cloudTags: string[]) => {
+    setEntries(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<LookbookEntry>(
+    "lookbook",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -114,12 +125,13 @@ export function useLookbookArchive(): LookbookArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const addEntry = useCallback(
@@ -144,11 +156,14 @@ export function useLookbookArchive(): LookbookArchiveController {
       };
       setEntries((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateEntry = useCallback(
@@ -161,7 +176,7 @@ export function useLookbookArchive(): LookbookArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -169,36 +184,60 @@ export function useLookbookArchive(): LookbookArchiveController {
       }
       setEntries((prev) => {
         const next = prev.map((e) => (e.id === id ? { ...e, ...patch } : e));
-        return safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((e) => e.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteEntry = useCallback((id: string) => {
-    setEntries((prev) => {
-      const next = prev.filter((e) => e.id !== id);
-      return safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteEntry = useCallback(
+    (id: string) => {
+      setEntries((prev) => {
+        const next = prev.filter((e) => e.id !== id);
+        return cloudEnabled || safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setEntries((prev) => {
-      const next = prev.map((e) => (e.id === id ? { ...e, isFavorite: !e.isFavorite } : e));
-      return safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setEntries((prev) => {
+        const next = prev.map((e) => (e.id === id ? { ...e, isFavorite: !e.isFavorite } : e));
+        const updated = next.find((e) => e.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const toggleVisibility = useCallback((id: string) => {
-    setEntries((prev) => {
-      const next = prev.map((e) =>
-        e.id === id
-          ? { ...e, visibility: (e.visibility === "public" ? "private" : "public") as LookbookVisibility }
-          : e,
-      );
-      return safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleVisibility = useCallback(
+    (id: string) => {
+      setEntries((prev) => {
+        const next = prev.map((e) =>
+          e.id === id
+            ? { ...e, visibility: (e.visibility === "public" ? "private" : "public") as LookbookVisibility }
+            : e,
+        );
+        const updated = next.find((e) => e.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(LOOKBOOK_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     entries,

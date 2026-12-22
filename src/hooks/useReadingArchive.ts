@@ -10,6 +10,7 @@ import {
   type BookStatus,
   type SpineTone,
 } from "@/data/books";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const BOOKS_STORAGE_KEY = "sugarfreehouse_books_v1";
@@ -146,6 +147,16 @@ export function useReadingArchive(): ReadingArchiveController {
     return safeLocalStorageSet(CUSTOM_BOOK_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: BookEntry[], cloudTags: string[]) => {
+    setBooks(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<BookEntry>(
+    "books",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -155,12 +166,13 @@ export function useReadingArchive(): ReadingArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const removeSavedCustomTag = useCallback(
@@ -193,11 +205,14 @@ export function useReadingArchive(): ReadingArchiveController {
       };
       setBooks((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateBook = useCallback(
@@ -210,7 +225,7 @@ export function useReadingArchive(): ReadingArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -219,70 +234,108 @@ export function useReadingArchive(): ReadingArchiveController {
 
       setBooks((prev) => {
         const next = prev.map((b) => (b.id === id ? { ...b, ...patch } : b));
-        return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((b) => b.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteBook = useCallback((id: string) => {
-    setBooks((prev) => {
-      const next = prev.filter((b) => b.id !== id);
-      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteBook = useCallback(
+    (id: string) => {
+      setBooks((prev) => {
+        const next = prev.filter((b) => b.id !== id);
+        return cloudEnabled || safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setBooks((prev) => {
-      const next = prev.map((b) => (b.id === id ? { ...b, isFavorite: !b.isFavorite } : b));
-      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setBooks((prev) => {
+        const next = prev.map((b) => (b.id === id ? { ...b, isFavorite: !b.isFavorite } : b));
+        const updated = next.find((b) => b.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const incrementReadCount = useCallback((id: string) => {
-    setBooks((prev) => {
-      const next = prev.map((b) =>
-        b.id === id ? { ...b, readCount: Math.max(1, b.readCount) + 1 } : b,
-      );
-      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const incrementReadCount = useCallback(
+    (id: string) => {
+      setBooks((prev) => {
+        const next = prev.map((b) =>
+          b.id === id ? { ...b, readCount: Math.max(1, b.readCount) + 1 } : b,
+        );
+        const updated = next.find((b) => b.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const startReading = useCallback((id: string, startDate: string) => {
-    const parsedYear = Number.parseInt(startDate.slice(0, 4), 10) || new Date().getFullYear();
-    setBooks((prev) => {
-      const next = prev.map((b) =>
-        b.id === id
-          ? {
-              ...b,
-              status: "reading" as const,
-              date: startDate,
-              year: parsedYear,
-            }
-          : b,
-      );
-      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const startReading = useCallback(
+    (id: string, startDate: string) => {
+      const parsedYear = Number.parseInt(startDate.slice(0, 4), 10) || new Date().getFullYear();
+      setBooks((prev) => {
+        const next = prev.map((b) =>
+          b.id === id
+            ? {
+                ...b,
+                status: "reading" as const,
+                date: startDate,
+                year: parsedYear,
+              }
+            : b,
+        );
+        const updated = next.find((b) => b.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const finishBook = useCallback((id: string, rating: number | null, finishedDate: string) => {
-    const parsedYear = Number.parseInt(finishedDate.slice(0, 4), 10) || new Date().getFullYear();
-    setBooks((prev) => {
-      const next = prev.map((b) =>
-        b.id === id
-          ? {
-              ...b,
-              status: "finished" as const,
-              rating: rating ?? b.rating ?? 4.0,
-              date: finishedDate,
-              year: parsedYear,
-              readCount: Math.max(1, b.readCount),
-            }
-          : b,
-      );
-      return safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const finishBook = useCallback(
+    (id: string, rating: number | null, finishedDate: string) => {
+      const parsedYear = Number.parseInt(finishedDate.slice(0, 4), 10) || new Date().getFullYear();
+      setBooks((prev) => {
+        const next = prev.map((b) =>
+          b.id === id
+            ? {
+                ...b,
+                status: "finished" as const,
+                rating: rating ?? b.rating ?? 4.0,
+                date: finishedDate,
+                year: parsedYear,
+                readCount: Math.max(1, b.readCount),
+              }
+            : b,
+        );
+        const updated = next.find((b) => b.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(BOOKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     books,

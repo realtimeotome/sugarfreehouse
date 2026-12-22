@@ -10,6 +10,7 @@ import {
   type DiaryMood,
   type DiaryVisibility,
 } from "@/data/diary";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const DIARY_STORAGE_KEY = "sugarfreehouse_diary_v1";
@@ -104,6 +105,16 @@ export function useDiaryArchive(): DiaryArchiveController {
     return safeLocalStorageSet(CUSTOM_DIARY_TAGS_KEY, JSON.stringify(next));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: DiaryEntry[], cloudTags: string[]) => {
+    setEntries(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<DiaryEntry>(
+    "diary",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (raw: string): string | null => {
       const clean = raw.trim().toLowerCase().replace(/^#+/, "");
@@ -112,12 +123,13 @@ export function useDiaryArchive(): DiaryArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const addEntry = useCallback(
@@ -142,11 +154,14 @@ export function useDiaryArchive(): DiaryArchiveController {
       };
       setEntries((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateEntry = useCallback(
@@ -159,7 +174,7 @@ export function useDiaryArchive(): DiaryArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -167,36 +182,60 @@ export function useDiaryArchive(): DiaryArchiveController {
       }
       setEntries((prev) => {
         const next = prev.map((e) => (e.id === id ? { ...e, ...patch } : e));
-        return safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((e) => e.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteEntry = useCallback((id: string) => {
-    setEntries((prev) => {
-      const next = prev.filter((e) => e.id !== id);
-      return safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteEntry = useCallback(
+    (id: string) => {
+      setEntries((prev) => {
+        const next = prev.filter((e) => e.id !== id);
+        return cloudEnabled || safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setEntries((prev) => {
-      const next = prev.map((e) => (e.id === id ? { ...e, isFavorite: !e.isFavorite } : e));
-      return safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setEntries((prev) => {
+        const next = prev.map((e) => (e.id === id ? { ...e, isFavorite: !e.isFavorite } : e));
+        const updated = next.find((e) => e.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const toggleVisibility = useCallback((id: string) => {
-    setEntries((prev) => {
-      const next = prev.map((e) =>
-        e.id === id
-          ? { ...e, visibility: (e.visibility === "public" ? "private" : "public") as DiaryVisibility }
-          : e,
-      );
-      return safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleVisibility = useCallback(
+    (id: string) => {
+      setEntries((prev) => {
+        const next = prev.map((e) =>
+          e.id === id
+            ? { ...e, visibility: (e.visibility === "public" ? "private" : "public") as DiaryVisibility }
+            : e,
+        );
+        const updated = next.find((e) => e.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(DIARY_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     entries,

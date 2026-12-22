@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { UpdateLogItem } from "@/data/updates";
 import type { AdminSessionController } from "@/hooks/useAdminSession";
 import { formatAudioTime, type AudioPlayerController } from "@/hooks/useAudioPlayer";
+import type { OwnerPresenceState } from "@/hooks/useOwnerPresence";
 import { describeWeatherCode } from "@/hooks/useSeoulWeather";
 import {
   createLocalBackupJson,
@@ -13,6 +14,7 @@ import {
   restoreLocalBackupJson,
   safeLocalStorageSet,
 } from "@/lib/localStorageSafety";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type { WeatherData, WidgetId } from "@/types/desktop";
 import { EqualizerBars } from "./widgets/MusicWidget";
 import { WeatherIcon } from "./widgets/WeatherIcon";
@@ -27,6 +29,7 @@ interface GlassModalProps {
   onRefreshUpdates: () => void;
   audioPlayer: AudioPlayerController;
   adminSession: AdminSessionController;
+  ownerPresence: OwnerPresenceState;
   onClose: () => void;
 }
 
@@ -251,6 +254,7 @@ export function GlassModal({
   onRefreshUpdates,
   audioPlayer,
   adminSession,
+  ownerPresence,
   onClose,
 }: GlassModalProps) {
   // Calendar / Weather internal modal view ("calendar" <-> "weather")
@@ -316,10 +320,57 @@ export function GlassModal({
   const [loginIdInput, setLoginIdInput] = useState("");
   const [loginPasswordInput, setLoginPasswordInput] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [cloudSyncBusy, setCloudSyncBusy] = useState(false);
   const [backupNotice, setBackupNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
     null,
   );
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+  const cloudEnabled = isSupabaseConfigured();
+
+  // Hydrate Calendar & Guestbook from Supabase Cloud when configured
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    let active = true;
+
+    if (activeWidget === "weather") {
+      (async () => {
+        try {
+          const res = await fetch("/api/calendar", { cache: "no-store" });
+          const json = (await res.json()) as {
+            configured?: boolean;
+            eventsByDate?: EventsByDate;
+          };
+          if (active && json.configured && json.eventsByDate) {
+            setEventsByDate(json.eventsByDate);
+          }
+        } catch {
+          // Keep current state on error
+        }
+      })();
+    }
+
+    if (activeWidget === "guestbook") {
+      (async () => {
+        try {
+          const res = await fetch("/api/guestbook", { cache: "no-store" });
+          const json = (await res.json()) as {
+            configured?: boolean;
+            entries?: GuestbookEntry[];
+          };
+          if (active && json.configured && Array.isArray(json.entries)) {
+            setGuestbookEntries(json.entries);
+          }
+        } catch {
+          // Keep current state on error
+        }
+      })();
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [cloudEnabled, activeWidget, adminSession.isAdmin]);
 
   useEffect(() => {
     if (!activeWidget) return;
@@ -370,17 +421,46 @@ export function GlassModal({
     return true;
   };
 
-  const handleAddEvent = (e: React.FormEvent) => {
+  const handleAddEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminSession.isAdmin) return;
     const trimmed = eventInput.trim();
     if (!trimmed) return;
 
+    const normalizedTime = normalize24hTime(eventTimeInput);
     const currentList = eventsByDate[selectedDateKey] ?? [];
+
+    if (cloudEnabled) {
+      try {
+        const res = await fetch("/api/calendar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dateKey: selectedDateKey,
+            title: trimmed,
+            time: normalizedTime,
+            visibility: eventVisibility,
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; event?: CalendarEventItem };
+        if (res.ok && json.ok && json.event) {
+          setEventsByDate((prev) => ({
+            ...prev,
+            [selectedDateKey]: [...(prev[selectedDateKey] ?? []), json.event!],
+          }));
+          setEventInput("");
+          setEventTimeInput("");
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+      return;
+    }
+
     const newItem: CalendarEventItem = {
       id: generateRecordId(),
       title: trimmed,
-      time: normalize24hTime(eventTimeInput),
+      time: normalizedTime,
       visibility: eventVisibility,
     };
 
@@ -392,8 +472,31 @@ export function GlassModal({
     setEventTimeInput("");
   };
 
-  const handleDeleteEvent = (dateKey: string, eventId: string) => {
+  const handleDeleteEvent = async (dateKey: string, eventId: string) => {
     if (!adminSession.isAdmin) return;
+
+    if (cloudEnabled) {
+      try {
+        const res = await fetch("/api/calendar", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: eventId }),
+        });
+        if (res.ok) {
+          setEventsByDate((prev) => {
+            const filtered = (prev[dateKey] ?? []).filter((item) => item.id !== eventId);
+            const next = { ...prev };
+            if (filtered.length === 0) delete next[dateKey];
+            else next[dateKey] = filtered;
+            return next;
+          });
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+      return;
+    }
+
     const currentList = eventsByDate[dateKey] ?? [];
     const filtered = currentList.filter((item) => item.id !== eventId);
     const next = { ...eventsByDate };
@@ -411,10 +514,32 @@ export function GlassModal({
     return true;
   };
 
-  const handleAddGuestbookEntry = (e: React.FormEvent) => {
+  const handleAddGuestbookEntry = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedMessage = guestMessageInput.trim();
     if (!trimmedMessage) return;
+
+    if (cloudEnabled) {
+      try {
+        const res = await fetch("/api/guestbook", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "entry",
+            author: guestAuthorInput.trim() || "Anonymous",
+            message: trimmedMessage,
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; entry?: GuestbookEntry };
+        if (res.ok && json.ok && json.entry) {
+          setGuestbookEntries((prev) => [json.entry!, ...prev]);
+          setGuestMessageInput("");
+        }
+      } catch {
+        // Ignore transient network error
+      }
+      return;
+    }
 
     const now = new Date();
     const formattedDate = `${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
@@ -430,8 +555,29 @@ export function GlassModal({
     setGuestMessageInput("");
   };
 
-  const handleDeleteGuestbookEntry = (entryId: string) => {
+  const handleDeleteGuestbookEntry = async (entryId: string) => {
     if (!adminSession.isAdmin) return;
+
+    if (cloudEnabled) {
+      try {
+        const res = await fetch("/api/guestbook", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "entry", id: entryId }),
+        });
+        if (res.ok) {
+          setGuestbookEntries((prev) => prev.filter((entry) => entry.id !== entryId));
+          if (replyingToId === entryId) {
+            setReplyingToId(null);
+            setReplyMessageInput("");
+          }
+        }
+      } catch {
+        // Ignore transient network error
+      }
+      return;
+    }
+
     persistGuestbook(guestbookEntries.filter((entry) => entry.id !== entryId));
     if (replyingToId === entryId) {
       setReplyingToId(null);
@@ -439,10 +585,40 @@ export function GlassModal({
     }
   };
 
-  const handleAddGuestbookReply = (e: React.FormEvent, entryId: string) => {
+  const handleAddGuestbookReply = async (e: React.FormEvent, entryId: string) => {
     e.preventDefault();
     const trimmedMessage = replyMessageInput.trim();
     if (!trimmedMessage) return;
+
+    if (cloudEnabled) {
+      try {
+        const res = await fetch("/api/guestbook", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "reply",
+            entryId,
+            author: replyAuthorInput.trim() || "Anonymous",
+            message: trimmedMessage,
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; reply?: GuestbookReply };
+        if (res.ok && json.ok && json.reply) {
+          setGuestbookEntries((prev) =>
+            prev.map((entry) =>
+              entry.id === entryId
+                ? { ...entry, replies: [...entry.replies, json.reply!] }
+                : entry,
+            ),
+          );
+          setReplyMessageInput("");
+          setReplyingToId(null);
+        }
+      } catch {
+        // Ignore transient network error
+      }
+      return;
+    }
 
     const now = new Date();
     const formattedDate = `${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
@@ -464,8 +640,31 @@ export function GlassModal({
     setReplyingToId(null);
   };
 
-  const handleDeleteGuestbookReply = (entryId: string, replyId: string) => {
+  const handleDeleteGuestbookReply = async (entryId: string, replyId: string) => {
     if (!adminSession.isAdmin) return;
+
+    if (cloudEnabled) {
+      try {
+        const res = await fetch("/api/guestbook", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "reply", id: replyId }),
+        });
+        if (res.ok) {
+          setGuestbookEntries((prev) =>
+            prev.map((entry) =>
+              entry.id === entryId
+                ? { ...entry, replies: entry.replies.filter((r) => r.id !== replyId) }
+                : entry,
+            ),
+          );
+        }
+      } catch {
+        // Ignore transient network error
+      }
+      return;
+    }
+
     persistGuestbook(
       guestbookEntries.map((entry) =>
         entry.id === entryId
@@ -518,15 +717,54 @@ export function GlassModal({
     }
   };
 
-  const handleAdminSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const result = adminSession.signIn(loginIdInput, loginPasswordInput);
-    if (!result.ok) {
-      setLoginError(result.error ?? "Sign in failed.");
-      return;
+  const handleSyncLocalToCloud = async () => {
+    if (!adminSession.isAdmin || !cloudEnabled || cloudSyncBusy) return;
+    setCloudSyncBusy(true);
+    setBackupNotice(null);
+    try {
+      const jsonStr = createLocalBackupJson();
+      const parsed = JSON.parse(jsonStr) as { data?: Record<string, unknown> };
+      const res = await fetch("/api/migrate-local", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: parsed.data ?? {} }),
+      });
+      const result = (await res.json()) as {
+        ok?: boolean;
+        migratedCount?: number;
+        error?: string;
+      };
+      if (!res.ok || !result.ok) {
+        setBackupNotice({ kind: "error", text: result.error ?? "Cloud sync failed." });
+        return;
+      }
+      setBackupNotice({
+        kind: "ok",
+        text: `Synced ${result.migratedCount ?? 0} local records to Supabase! Reloading...`,
+      });
+      window.setTimeout(() => window.location.reload(), 750);
+    } catch {
+      setBackupNotice({ kind: "error", text: "Network error during cloud sync." });
+    } finally {
+      setCloudSyncBusy(false);
     }
+  };
+
+  const handleAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loginBusy) return;
+    setLoginBusy(true);
     setLoginError(null);
-    setLoginPasswordInput("");
+    try {
+      const result = await adminSession.signIn(loginIdInput, loginPasswordInput);
+      if (!result.ok) {
+        setLoginError(result.error ?? "Sign in failed.");
+        return;
+      }
+      setLoginPasswordInput("");
+    } finally {
+      setLoginBusy(false);
+    }
   };
 
   if (!activeWidget) return null;
@@ -665,9 +903,21 @@ export function GlassModal({
                 <div className="space-y-1">
                   <p className="text-base font-bold text-sky-950">SUGARFREEHOUSE</p>
                   <p className="text-xs text-sky-900/75">off-grid archive</p>
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200/80 bg-emerald-50/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Online · Kr
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${
+                      ownerPresence.online
+                        ? "border-emerald-200/80 bg-emerald-50/60 text-emerald-700"
+                        : "border-slate-200/80 bg-white/50 text-slate-500"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        ownerPresence.online ? "bg-emerald-500" : "bg-slate-400"
+                      }`}
+                    />
+                    {ownerPresence.online
+                      ? `Online · ${ownerPresence.country ?? "Kr"}`
+                      : "Offline"}
                   </span>
                 </div>
               </div>
@@ -1417,6 +1667,16 @@ export function GlassModal({
                         Import JSON
                       </button>
                     </div>
+                    {cloudEnabled && (
+                      <button
+                        type="button"
+                        disabled={cloudSyncBusy}
+                        onClick={() => void handleSyncLocalToCloud()}
+                        className="mt-1 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-sky-300/80 bg-sky-50/70 font-mono text-[11px] font-normal text-sky-950 transition-all hover:bg-white/90 disabled:opacity-60"
+                      >
+                        {cloudSyncBusy ? "Syncing to Supabase..." : "↑ Upload Local Records to Supabase"}
+                      </button>
+                    )}
                     {backupNotice && (
                       <p
                         className={`rounded-md border px-2.5 py-1 font-mono text-[10px] ${
@@ -1433,7 +1693,7 @@ export function GlassModal({
                   <button
                     type="button"
                     onClick={() => {
-                      adminSession.signOut();
+                      void adminSession.signOut();
                       setLoginIdInput("");
                       setLoginPasswordInput("");
                     }}
@@ -1525,13 +1785,16 @@ export function GlassModal({
 
                   <button
                     type="submit"
-                    className="aero-aqua-btn flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] text-xs font-medium tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99]"
+                    disabled={loginBusy}
+                    className="aero-aqua-btn flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] text-xs font-medium tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
                   >
-                    <span className="relative z-10">Sign in</span>
+                    <span className="relative z-10">{loginBusy ? "Signing in..." : "Sign in"}</span>
                   </button>
 
                   <p className="text-center font-mono text-[10px] font-light text-sky-900/55">
-                    Auth UI skeleton · Supabase Auth connects here later
+                    {adminSession.isCloudAuth
+                      ? "Supabase Auth · RLS Protected"
+                      : "Local Preview Mode · Configure .env.local for Supabase"}
                   </p>
                 </form>
               )}

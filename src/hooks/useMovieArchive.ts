@@ -7,6 +7,7 @@ import {
   type MovieEntry,
   type MovieListType,
 } from "@/data/movies";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const MOVIES_STORAGE_KEY = "sugarfreehouse_movies_v1";
@@ -143,6 +144,16 @@ export function useMovieArchive(): MovieArchiveController {
     return safeLocalStorageSet(CUSTOM_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: MovieEntry[], cloudTags: string[]) => {
+    setMovies(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<MovieEntry>(
+    "movies",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -152,12 +163,13 @@ export function useMovieArchive(): MovieArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const removeSavedCustomTag = useCallback(
@@ -193,11 +205,14 @@ export function useMovieArchive(): MovieArchiveController {
       };
       setMovies((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateMovie = useCallback(
@@ -210,7 +225,7 @@ export function useMovieArchive(): MovieArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -219,53 +234,84 @@ export function useMovieArchive(): MovieArchiveController {
 
       setMovies((prev) => {
         const next = prev.map((m) => (m.id === id ? { ...m, ...patch } : m));
-        return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((m) => m.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteMovie = useCallback((id: string) => {
-    setMovies((prev) => {
-      const next = prev.filter((m) => m.id !== id);
-      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteMovie = useCallback(
+    (id: string) => {
+      setMovies((prev) => {
+        const next = prev.filter((m) => m.id !== id);
+        return cloudEnabled || safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setMovies((prev) => {
-      const next = prev.map((m) => (m.id === id ? { ...m, isFavorite: !m.isFavorite } : m));
-      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setMovies((prev) => {
+        const next = prev.map((m) => (m.id === id ? { ...m, isFavorite: !m.isFavorite } : m));
+        const updated = next.find((m) => m.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const incrementWatchCount = useCallback((id: string) => {
-    setMovies((prev) => {
-      const next = prev.map((m) =>
-        m.id === id ? { ...m, watchCount: Math.max(1, m.watchCount) + 1 } : m,
-      );
-      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const incrementWatchCount = useCallback(
+    (id: string) => {
+      setMovies((prev) => {
+        const next = prev.map((m) =>
+          m.id === id ? { ...m, watchCount: Math.max(1, m.watchCount) + 1 } : m,
+        );
+        const updated = next.find((m) => m.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const moveToWatched = useCallback((id: string, rating: number, watchedDate: string) => {
-    const parsedYear = Number.parseInt(watchedDate.slice(0, 4), 10) || new Date().getFullYear();
-    setMovies((prev) => {
-      const next = prev.map((m) =>
-        m.id === id
-          ? {
-              ...m,
-              list: "watched" as const,
-              rating,
-              date: watchedDate,
-              year: parsedYear,
-              watchCount: Math.max(1, m.watchCount),
-            }
-          : m,
-      );
-      return safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const moveToWatched = useCallback(
+    (id: string, rating: number, watchedDate: string) => {
+      const parsedYear = Number.parseInt(watchedDate.slice(0, 4), 10) || new Date().getFullYear();
+      setMovies((prev) => {
+        const next = prev.map((m) =>
+          m.id === id
+            ? {
+                ...m,
+                list: "watched" as const,
+                rating,
+                date: watchedDate,
+                year: parsedYear,
+                watchCount: Math.max(1, m.watchCount),
+              }
+            : m,
+        );
+        const updated = next.find((m) => m.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(MOVIES_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     movies,

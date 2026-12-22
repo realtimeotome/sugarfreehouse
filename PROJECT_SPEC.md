@@ -6,7 +6,7 @@
 
 ## 0. 현재 진행 현황 & 다음 할 일 *(매 기능 완료 · 커밋 시 최상단 갱신)*
 
-> **마지막 업데이트**: 2026.12.23 (KST) · **현재 단계**: **1단계 완료 (내부 아카이브 11 / 11 + 메인 `MEMO.TXT`) → 다음: 2단계 메인 비주얼 / 3단계 Three.js 3D 빌라** · **저장 방식**: 로컬 `localStorage` 임시 운영 (UUID · 쓰기 실패 롤백 · `Merge` JSON 백업/복구 + URL/길이 검증 적용)
+> **마지막 업데이트**: 2026.12.23 (KST) · **현재 단계**: **1단계(11/11) & 4a단계(Supabase DB·Auth·RLS) 완료 → 다음: 3단계 Three.js 3D 빌라 / 4b R2 / 4c Vercel** · **저장 방식**: **Supabase Postgres (`ap-northeast-2` Seoul)** + HTTP-only 쿠키 Auth + 전 테이블 `public.is_owner()` RLS (로컬 오프라인 폴백 & 1클릭 JSON 백업/이관 유지)
 
 ### 서비스 성격과 보안 수준 *(기준 전제)*
 - **운영 목적**: 개인 백업 및 자기만족용 아카이브. 소수 지인(인스타그램 맞팔 등)에게만 공유하며 검색 노출은 원하지 않음(`noindex` 적용).
@@ -33,6 +33,11 @@
   - [x] `2F Closet` — **옷장 · 패션 위시리스트 (`Wardrobe & Wishlist`)** (`Owned` 기본/`Wishlist` 2탭, 패션 전용 8개 카테고리, **1:1 정사각형(`aspect-square`) 옷 사진 카드 + 카드 위 원클릭 `+ Photo` / 폼 드래그앤드롭·`⌘V` 등록**, 가격·컬러/사이즈·쇼핑 링크 `nofollow`, `Cards`↔`Index` 뷰, 1클릭 구매완료 이동, `Public`/`Private` 개별 공개 전환, `LOCAL_BACKUP_KEYS` 등록)
   - [x] `2F DressMirror` — **전신 거울 룩북 (`Lookbook`)** (**사진만 딱 뜨는 순수 핀터레스트 `Masonry` 기본** ↔ `Gallery` 전환, 계절 필터, `Wearing` 줄바꿈 착용 아이템 목록, 드래그앤드롭·`⌘V` **1080px 거울샷** `object-contain` 업로드, `←`/`→` 라이트박스·`Focus View`, **새 룩 기본 `Private` 잠금 + 언제든 `Public` 공개 전환**, `LOCAL_BACKUP_KEYS` 등록)
   - [x] `1F/2F Central Hall` — **중앙 홀 통합 파일 탐색기 (`Central Hall Directory`)** (Y2K 반투명 유리 파일 탐색기 2단 구성, `C:\SugarFreeHouse\` 주소줄·`↑ Up`·검색 필터, `1F_Ground`/`2F_Upper`/`Desktop_OS` 폴더 트리 + 좌하단 실시간 미리보기 카드 + 전체 14개 위치 1클릭 순간이동)
+- **4a단계 · Supabase DB · 진짜 관리자 인증 · RLS 연결 (완료 🎉)**
+  - [x] `supabase/migrations/001_initial_schema.sql` 작성 및 서울(`ap-northeast-2`) Supabase DB 적용 완료 (`public.is_owner()` 단일화, 전 테이블 RLS `USING`+`WITH CHECK`, 회원가입 차단 완료)
+  - [x] 진짜 관리자 로그인(`/api/auth/session`, HTTP-only `@supabase/ssr` 쿠키 + `SUPABASE_OWNER_UID` 이중 검증), 60초 Heartbeat 실시간 `Online · Kr / Jp` ↔ `Offline`(`/api/presence`, `/api/presence/heartbeat`), 24시간 쿠키 방문자 카운터(`/api/visit`, 서버 전용 `service_role` RPC), 방명록 즉시 공개 + 서버 검증(`/api/guestbook`, 관리자 단독 삭제), 캘린더(`is_public default false`, `/api/calendar`)
+  - [x] 전체 11개 아카이브 + `MEMO.TXT` 클라우드 실시간 동기화(`/api/archives/[archive]`, 쿠키 기반 RLS 직접 적용) + 자물쇠 창 1클릭 로컬→클라우드 이관(`/api/migrate-local`)
+  - [x] `.env.local` Git 제외 검증 완료 + `.env.example` 템플릿 추가
 - **보안 · 안정성 사전 보강 (1호점 1·2차 교차검증 반영)**
   - [x] `localStorage` 쓰기 실패 롤백 + `Import JSON` 스냅샷 원자 롤백 + `id` 기준 `Merge` + 내부 URL/길이 검증
   - [x] 이미지 업로드 SVG/URL 차단, EXIF 제거, 투명 PNG 흰 배경 보정, 변환 후 결과 형식 확인 & ~1MB 상한, 인라인 에러, `onError` 폴백
@@ -40,12 +45,11 @@
   - [x] `.gitignore`에 `*.blend`, `*.blend1` 추가, `next 16.5.3` / `react 19.3.1` (`npm audit` 0건), 공식 Git `noreply` 이메일 설정 완료
 
 ### 🔜 다음에 할 일 (순서대로)
-1. **2단계 · 메인 화면 비주얼 완성** *(병행 가능)*
-   - [ ] 실제 배경 이미지, 상단 `SUGARFREEHOUSE` 로고 이미지, `About me` 프사 이미지 교체
-2. **3단계 · Three.js 3D 뷰어 · 터치 이동 · 블렌더 `.glb` 연동**
+1. **3단계 · Three.js 3D 뷰어 · 터치 이동 · 블렌더 `.glb` 연동** *(또는 4b/4c 먼저 진행 가능)*
    - [ ] `src/config/houseConfig.ts` 분리 세팅, `scripts/check-glb-nodes.mjs`, 1인칭 포인트 이동, 가구 클릭 시 3D 좌상단 미니 창 축소 + 렌더링 일시 정지, `PoolWater` 셰이더 & 360° Skybox
-3. **4단계 · 1호점 실배포 (4a Supabase → 4b R2 → 4c Vercel 분할 진행)**
-   - [ ] **4a**: Supabase 스키마·RLS(`public.is_owner()` 단일화, 방명록 즉시 공개 + 서버 API 경유, 캘린더 `is_public default false`, 방문자 RPC `anon` 권한 회수)·관리자 Auth(가입 차단 전 계정 생성 + MFA) 로컬 검증
+2. **2단계 · 메인 화면 비주얼 마무리** *(3D 완성 후 진행 — 본인 결정)*
+   - [ ] 3D 빌라 완성 후 직접 촬영한 이미지로 배경(`DesktopBackground`) 적용, `SUGARFREEHOUSE` 텍스트 로고 유지, `About me` 프사는 맨 마지막에 교체
+3. **4b · 4c단계 · Cloudflare R2 에셋 창고 & Vercel 실배포**
    - [ ] **4b**: Cloudflare R2 일원화(버킷·서버 전용 키, 이미지 1080px WebP/Safari JPEG 폴백 + 변환 후 ~1MB, MP3·GLB 이전, \$1 청구 알림)
    - [ ] **4c**: Vercel `icn1` 첫 Preview 빌드(Linux 대소문자·파일명 검증), Private GitHub `Updates` 읽기 토큰(만료일 달력 기재)·5분 캐시·본문 비노출, M1 Air·iPad Air Safari 최종 검수
 4. **5단계 · 2호점 (`my-cyworld-chat`) & 2F `SecretPortal` 연결** *(상세 명세: 아래 10번 섹션)*
@@ -231,9 +235,9 @@
 | --- | --- | --- | --- |
 | **0단계** | **메인 OS 데스크톱 뼈대 & 핵심 위젯** | 글래스모피즘 OS 레이아웃, 로컬 폰트 3종, 서울 날씨·캘린더 일정, 파란 사과 방명록·답글, 실시간 Git 업데이트, MP3 6곡 플레이어, 관리자 자물쇠 뼈대, Safari 호환성 | **완료** |
 | **1단계** | **내부 대형 아카이브 UI 제작** | • 전종 완료: `1F TV` 영화(`Cinema Archive`), `2F Bookshelf` 독서(`Reading Archive`), `1F DiningTable` 먹은 거·카페(`Dining Archive`), `1F KitchenBar` 내 레시피(`My Recipes`), `1F PowderVanity` 뷰티·향수(`Beauty & Scent`), `1F VanityMirror` 데일리 루틴 거울(`Daily Routine`), `2F WorkDesk` 스크랩북(`Scrapbook`), `2F Bed` 밤 일기·꿈 기록(`Night Notes`) + 메인 `MEMO.TXT`, `2F Closet` 패션 옷장·위시리스트(`Wardrobe & Wishlist`), `2F DressMirror` 전신 거울 룩북(`Lookbook`), **`1F/2F Central Hall` Y2K 통합 파일 탐색기 (`Central Hall Directory`)**<br>• 임시 `House` 화면에서 인터랙티브 버튼으로 즉시 테스트 *(3D `.glb` 연결 시 임시 버튼 제거)* | **완료** *(11 / 11)* |
-| **2단계** | **메인 화면 비주얼 완성** *(병행 가능)* | • 실제 배경 이미지 적용 (`DesktopBackground`)<br>• 상단 `SUGARFREEHOUSE` 텍스트 → 로고 이미지 교체<br>• `About me` 네모 프사 이미지 교체 | 예정 |
+| **2단계** | **메인 화면 비주얼 마무리** *(3D 완성 후)* | • 3D 빌라 완성 후 직접 촬영한 배경 이미지 적용 (`DesktopBackground`)<br>• 상단 `SUGARFREEHOUSE` 텍스트 로고 유지 *(본인 결정)*<br>• `About me` 네모 프사 이미지 맨 마지막에 교체 | 예정 *(3D 후)* |
 | **3단계** | **Three.js 3D 뷰어 · 터치 이동 · `.glb` 연동** | • `src/config/houseConfig.ts` 분리 세팅 & Placeholder 3D 뷰어 구축<br>• 1인칭 포인트 이동, 가구 터치 가능 표시, 클릭 시 3D 좌상단 미니 창 축소 + 1단계 아카이브 팝업 연결<br>• 블렌더 `.glb` 뼈대 → `PoolWater` 물 셰이더 & 360° Skybox → 가구 완성본 덮어쓰기 | 예정 |
-| **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`)<br>• 관리자 계정 먼저 생성 후 회원가입 비활성화 + MFA 권장, **`public.is_owner()` 단일화**(`app_admins` 이중 제거)<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 **즉시 공개(본인 결정)** + 서버 API 경유(글자 수 제한·관리자 단독 삭제), 방문자 RPC `anon` 권한 회수, `{ online, country }` Heartbeat<br>• *완료 기준*: 로컬에서 비로그인/로그인 전환 시 읽기·쓰기·비공개 격리가 DB 레벨에서 통과 | 예정 |
+| **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`) 연결 완료<br>• 관리자 계정 생성 후 회원가입 비활성화, **`public.is_owner()` 단일화** 완료<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 **즉시 공개(본인 결정)** + 서버 API 경유, 방문자 서버 전용 카운터, `{ online, country }` Heartbeat, 전 아카이브 실시간 동기화 & 1클릭 로컬 이관 완료 | **완료** |
 | **4b단계** | **Cloudflare R2 업로드 & 에셋 이전** | • 버킷 전용·서버 전용 R2 키 발급, 월 \$1 청구 알림 설정<br>• 이미지 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증, 비공개 이미지는 공개 R2 버킷 금지<br>• MP3 6곡(30.7MB)·`.glb` R2 이전 및 `public/audio/` 제거, DB에는 URL만 저장<br>• *완료 기준*: 이미지·MP3·GLB가 R2에서 정상 로드되고 DB에는 URL만 저장 | 예정 |
 | **4c단계** | **Vercel 배포 · 보안 헤더 · Updates 연동** | • Vercel(`icn1` Seoul) 첫 Preview 빌드(Linux 대소문자·파일명 검증)<br>• `noindex` + 기본 보안 헤더 확인, 엄격 CSP는 배포 후 선택(`Report-Only` 먼저)<br>• Private GitHub `Updates` 서버 전용 읽기 토큰(만료일 달력 기재) + 5분 CDN 캐시 + 커밋 본문 비노출 + 프로덕션 폴링 제거<br>• 파비콘, OG, M1 Air·iPad Air Safari 최종 검수<br>• *완료 기준*: 실배포 URL에서 전 기능 동작, `noindex` 헤더 확인, 비공개 저장소 Updates 정상 표시 | 예정 |
 | **5단계** | **2호점(`my-cyworld-chat`) & 비밀 포털** | • **별도 폴더(`port 3001`, `cyworld_*` 쿠키) + 별도 GitHub + 별도 Vercel + 별도 Supabase 프로젝트(`ap-northeast-2`)**<br>• 자체 비밀번호 시스템 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(Hobby 프로덕션 지원 여부 직접 확인)* + 세션 쿠키 서명·만료·로그아웃 서버 무효화 + `noindex`<br>• 롤플레잉 전용 독자 엔진(상세: **10번 섹션** — JSON/PNG 카드 V2, Protected Tail 요약, 양방향 문단별 번역·단어장, NAI 삽화, OpenRouter/NAI 잔액 & 턴별 캐싱 영수증)<br>• 1호점 관리자 로그인 시에만 2F `SecretPortal` 노출 (2호점 직접 URL 접속 시에도 독립 인증 필수) | 예정 |
@@ -292,7 +296,7 @@
 | 이미지 SVG/URL 차단 · EXIF 제거 · 투명 PNG 보정 · 변환 후 ~1MB/형식 검증 | ✅ 해결됨 | `archiveImage.ts` 및 아카이브 모달 적용 완료 |
 | 외부 지도 링크 `noopener noreferrer nofollow` & `.gitignore` 블렌더 제외 | ✅ 해결됨 | `FoodArchiveModal.tsx`, `.gitignore` 적용 완료 |
 | `next 16.5.3` / `react 19.3.1` (`npm audit` 0건) · Git `noreply` · 비밀 키 유출 0건 | ✅ 정상 | GitHub Dependabot 기존 저장소 `Enable all` 활성화 권장 |
-| 임시 `sessionStorage` 관리자 자물쇠 | ⚠️ 남은 위험 *(배포 시 높음)* | **4a단계** Supabase Auth + RLS 교체 전까지 공개 배포 금지 |
+| 관리자 인증 & DB RLS 잠금 (`public.is_owner()`) | ✅ 해결됨 | **4a단계** Supabase Auth(HTTP-only 쿠키) + `SUPABASE_OWNER_UID` + 전 테이블 RLS 적용 완료 |
 | `Updates` 위젯 비공개 GitHub 미작동 & 커밋 본문 노출 | ⚠️ 남은 위험 *(보통)* | **4c단계** 서버 전용 읽기 토큰(만료일 달력 기재)·5분 캐시·본문 제거 |
 | 음식 아카이브 동네·정확한 날짜·지도 링크 노출 | ⚠️ 남은 위험 *(보통)* | **4a단계** 항목별 공개 옵션(월 단위 날짜 / 동네 관리자만 보기) 추가 |
 | MP3 6곡 Git 용량(31MB) & 저작권 리스크 *(현행 유지 · 본인 결정)* | ⚠️ 남은 위험 *(보통)* | **4b단계** R2 이전, 링크 확산 시 재검토 트리거 발동 |

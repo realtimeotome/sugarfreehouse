@@ -10,6 +10,7 @@ import { useFoodArchive } from "@/hooks/useFoodArchive";
 import { useLookbookArchive } from "@/hooks/useLookbookArchive";
 import { useMemoArchive } from "@/hooks/useMemoArchive";
 import { useMovieArchive } from "@/hooks/useMovieArchive";
+import { useOwnerPresence } from "@/hooks/useOwnerPresence";
 import { useReadingArchive } from "@/hooks/useReadingArchive";
 import { useRecipeArchive } from "@/hooks/useRecipeArchive";
 import { useRoutineArchive } from "@/hooks/useRoutineArchive";
@@ -74,6 +75,7 @@ export function SugarFreeDesktop() {
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
   const audioPlayer = useAudioPlayer();
   const adminSession = useAdminSession();
+  const ownerPresence = useOwnerPresence();
   const movieArchive = useMovieArchive();
   const readingArchive = useReadingArchive();
   const foodArchive = useFoodArchive();
@@ -212,7 +214,10 @@ export function SugarFreeDesktop() {
                   aria-label="Left widgets"
                   className="flex flex-col gap-3.5 lg:justify-start lg:gap-4"
                 >
-                  <AboutMeWidget onClick={() => setActiveWidget("about")} />
+                  <AboutMeWidget
+                    presence={ownerPresence}
+                    onClick={() => setActiveWidget("about")}
+                  />
                   <CalendarWeatherWidget
                     weather={weather}
                     loading={weatherLoading}
@@ -334,6 +339,7 @@ export function SugarFreeDesktop() {
           onRefreshUpdates={refreshUpdates}
           audioPlayer={audioPlayer}
           adminSession={adminSession}
+          ownerPresence={ownerPresence}
           onClose={() => setActiveWidget(null)}
         />
       )}

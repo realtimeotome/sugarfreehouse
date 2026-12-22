@@ -100,9 +100,9 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "내부 대형 아카이브 11종 완성 (Central Hall 포함 완료!)" },
+  { id: "stage1", stage: "1단계", text: "내부 대형 아카이브 11종 + Central Hall 완료 ✓" },
+  { id: "stage4a", stage: "4a", text: "Supabase 서울 DB · Auth · 전 테이블 RLS 완료 ✓" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
-  { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
   { id: "stage4c", stage: "4c", text: "Vercel 배포 · Private Updates PAT(만료일 달력 기재)" },
   { id: "stage5", stage: "5단계", text: "2호점(my-cyworld-chat) 별도 폴더·DB 완전 분리" },

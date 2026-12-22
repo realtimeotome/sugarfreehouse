@@ -1,10 +1,16 @@
 "use client";
 
+import type { OwnerPresenceState } from "@/hooks/useOwnerPresence";
+
 interface AboutMeWidgetProps {
+  presence?: OwnerPresenceState;
   onClick: () => void;
 }
 
-export function AboutMeWidget({ onClick }: AboutMeWidgetProps) {
+export function AboutMeWidget({ presence, onClick }: AboutMeWidgetProps) {
+  const isOnline = presence ? presence.online : true;
+  const country = presence?.country ?? "Kr";
+
   return (
     <button
       type="button"
@@ -14,7 +20,13 @@ export function AboutMeWidget({ onClick }: AboutMeWidgetProps) {
       {/* 위젯 상단 라벨 */}
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-gradient-to-b from-lime-300 to-emerald-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
+          <span
+            className={`h-2 w-2 rounded-full ${
+              isOnline
+                ? "bg-gradient-to-b from-lime-300 to-emerald-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"
+                : "bg-slate-300/90"
+            }`}
+          />
           <span className="text-xs font-medium tracking-wide text-sky-950/85">About me</span>
         </div>
         <span className="rounded-md border border-white/70 bg-white/30 px-2 py-0.5 text-[10px] font-medium text-sky-900/75 transition-colors group-hover:bg-white/60">
@@ -40,14 +52,26 @@ export function AboutMeWidget({ onClick }: AboutMeWidgetProps) {
               strokeLinecap="round"
             />
           </svg>
-          <span className="absolute right-1.5 bottom-1.5 h-2.5 w-2.5 rounded-full border border-white bg-gradient-to-b from-lime-300 to-emerald-500" />
+          <span
+            className={`absolute right-1.5 bottom-1.5 h-2.5 w-2.5 rounded-full border border-white ${
+              isOnline
+                ? "bg-gradient-to-b from-lime-300 to-emerald-500"
+                : "bg-slate-300"
+            }`}
+          />
         </div>
 
         <div className="min-w-0 flex-1 space-y-1 text-xs font-light leading-snug">
           <p className="truncate font-medium text-sky-950">SUGARFREEHOUSE</p>
           <p className="truncate text-sky-900/80">off-grid archive</p>
           <p className="truncate text-sky-900/70">Zero sugar, 100% whimsy.</p>
-          <p className="truncate font-normal text-emerald-700/85">Online · Kr</p>
+          <p
+            className={`truncate font-normal ${
+              isOnline ? "text-emerald-700/85" : "text-slate-500/85"
+            }`}
+          >
+            {isOnline ? `Online · ${country}` : "Offline"}
+          </p>
         </div>
       </div>
     </button>

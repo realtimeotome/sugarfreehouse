@@ -9,6 +9,7 @@ import {
   type WorkEntry,
   type WorkVisibility,
 } from "@/data/works";
+import { useCloudArchiveSync } from "@/hooks/useCloudArchiveSync";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
 
 const WORKS_STORAGE_KEY = "sugarfreehouse_works_v1";
@@ -122,6 +123,16 @@ export function useWorkArchive(): WorkArchiveController {
     return safeLocalStorageSet(CUSTOM_WORK_TAGS_STORAGE_KEY, JSON.stringify(nextTags));
   }, []);
 
+  const handleCloudHydrate = useCallback((cloudItems: WorkEntry[], cloudTags: string[]) => {
+    setWorks(cloudItems);
+    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+  }, []);
+
+  const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<WorkEntry>(
+    "works",
+    handleCloudHydrate,
+  );
+
   const addCustomTag = useCallback(
     (rawTag: string): string | null => {
       const clean = rawTag.trim().toLowerCase().replace(/^#+/, "");
@@ -130,12 +141,13 @@ export function useWorkArchive(): WorkArchiveController {
         setSavedCustomTags((prev) => {
           if (prev.includes(clean)) return prev;
           const next = [...prev, clean];
-          return persistCustomTags(next) ? next : prev;
+          return cloudEnabled || persistCustomTags(next) ? next : prev;
         });
+        void syncAddTag(clean);
       }
       return clean;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncAddTag],
   );
 
   const addWork = useCallback(
@@ -160,11 +172,14 @@ export function useWorkArchive(): WorkArchiveController {
       };
       setWorks((prev) => {
         const next = [entry, ...prev];
-        return safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncUpsert(entry);
       return entry;
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
   const updateWork = useCallback(
@@ -177,7 +192,7 @@ export function useWorkArchive(): WorkArchiveController {
           setSavedCustomTags((prev) => {
             const merged = Array.from(new Set([...prev, ...newCustoms]));
             if (merged.length !== prev.length) {
-              return persistCustomTags(merged) ? merged : prev;
+              return cloudEnabled || persistCustomTags(merged) ? merged : prev;
             }
             return merged;
           });
@@ -186,36 +201,60 @@ export function useWorkArchive(): WorkArchiveController {
 
       setWorks((prev) => {
         const next = prev.map((w) => (w.id === id ? { ...w, ...patch } : w));
-        return safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((w) => w.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomTags],
+    [cloudEnabled, persistCustomTags, syncUpsert],
   );
 
-  const deleteWork = useCallback((id: string) => {
-    setWorks((prev) => {
-      const next = prev.filter((w) => w.id !== id);
-      return safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteWork = useCallback(
+    (id: string) => {
+      setWorks((prev) => {
+        const next = prev.filter((w) => w.id !== id);
+        return cloudEnabled || safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void syncDelete(id);
+    },
+    [cloudEnabled, syncDelete],
+  );
 
-  const toggleFavorite = useCallback((id: string) => {
-    setWorks((prev) => {
-      const next = prev.map((w) => (w.id === id ? { ...w, isFavorite: !w.isFavorite } : w));
-      return safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setWorks((prev) => {
+        const next = prev.map((w) => (w.id === id ? { ...w, isFavorite: !w.isFavorite } : w));
+        const updated = next.find((w) => w.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
-  const toggleVisibility = useCallback((id: string) => {
-    setWorks((prev) => {
-      const next = prev.map((w) =>
-        w.id === id
-          ? { ...w, visibility: (w.visibility === "public" ? "private" : "public") as WorkVisibility }
-          : w,
-      );
-      return safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleVisibility = useCallback(
+    (id: string) => {
+      setWorks((prev) => {
+        const next = prev.map((w) =>
+          w.id === id
+            ? { ...w, visibility: (w.visibility === "public" ? "private" : "public") as WorkVisibility }
+            : w,
+        );
+        const updated = next.find((w) => w.id === id);
+        if (updated) void syncUpsert(updated);
+        return cloudEnabled || safeLocalStorageSet(WORKS_STORAGE_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncUpsert],
+  );
 
   return {
     works,

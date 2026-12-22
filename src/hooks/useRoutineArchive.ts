@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   buildInitialRoutineLogs,
   buildInitialRoutineTodos,
@@ -15,6 +15,7 @@ import {
   type RoutineVisibility,
 } from "@/data/routines";
 import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 const ROUTINES_KEY = "sugarfreehouse_routines_v1";
 const ROUTINE_LOGS_KEY = "sugarfreehouse_routine_logs_v1";
@@ -207,9 +208,82 @@ export function useRoutineArchive(): RoutineArchiveController {
     loadInitialCustomCategories(routines, todos),
   );
 
+  const cloudEnabled = isSupabaseConfigured();
+
   const persistCustomCats = useCallback((next: string[]): boolean => {
     return safeLocalStorageSet(ROUTINE_CUSTOM_CATS_KEY, JSON.stringify(next));
   }, []);
+
+  const syncRoutineEntity = useCallback(
+    async (entity: "routine" | "todo" | "log", data: unknown) => {
+      if (!cloudEnabled) return;
+      try {
+        await fetch("/api/archives/routines", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ entity, data }),
+        });
+      } catch {
+        // Ignore transient network errors
+      }
+    },
+    [cloudEnabled],
+  );
+
+  const deleteRoutineEntity = useCallback(
+    async (entity: "routine" | "todo", id: string) => {
+      if (!cloudEnabled) return;
+      try {
+        await fetch("/api/archives/routines", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ entity, id }),
+        });
+      } catch {
+        // Ignore transient network errors
+      }
+    },
+    [cloudEnabled],
+  );
+
+  // Hydrate Routines, Todos, and Daily Logs from Supabase on mount & auth change
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    let active = true;
+
+    const load = async () => {
+      try {
+        const res = await fetch("/api/archives/routines", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          configured?: boolean;
+          routines?: RoutineItem[];
+          todos?: RoutineTodo[];
+          logs?: RoutineLogsMap;
+        };
+        if (!active || !json.configured) return;
+        if (Array.isArray(json.routines)) setRoutines(json.routines);
+        if (Array.isArray(json.todos)) setTodos(json.todos);
+        if (json.logs && typeof json.logs === "object") setLogs(json.logs);
+      } catch {
+        // Keep current state on network error
+      }
+    };
+
+    const initialTimer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    const onAuthChanged = () => {
+      void load();
+    };
+    window.addEventListener("sfh-auth-changed", onAuthChanged);
+
+    return () => {
+      active = false;
+      window.clearTimeout(initialTimer);
+      window.removeEventListener("sfh-auth-changed", onAuthChanged);
+    };
+  }, [cloudEnabled]);
 
   const addCustomCategory = useCallback(
     (raw: string): string | null => {
@@ -247,11 +321,14 @@ export function useRoutineArchive(): RoutineArchiveController {
       };
       setRoutines((prev) => {
         const next = [...prev, { ...entry, order: prev.length }];
-        return safeLocalStorageSet(ROUTINES_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(ROUTINES_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncRoutineEntity("routine", entry);
       return entry;
     },
-    [persistCustomCats],
+    [cloudEnabled, persistCustomCats, syncRoutineEntity],
   );
 
   const updateRoutine = useCallback(
@@ -268,20 +345,30 @@ export function useRoutineArchive(): RoutineArchiveController {
       }
       setRoutines((prev) => {
         const next = prev.map((r) => (r.id === id ? { ...r, ...patch } : r));
-        return safeLocalStorageSet(ROUTINES_KEY, JSON.stringify(next)) ? next : prev;
+        const updated = next.find((r) => r.id === id);
+        if (updated) void syncRoutineEntity("routine", updated);
+        return cloudEnabled || safeLocalStorageSet(ROUTINES_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [persistCustomCats],
+    [cloudEnabled, persistCustomCats, syncRoutineEntity],
   );
 
-  const deleteRoutine = useCallback((id: string) => {
-    setRoutines((prev) => {
-      const next = prev
-        .filter((r) => r.id !== id)
-        .map((r, idx) => ({ ...r, order: idx }));
-      return safeLocalStorageSet(ROUTINES_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteRoutine = useCallback(
+    (id: string) => {
+      setRoutines((prev) => {
+        const next = prev
+          .filter((r) => r.id !== id)
+          .map((r, idx) => ({ ...r, order: idx }));
+        return cloudEnabled || safeLocalStorageSet(ROUTINES_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void deleteRoutineEntity("routine", id);
+    },
+    [cloudEnabled, deleteRoutineEntity],
+  );
 
   const moveRoutineOrder = useCallback((id: string, direction: "up" | "down") => {
     setRoutines((prev) => {
@@ -297,53 +384,59 @@ export function useRoutineArchive(): RoutineArchiveController {
     });
   }, []);
 
-  const toggleRoutineComplete = useCallback((dateIso: string, routineId: string) => {
-    setLogs((prev) => {
-      const current = prev[dateIso] ?? { completedIds: [], skippedIds: [] };
-      const isDone = current.completedIds.includes(routineId);
-      const nextCompleted = isDone
-        ? current.completedIds.filter((x) => x !== routineId)
-        : [...current.completedIds, routineId];
-      // Completing a routine clears skipped state for that day
-      const nextSkipped = isDone
-        ? current.skippedIds
-        : current.skippedIds.filter((x) => x !== routineId);
+  const toggleRoutineComplete = useCallback(
+    (dateIso: string, routineId: string) => {
+      setLogs((prev) => {
+        const current = prev[dateIso] ?? { completedIds: [], skippedIds: [] };
+        const isDone = current.completedIds.includes(routineId);
+        const nextCompleted = isDone
+          ? current.completedIds.filter((x) => x !== routineId)
+          : [...current.completedIds, routineId];
+        const nextSkipped = isDone
+          ? current.skippedIds
+          : current.skippedIds.filter((x) => x !== routineId);
 
-      const next: RoutineLogsMap = {
-        ...prev,
-        [dateIso]: {
+        const nextLog = {
           ...current,
           completedIds: nextCompleted,
           skippedIds: nextSkipped,
-        },
-      };
-      return safeLocalStorageSet(ROUTINE_LOGS_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+        };
+        void syncRoutineEntity("log", { dateKey: dateIso, ...nextLog });
+        const next: RoutineLogsMap = { ...prev, [dateIso]: nextLog };
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_LOGS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncRoutineEntity],
+  );
 
-  const toggleRoutineSkip = useCallback((dateIso: string, routineId: string) => {
-    setLogs((prev) => {
-      const current = prev[dateIso] ?? { completedIds: [], skippedIds: [] };
-      const isSkipped = current.skippedIds.includes(routineId);
-      const nextSkipped = isSkipped
-        ? current.skippedIds.filter((x) => x !== routineId)
-        : [...current.skippedIds, routineId];
-      // Skipping a routine clears completed state for that day
-      const nextCompleted = isSkipped
-        ? current.completedIds
-        : current.completedIds.filter((x) => x !== routineId);
+  const toggleRoutineSkip = useCallback(
+    (dateIso: string, routineId: string) => {
+      setLogs((prev) => {
+        const current = prev[dateIso] ?? { completedIds: [], skippedIds: [] };
+        const isSkipped = current.skippedIds.includes(routineId);
+        const nextSkipped = isSkipped
+          ? current.skippedIds.filter((x) => x !== routineId)
+          : [...current.skippedIds, routineId];
+        const nextCompleted = isSkipped
+          ? current.completedIds
+          : current.completedIds.filter((x) => x !== routineId);
 
-      const next: RoutineLogsMap = {
-        ...prev,
-        [dateIso]: {
+        const nextLog = {
           ...current,
           completedIds: nextCompleted,
           skippedIds: nextSkipped,
-        },
-      };
-      return safeLocalStorageSet(ROUTINE_LOGS_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+        };
+        void syncRoutineEntity("log", { dateKey: dateIso, ...nextLog });
+        const next: RoutineLogsMap = { ...prev, [dateIso]: nextLog };
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_LOGS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncRoutineEntity],
+  );
 
   const saveDayCondition = useCallback(
     (
@@ -355,20 +448,21 @@ export function useRoutineArchive(): RoutineArchiveController {
       setLogs((prev) => {
         const current = prev[dateIso] ?? { completedIds: [], skippedIds: [] };
         const cleanMemo = memo.trim();
-        const next: RoutineLogsMap = {
-          ...prev,
-          [dateIso]: {
-            ...current,
-            condition:
-              mood === null && !cleanMemo
-                ? undefined
-                : { mood, memo: cleanMemo, visibility },
-          },
+        const nextLog = {
+          ...current,
+          condition:
+            mood === null && !cleanMemo
+              ? undefined
+              : { mood, memo: cleanMemo, visibility },
         };
-        return safeLocalStorageSet(ROUTINE_LOGS_KEY, JSON.stringify(next)) ? next : prev;
+        void syncRoutineEntity("log", { dateKey: dateIso, ...nextLog });
+        const next: RoutineLogsMap = { ...prev, [dateIso]: nextLog };
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_LOGS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
     },
-    [],
+    [cloudEnabled, syncRoutineEntity],
   );
 
   const addTodo = useCallback(
@@ -398,50 +492,80 @@ export function useRoutineArchive(): RoutineArchiveController {
       };
       setTodos((prev) => {
         const next = [todo, ...prev];
-        return safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next)) ? next : prev;
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
       });
+      void syncRoutineEntity("todo", todo);
       return todo;
     },
-    [persistCustomCats],
+    [cloudEnabled, persistCustomCats, syncRoutineEntity],
   );
 
-  const toggleTodoComplete = useCallback((todoId: string) => {
-    setTodos((prev) => {
-      const next = prev.map((t) => (t.id === todoId ? { ...t, completed: !t.completed } : t));
-      return safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleTodoComplete = useCallback(
+    (todoId: string) => {
+      setTodos((prev) => {
+        const next = prev.map((t) => (t.id === todoId ? { ...t, completed: !t.completed } : t));
+        const updated = next.find((t) => t.id === todoId);
+        if (updated) void syncRoutineEntity("todo", updated);
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncRoutineEntity],
+  );
 
-  const rescheduleTodo = useCallback((todoId: string, nextDateIso: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDateIso)) return;
-    setTodos((prev) => {
-      const next = prev.map((t) =>
-        t.id === todoId ? { ...t, targetDate: nextDateIso, completed: false } : t,
-      );
-      return safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const rescheduleTodo = useCallback(
+    (todoId: string, nextDateIso: string) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDateIso)) return;
+      setTodos((prev) => {
+        const next = prev.map((t) =>
+          t.id === todoId ? { ...t, targetDate: nextDateIso, completed: false } : t,
+        );
+        const updated = next.find((t) => t.id === todoId);
+        if (updated) void syncRoutineEntity("todo", updated);
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncRoutineEntity],
+  );
 
-  const toggleTodoVisibility = useCallback((todoId: string) => {
-    setTodos((prev) => {
-      const next = prev.map((t) =>
-        t.id === todoId
-          ? {
-              ...t,
-              visibility: (t.visibility === "public" ? "private" : "public") as RoutineVisibility,
-            }
-          : t,
-      );
-      return safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const toggleTodoVisibility = useCallback(
+    (todoId: string) => {
+      setTodos((prev) => {
+        const next = prev.map((t) =>
+          t.id === todoId
+            ? {
+                ...t,
+                visibility: (t.visibility === "public" ? "private" : "public") as RoutineVisibility,
+              }
+            : t,
+        );
+        const updated = next.find((t) => t.id === todoId);
+        if (updated) void syncRoutineEntity("todo", updated);
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+    },
+    [cloudEnabled, syncRoutineEntity],
+  );
 
-  const deleteTodo = useCallback((todoId: string) => {
-    setTodos((prev) => {
-      const next = prev.filter((t) => t.id !== todoId);
-      return safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next)) ? next : prev;
-    });
-  }, []);
+  const deleteTodo = useCallback(
+    (todoId: string) => {
+      setTodos((prev) => {
+        const next = prev.filter((t) => t.id !== todoId);
+        return cloudEnabled || safeLocalStorageSet(ROUTINE_TODOS_KEY, JSON.stringify(next))
+          ? next
+          : prev;
+      });
+      void deleteRoutineEntity("todo", todoId);
+    },
+    [cloudEnabled, deleteRoutineEntity],
+  );
 
   return {
     routines,
