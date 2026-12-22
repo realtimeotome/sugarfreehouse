@@ -20,7 +20,7 @@
   - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리, **기본값 `private`**), `Guestbook` (좌클릭/터치 드래그 자유 이동·위치 기억 파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
   - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 경량 투명 WebP 누끼 15종(`public/images/manual/`, 238KB) + 로컬 `야르체(Yareu 400)` 한글 디스플레이 + 잡지 본문 `에스코어드림 Light(300)` + 가짜 볼드 완전 제거(`500` 이하) + `P.02` 점선 리더 인쇄물 목차 + 하단 맑은 파랑 유리 알약 통일 · 독자본(`P.04` 유리 말풍선 안내, `P.05` `되는 것/안 되는 것`·보그체 `HOUSE WHISPER` 숨은 팁 8종, `P.06` 아이팟 라이브 재생, `P.07` 아쿠아 유리 취향 3문항 홀로그램 입주증) & 편집장 교정지 LV.99(`P.05` 눈금 투명 유리관 항목별 스택 용량 게이지·원클릭 JSON 백업·마지막 백업 시각, `P.07–08` 실배포 체크리스트·퀵 콘솔) 분리
-  - [x] 공용 경량 WebP 사진 누끼 소재 창고 구축 (`public/images/cutouts/` 36종 `~990KB` + `public/images/manual/` 15종 `238KB` = 총 51종, `public/images/cutouts/INDEX.md`) + 디자인 무드 레퍼런스 보관고 구축 (`docs/references/` 중복 제거 38종 `~2.0MB`, 최애 13종 `fav-*` 포함, `public/` 외부 격리)
+  - [x] 공용 경량 WebP 사진 누끼 소재 창고 구축 (`public/images/cutouts/` 36종 `~990KB` + `public/images/manual/` 15종 `238KB` = 총 51종, `public/images/cutouts/INDEX.md`) + 디자인 무드 레퍼런스 보관고 구축 (`docs/references/` 중복 제거 42종 `~2.25MB`, 최애 13종 `fav-*` 포함, `public/` 외부 격리)
 - **1단계 · 내부 대형 아카이브 UI (완료 6종)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
   - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, **기본 연속 단일 유리 책장 `Shelf`**↔연도별 `Index`, 밑줄 인용구, 재독, 원클릭 상태 전환)
