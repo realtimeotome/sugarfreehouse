@@ -16,6 +16,7 @@ export interface ManualStats {
   foodsCount: number;
   recipesCount: number;
   beautyCount: number;
+  routinesCount: number;
 }
 
 interface ManualModalProps {
@@ -30,7 +31,7 @@ interface ManualModalProps {
 
 type ManualEdition = "guest" | "admin";
 type CatalogKey = "ipod" | "apple" | "key" | "water";
-type RoomKey = "cinema" | "reading" | "dining" | "recipes" | "beauty" | "upcoming";
+type RoomKey = "cinema" | "reading" | "dining" | "recipes" | "beauty" | "routines" | "upcoming";
 
 interface TasteSelection {
   drink: "FIZZ" | "STILL" | null;
@@ -84,7 +85,7 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "남은 아카이브 4종 + 거울 루틴 팝업 완성" },
+  { id: "stage1", stage: "1단계", text: "남은 아카이브 4종 완성 (다음: 2F WorkDesk)" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
@@ -168,7 +169,8 @@ export function ManualModal({
     stats.booksCount +
     stats.foodsCount +
     stats.recipesCount +
-    stats.beautyCount;
+    stats.beautyCount +
+    stats.routinesCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
   const storagePercentExact = Math.min(100, (storageInfo.usedKb / 5000) * 100);
@@ -194,6 +196,12 @@ export function ManualModal({
       return {
         bar: "bg-gradient-to-b from-cyan-300 via-teal-300 to-teal-400/90",
         dot: "bg-teal-400",
+      };
+    }
+    if (key.includes("routine")) {
+      return {
+        bar: "bg-gradient-to-b from-indigo-200 via-sky-300 to-cyan-300/90",
+        dot: "bg-sky-300",
       };
     }
     if (key.includes("beauty")) {
@@ -353,17 +361,29 @@ export function ManualModal({
       adminNote:
         "On Shelf / Empties / Wishlist 3탭 · 심플 Scent 기록 · 재구매 판정 · 공병 수(+1 Bottle) · nofollow 링크 지원. (키: sugarfreehouse_beauty_v1)",
     },
+    routines: {
+      floor: "1F · MIRROR",
+      name: "데일리 루틴 거울",
+      en: "Daily Routine",
+      count: `${stats.routinesCount}개`,
+      img: "/images/cutouts/vanity-mirror-led.webp",
+      storageKey: "sugarfreehouse_routines_v1",
+      guestNote:
+        "1층 파우더룸 거울을 누르면 열리는 AM·PM 루틴과 오늘의 컨디션 보드예요. 주인이 전체공개로 열어둔 루틴과 물방울 달성 캘린더, 연속 스트릭을 함께 구경할 수 있습니다.",
+      adminNote:
+        "Mirror Split 보드 · 전체공개/나만보기 분리(기본 Private) · 요일 반복 · Skip 휴식일 · 인라인 타이머 · 투두 특정일자 이동 지원.",
+    },
     upcoming: {
       floor: "1F·2F · ?????",
-      name: "해동 중인 4개 구역 + 거울 루틴",
+      name: "해동 중인 4개 구역",
       en: "Defrosting Rooms",
-      count: "4종+ 대기",
+      count: "4종 대기",
       img: "/images/manual/ufo-silver.webp",
-      storageKey: "NEXT: VanityMirror 루틴 · Scrapbook · Closet · Night Notes",
+      storageKey: "NEXT: Scrapbook · Closet · Night Notes · Central Hall",
       guestNote:
-        "지금은 5개의 방이 열려 있고, 나머지 공간들은 천천히 해동 중이에요. 파우더룸 거울 데일리 루틴, 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 그리고 2층 유리 빌라 3D 본체까지 차례대로 열릴 예정입니다.",
+        "지금은 6개의 공간(아카이브 5 + 거울 루틴)이 열려 있고, 나머지 4개 구역은 천천히 해동 중이에요. 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 중앙 홀 디렉토리까지 차례대로 열릴 예정입니다.",
       adminNote:
-        "다음 후보: 1F VanityMirror(거울 클릭 데일리 루틴 팝업) 또는 2F WorkDesk 스크랩북. 새 아카이브 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
+        "다음 후보: 2F WorkDesk(스크랩북) · 2F Closet(위시리스트/룩북) · 2F Bed(밤 메모) · 중앙 홀 디렉토리. 새 구역 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
     },
   };
 
@@ -936,7 +956,7 @@ export function ManualModal({
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        THE GLASS ROOMS · 5 / 9 OPEN
+                        THE GLASS ROOMS · 6 / 10 OPEN
                       </span>
                       <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
@@ -947,7 +967,7 @@ export function ManualModal({
 
                   {/* Inner Scrollable Room List (fills full middle band; keeps header & speech bubble pinned) */}
                   <div className="aero-scroll mt-2 max-h-[340px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1 md:max-h-none">
-                    {(["cinema", "reading", "dining", "recipes", "beauty", "upcoming"] as const).map((rk) => {
+                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
                       return (

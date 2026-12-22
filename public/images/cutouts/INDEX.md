@@ -1,6 +1,6 @@
 # SUGARFREEHOUSE Curated Photo Cutout Library (`INDEX.md`)
 
-> **총 37종 경량 WebP 소재 창고** (`public/images/manual/` 15종 `238KB` + `public/images/cutouts/` 22종 `685KB` = 합계 약 `923KB`)
+> **총 51종 경량 WebP 소재 창고** (`public/images/manual/` 15종 `238KB` + `public/images/cutouts/` 36종 `~990KB` = 합계 약 `1.23MB`)
 >
 > **사용 원칙 (`AGENTS.md` 연동)**
 > 1. 새 아카이브·위젯·페이지에 사진 누끼/소품이 필요할 때 먼저 이 목록을 확인해 **자연스럽게 어울리는 소재만** 선택한다.
@@ -9,7 +9,7 @@
 
 ---
 
-## 1. 공용 보관 소재 (`public/images/cutouts/` — 22종)
+## 1. 공용 보관 소재 (`public/images/cutouts/` — 36종)
 
 | 파일명 | 배경 | 설명 | 어울리는 구역 / 무드 |
 | --- | --- | --- | --- |
@@ -35,6 +35,20 @@
 | `green-apples-bunch.webp` | black-bg | 청사과 3개 & 반쪽 단면 | 레시피 · 음식 · 청량 무드 |
 | `green-apple-split.webp` | black-bg | 쪼개진 청사과 클로즈업 | 레시피 · 음식 · 에어로 포인트 |
 | `kiwi-cream-cake.webp` | black-bg | 키위·생크림 레트로 홀케이크 | `My Recipes` · `Dining` · 기념일 |
+| `vanity-mirror-led.webp` | transparent | 실버 헤일로 LED 원형 탁상 거울 | `1F VanityMirror` 데일리 루틴 거울 (`SUGARFREE ZINE P.04` 사용 중) |
+| `vanity-mirror-classic.webp` | transparent | 클래식 실버 받침 원형 탁상 거울 | `1F VanityMirror` · `2F DressMirror` |
+| `compact-peach-mirror.webp` | transparent | 피치 톤 원형 블러셔 콤팩트 거울 | `1F PowderVanity` 뷰티 · 메이크업 |
+| `compact-black-mirror.webp` | transparent | 블랙 라운드 파우더 콤팩트 거울 | `1F PowderVanity` 뷰티 · 메이크업 |
+| `house-keychain-silver.webp` | transparent | 실버 집 모양 키링 + 열쇠 2개 | `1F/2F Central Hall` 통합 디렉토리 런처 |
+| `compass-silver.webp` | black-bg | 뚜껑 열린 실버 휴대용 나침반 (원형 크롭/`mix-blend-screen` 권장) | `1F/2F Central Hall` 디렉토리 · 탐색 |
+| `calculator-casio.webp` | transparent | 비스듬한 클래식 실버 카시오 계산기 | `2F WorkDesk` 작업실 · 가계부/정리 |
+| `calculator-sencor.webp` | transparent | 정면 실버 SENCOR 포켓 계산기 | `2F WorkDesk` · Y2K 데스크 소품 |
+| `calculator-aero.webp` | transparent | 광택 화이트 프루티거 에어로 계산기 | Y2K · OS 유틸리티 · `WorkDesk` |
+| `radio-walkie-talkie.webp` | transparent | Hytera 디지털 휴대용 무전기 | 주파수/신호 · `2호점` · `WorkDesk` |
+| `astronaut-float.webp` | transparent | 무중력 유영 화이트 우주인 | `2F Bed` 밤 메모 · 근미래 · `2호점` |
+| `scooter-white.webp` | transparent | 정면 화이트 빈티지 스쿠터 | 여행 · 비치 빌라 · `2F Closet` |
+| `keybak-reel.webp` | transparent | KEY-BAK 릴 키홀더 + 열쇠 묶음 | 관리자 액세스 · 키치 Y2K · `2호점` |
+| `handcuffs-silver.webp` | transparent | 실버 메탈 수갑 + 열쇠 | 키치 Y2K · 잠금 오브제 · `2호점` |
 
 ---
 

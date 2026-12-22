@@ -13,6 +13,10 @@ export const LOCAL_BACKUP_KEYS = [
   "sugarfreehouse_recipe_custom_tags_v1",
   "sugarfreehouse_beauty_v1",
   "sugarfreehouse_beauty_custom_tags_v1",
+  "sugarfreehouse_routines_v1",
+  "sugarfreehouse_routine_logs_v1",
+  "sugarfreehouse_routine_todos_v1",
+  "sugarfreehouse_routine_custom_categories_v1",
   "sugarfreehouse_calendar_events_v1",
   "sugarfreehouse_guestbook_v1",
 ] as const;
@@ -156,6 +160,8 @@ const RECORD_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_foods_v1",
   "sugarfreehouse_recipes_v1",
   "sugarfreehouse_beauty_v1",
+  "sugarfreehouse_routines_v1",
+  "sugarfreehouse_routine_todos_v1",
   "sugarfreehouse_guestbook_v1",
 ]);
 
@@ -165,6 +171,7 @@ const TAG_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_food_custom_tags_v1",
   "sugarfreehouse_recipe_custom_tags_v1",
   "sugarfreehouse_beauty_custom_tags_v1",
+  "sugarfreehouse_routine_custom_categories_v1",
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -251,6 +258,14 @@ function sanitizeDatasetValue(key: LocalBackupKey, value: unknown): unknown {
     }
     return cleanCal;
   }
+  if (key === "sugarfreehouse_routine_logs_v1" && isPlainObject(value)) {
+    const cleanLogs: Record<string, Record<string, unknown>> = {};
+    for (const [dateKey, entry] of Object.entries(value)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !isPlainObject(entry)) continue;
+      cleanLogs[dateKey] = sanitizeRecordObject(entry);
+    }
+    return cleanLogs;
+  }
   return value;
 }
 
@@ -258,6 +273,10 @@ function validateDatasetShape(key: LocalBackupKey, value: unknown): boolean {
   if (key === "sugarfreehouse_calendar_events_v1") {
     if (!isPlainObject(value)) return false;
     return Object.values(value).every((list) => Array.isArray(list));
+  }
+  if (key === "sugarfreehouse_routine_logs_v1") {
+    if (!isPlainObject(value)) return false;
+    return Object.values(value).every((entry) => isPlainObject(entry));
   }
   return Array.isArray(value);
 }
@@ -335,6 +354,37 @@ function mergeDatasetValue(key: LocalBackupKey, existing: unknown, incoming: unk
       merged[dateKey] = nextList;
     }
 
+    return merged;
+  }
+
+  if (
+    key === "sugarfreehouse_routine_logs_v1" &&
+    isPlainObject(existing) &&
+    isPlainObject(incoming)
+  ) {
+    const merged: Record<string, Record<string, unknown>> = {};
+    for (const [dateKey, entry] of Object.entries(existing)) {
+      if (isPlainObject(entry)) merged[dateKey] = { ...entry };
+    }
+    for (const [dateKey, entry] of Object.entries(incoming)) {
+      if (!isPlainObject(entry)) continue;
+      const prev = merged[dateKey];
+      if (!prev) {
+        merged[dateKey] = { ...entry };
+        continue;
+      }
+      const prevCompleted = Array.isArray(prev.completedIds) ? prev.completedIds.map(String) : [];
+      const inCompleted = Array.isArray(entry.completedIds) ? entry.completedIds.map(String) : [];
+      const prevSkipped = Array.isArray(prev.skippedIds) ? prev.skippedIds.map(String) : [];
+      const inSkipped = Array.isArray(entry.skippedIds) ? entry.skippedIds.map(String) : [];
+      merged[dateKey] = {
+        ...entry,
+        ...prev,
+        completedIds: Array.from(new Set([...prevCompleted, ...inCompleted])),
+        skippedIds: Array.from(new Set([...prevSkipped, ...inSkipped])),
+        condition: prev.condition ?? entry.condition,
+      };
+    }
     return merged;
   }
 
