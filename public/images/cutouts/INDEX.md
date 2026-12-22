@@ -1,6 +1,6 @@
 # SUGARFREEHOUSE Curated Photo Cutout Library (`INDEX.md`)
 
-> **총 51종 경량 WebP 소재 창고** (`public/images/manual/` 15종 `238KB` + `public/images/cutouts/` 36종 `~990KB` = 합계 약 `1.23MB`)
+> **총 155종 경량 WebP 소재 창고** (`public/images/manual/` 15종 `238KB` + `public/images/cutouts/` 140종 `3.76MB` = 합계 약 `3.99MB`)
 >
 > **사용 원칙 (`AGENTS.md` 연동)**
 > 1. 새 아카이브·위젯·페이지에 사진 누끼/소품이 필요할 때 먼저 이 목록을 확인해 **자연스럽게 어울리는 소재만** 선택한다.
@@ -9,7 +9,7 @@
 
 ---
 
-## 1. 공용 보관 소재 (`public/images/cutouts/` — 36종)
+## 1. 공용 보관 소재 (`public/images/cutouts/` — 140종)
 
 | 파일명 | 배경 | 설명 | 어울리는 구역 / 무드 |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@
 | `coconut-half.webp` | black-bg | 반 갈린 코코넛 | 비치 빌라 · 레시피 · 여름 무드 |
 | `green-apples-bunch.webp` | black-bg | 청사과 3개 & 반쪽 단면 | 레시피 · 음식 · 청량 무드 |
 | `green-apple-split.webp` | black-bg | 쪼개진 청사과 클로즈업 | 레시피 · 음식 · 에어로 포인트 |
-| `kiwi-cream-cake.webp` | black-bg | 키위·생크림 레트로 홀케이크 | `My Recipes` · `Dining` · 기념일 |
+| `kiwi-cream-cake.webp` | transparent | 키위·생크림 레트로 홀케이크 (투명 누끼 업그레이드) | `My Recipes` · `Dining` · 기념일 |
 | `vanity-mirror-led.webp` | transparent | 실버 헤일로 LED 원형 탁상 거울 | `1F VanityMirror` 데일리 루틴 거울 (`SUGARFREE ZINE P.04` 사용 중) |
 | `vanity-mirror-classic.webp` | transparent | 클래식 실버 받침 원형 탁상 거울 | `1F VanityMirror` · `2F DressMirror` |
 | `compact-peach-mirror.webp` | transparent | 피치 톤 원형 블러셔 콤팩트 거울 | `1F PowderVanity` 뷰티 · 메이크업 |
@@ -49,6 +49,111 @@
 | `scooter-white.webp` | transparent | 정면 화이트 빈티지 스쿠터 | 여행 · 비치 빌라 · `2F Closet` |
 | `keybak-reel.webp` | transparent | KEY-BAK 릴 키홀더 + 열쇠 묶음 | 관리자 액세스 · 키치 Y2K · `2호점` |
 | `handcuffs-silver.webp` | transparent | 실버 메탈 수갑 + 열쇠 | 키치 Y2K · 잠금 오브제 · `2호점` |
+| `glass-pear-green.webp` | transparent | 투명 초록 유리 배 & 반쪽 단면 | 프루티거 에어로 · 시그니처 과일 오브제 |
+| `apricot-half.webp` | transparent | 살구 1개 & 반쪽 단면 | 과일 · `My Recipes` · 여름 무드 |
+| `kiwi-slices.webp` | transparent | 통 키위 & 슬라이스 2조각 | 과일 · `My Recipes` · 에어로 그린 포인트 |
+| `butter-dish-porcelain.webp` | transparent | 화이트 도자기 버터 케이스 & 버터 블록 | `1F KitchenBar` 레시피 · 홈카페 |
+| `teddy-bear-cream.webp` | transparent | 빈티지 크림색 곰인형 | `2F Bed` 밤 메모 · 키치 · 드림코어 |
+| `baby-milk-bottle.webp` | transparent | 레트로 우유 젖병 | 키치 Y2K · 드림코어 |
+| `green-apple-bitten.webp` | black-bg | 한 입 베어 문 청사과 | 과일 · 레시피 · 에어로 포인트 |
+| `green-apple-wedge.webp` | black-bg | 조각낸 청사과 단면 | 과일 · 레시피 · 에어로 포인트 |
+| `white-peach-halves.webp` | black-bg | 반으로 가른 백도 복숭아 & 씨 | 과일 · `Dining` · 여름 무드 |
+
+| `bread-loaf-sliced.webp` | transparent | 식빵 덩어리 & 슬라이스 | My Recipes · Dining |
+| `baguette-roll.webp` | transparent | 노릇한 바게트 빵 | My Recipes · Dining |
+| `bread-round-loaf.webp` | transparent | 동그란 캄파뉴/브리오슈 빵 | My Recipes · Dining |
+| `waffle-breakfast-plate.webp` | transparent | 와플·베이컨·계란 브런치 접시 | Dining · My Recipes |
+| `pastry-pie-lattice.webp` | transparent | 격자 페이스트리 파이 | My Recipes · Dining |
+| `toast-butter-pat.webp` | transparent | 버터 한 조각 올린 토스트 | My Recipes · Dining |
+| `cream-cake-fruit.webp` | transparent | 귤·키위·체리 생크림 홀케이크 | Dining · My Recipes |
+| `cream-cake-berry.webp` | transparent | 레드커런트 화이트 생크림 홀케이크 | Dining · My Recipes |
+| `cheese-wheel-slice.webp` | transparent | 치즈 휠 & 삼각 조각 | My Recipes · Dining |
+| `cheese-swiss-wedge.webp` | transparent | 구멍 뚫린 스위스 치즈 | My Recipes · Dining |
+| `chocolate-white-bars.webp` | transparent | 화이트 초콜릿 바 조각 | My Recipes · 디저트 |
+| `chocolate-glazed-cake.webp` | transparent | 초콜릿 글레이즈 미니 케이크 | Dining · 디저트 |
+| `chocolate-milk-squares.webp` | transparent | 밀크 초콜릿 조각 | 디저트 · My Recipes |
+| `chocolate-dark-bitten.webp` | transparent | 한 입 깨문 다크 초콜릿 바 | 디저트 · 키치 |
+| `chocolate-pile-mixed.webp` | transparent | 다크·화이트 초콜릿 조각 더미 | 디저트 · My Recipes |
+| `coconut-halves.webp` | transparent | 반으로 가른 코코넛 2쪽 (투명 누끼) | 비치 빌라 · 여름 · 레시피 |
+| `cookies-chocochip-plate.webp` | transparent | 흰 접시 위 초코칩 쿠키 3개 | 홈카페 · My Recipes |
+| `cookie-oreo-cream.webp` | transparent | 다크 크림 샌드 쿠키 | 디저트 · 키치 |
+| `biscuits-butter-pair.webp` | transparent | 버터 비스킷 2장 | 홈카페 · 디저트 |
+| `crackers-golden-pair.webp` | transparent | 노릇한 크래커 2장 | 간식 · My Recipes |
+| `coffee-cup-white.webp` | transparent | 흰 커피잔 & 소서 블랙커피 | Dining · 홈카페 · WorkDesk |
+| `cocktail-berry-umbrella.webp` | transparent | 우산 꽂힌 베리 트로피컬 칵테일 | 비치 빌라 · 수영장 · 음료 |
+| `cocktail-martini-citrus.webp` | transparent | 시트러스 마티니 칵테일 글라스 | Dining · 밤 무드 |
+| `hotdog-classic.webp` | transparent | 클래식 핫도그 | Dining · 키치 |
+| `parfait-strawberry-glass.webp` | transparent | 유리잔 딸기 아이스크림 파르페 | Dining · 홈카페 · 여름 |
+| `icecream-neapolitan-bowl.webp` | transparent | 유리 볼 삼색 아이스크림 | 디저트 · 여름 |
+| `popsicle-berry-double.webp` | transparent | 쌍쌍바 스타일 베리 아이스바 | 여름 · 비치 빌라 |
+| `sundae-cherry-glass.webp` | transparent | 체리 올린 클래식 초코 선데 파르페 | Dining · 레트로 카페 |
+| `icecream-cone-choco.webp` | transparent | 초콜릿 아이스크림 콘 | 디저트 · 여름 |
+| `icecream-cone-strawberry.webp` | transparent | 딸기 아이스크림 콘 | 디저트 · 여름 |
+| `burger-sandwich-96758.webp` | transparent | 버거 샌드위치 (#96758) | Dining · My Recipes |
+| `corn-98637.webp` | transparent | 옥수수 (#98637) | 식재료 · 레시피 |
+| `corn-98658.webp` | transparent | 옥수수 (#98658) | 식재료 · 레시피 |
+| `juice-7160.webp` | transparent | 과일 주스 (#7160) | 음료 · 홈카페 |
+| `juice-7182.webp` | transparent | 과일 주스 (#7182) | 음료 · 홈카페 |
+| `laptop-101827.webp` | transparent | 노트북 (#101827) | 2F WorkDesk · OS |
+| `laptop-101833.webp` | transparent | 노트북 (#101833) | 2F WorkDesk · OS |
+| `lemon-25204.webp` | transparent | 레몬 (#25204) | 과일 · 레시피 · 여름 |
+| `lemon-25271.webp` | transparent | 레몬 (#25271) | 과일 · 레시피 · 여름 |
+| `lemonade-16934.webp` | transparent | 레모네이드 (#16934) | 음료 · 여름 · 비치 빌라 |
+| `lipstick-76256.webp` | transparent | 립스틱 (#76256) | 1F PowderVanity 뷰티 |
+| `lollipop-13802.webp` | transparent | 막대사탕 (#13802) | 키치 · Y2K |
+| `lollipop-13804.webp` | transparent | 막대사탕 (#13804) | 키치 · Y2K |
+| `mailbox-77.webp` | transparent | 우체통 (#77) | 방명록 · 편지 |
+| `milk-12737.webp` | transparent | 우유 (#12737) | 홈카페 · My Recipes |
+| `milk-98314.webp` | transparent | 우유 (#98314) | 홈카페 · My Recipes |
+| `milk-98325.webp` | transparent | 우유 (#98325) | 홈카페 · My Recipes |
+| `moon-36.webp` | transparent | 달 (#36) | 2F Bed 밤 메모 · 드림코어 |
+| `napkin-77.webp` | transparent | 냅킨 (#77) | Dining · 테이블 |
+| `newspaper-31.webp` | transparent | 신문 (#31) | 편집 잡지 · 스크랩북 |
+| `newspaper-32.webp` | transparent | 신문 (#32) | 편집 잡지 · 스크랩북 |
+| `noodle-72.webp` | transparent | 면 요리/누들 (#72) | Dining · My Recipes |
+| `noodle-75.webp` | transparent | 면 요리/누들 (#75) | Dining · My Recipes |
+| `noodle-76.webp` | transparent | 면 요리/누들 (#76) | Dining · My Recipes |
+| `notebook-100061.webp` | transparent | 노트북/공책 (#100061) | 2F WorkDesk · Night Notes |
+| `onion-99217.webp` | transparent | 양파 (#99217) | 식재료 · 레시피 |
+| `orange-786.webp` | transparent | 오렌지 (#786) | 과일 · 레시피 · 여름 |
+| `orange-810.webp` | transparent | 오렌지 (#810) | 과일 · 레시피 · 여름 |
+| `pancake-107.webp` | transparent | 팬케이크 (#107) | Dining · My Recipes |
+| `pancake-120.webp` | transparent | 팬케이크 (#120) | Dining · My Recipes |
+| `pancake-50.webp` | transparent | 팬케이크 (#50) | Dining · My Recipes |
+| `pancake-53.webp` | transparent | 팬케이크 (#53) | Dining · My Recipes |
+| `peach-4850.webp` | transparent | 복숭아 (#4850) | 과일 · 디저트 · 여름 |
+| `peach-4868.webp` | transparent | 복숭아 (#4868) | 과일 · 디저트 · 여름 |
+| `peach-4869.webp` | transparent | 복숭아 (#4869) | 과일 · 디저트 · 여름 |
+| `peach-4878.webp` | transparent | 복숭아 (#4878) | 과일 · 디저트 · 여름 |
+| `peanut-21.webp` | transparent | 땅콩 (#21) | 식재료 · 간식 |
+| `pencil-3855.webp` | transparent | 연필 (#3855) | 2F WorkDesk · Night Notes |
+| `pepper-99153.webp` | transparent | 파프리카/고추 (#99153) | 식재료 · 레시피 |
+| `pepper-99164.webp` | transparent | 파프리카/고추 (#99164) | 식재료 · 레시피 |
+| `pepper-99173.webp` | transparent | 파프리카/고추 (#99173) | 식재료 · 레시피 |
+| `phone-48899.webp` | transparent | 레트로 휴대폰/전화기 (#48899) | Y2K · 2호점 · WorkDesk |
+| `phone-49035.webp` | transparent | 레트로 휴대폰/전화기 (#49035) | Y2K · 2호점 · WorkDesk |
+| `pizza-44052.webp` | transparent | 피자 (#44052) | Dining · My Recipes |
+| `plum-8680.webp` | transparent | 자두 (#8680) | 과일 · 여름 |
+| `popcorn-26.webp` | transparent | 팝콘 (#26) | 1F TV 영화 기록실 |
+| `potato-98084.webp` | transparent | 감자 (#98084) | 식재료 · 레시피 |
+| `potato-98093.webp` | transparent | 감자 (#98093) | 식재료 · 레시피 |
+| `pumpkin-86667.webp` | transparent | 호박 (#86667) | 식재료 · 가을 |
+| `radio-91621.webp` | transparent | 레트로 라디오 (#91621) | 음악 · WorkDesk · Y2K |
+| `raspberry-5076.webp` | transparent | 라즈베리 (#5076) | 과일 · 디저트 |
+| `rice-98673.webp` | transparent | 쌀밥/밥그릇 (#98673) | Dining · My Recipes |
+| `sandwich-45.webp` | transparent | 샌드위치 (#45) | Dining · My Recipes |
+| `sandwich-60.webp` | transparent | 샌드위치 (#60) | Dining · My Recipes |
+| `strawberry-2611.webp` | transparent | 딸기 (#2611) | 과일 · 디저트 |
+| `teddy-bear-113.webp` | transparent | 곰인형 (#113) | 2F Bed · 키치 |
+| `ufo-71582.webp` | transparent | 실버 UFO (#71582) | 근미래 · 2호점 · 공상 |
+| `umbrella-69232.webp` | transparent | 우산 (#69232) | 날씨 · 2F Closet |
+| `water-bottle-98959.webp` | transparent | 투명 생수병 (#98959) | 프루티거 에어로 · 루틴 |
+| `watermelon-2650.webp` | transparent | 수박 (#2650) | 과일 · 여름 · 비치 빌라 |
+| `wolf-23182.webp` | transparent | 늑대 (#23182) | 스크랩북 · 아트 콜라주 |
+| `wolf-23202.webp` | transparent | 늑대 (#23202) | 스크랩북 · 아트 콜라주 |
+| `yogurt-15193.webp` | transparent | 요거트 (#15193) | My Recipes · 홈카페 |
+| `yogurt-15203.webp` | transparent | 요거트 (#15203) | My Recipes · 홈카페 |
+| `yogurt-99064.webp` | transparent | 요거트 (#99064) | My Recipes · 홈카페 |
 
 ---
 
