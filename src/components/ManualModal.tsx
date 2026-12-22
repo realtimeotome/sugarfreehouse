@@ -17,6 +17,7 @@ export interface ManualStats {
   recipesCount: number;
   beautyCount: number;
   routinesCount: number;
+  worksCount: number;
 }
 
 interface ManualModalProps {
@@ -31,7 +32,15 @@ interface ManualModalProps {
 
 type ManualEdition = "guest" | "admin";
 type CatalogKey = "ipod" | "apple" | "key" | "water";
-type RoomKey = "cinema" | "reading" | "dining" | "recipes" | "beauty" | "routines" | "upcoming";
+type RoomKey =
+  | "cinema"
+  | "reading"
+  | "dining"
+  | "recipes"
+  | "beauty"
+  | "routines"
+  | "works"
+  | "upcoming";
 
 interface TasteSelection {
   drink: "FIZZ" | "STILL" | null;
@@ -85,7 +94,7 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "남은 아카이브 4종 완성 (다음: 2F WorkDesk)" },
+  { id: "stage1", stage: "1단계", text: "남은 아카이브 3종 완성 (다음: 2F Closet / Bed / Hall)" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
@@ -170,7 +179,8 @@ export function ManualModal({
     stats.foodsCount +
     stats.recipesCount +
     stats.beautyCount +
-    stats.routinesCount;
+    stats.routinesCount +
+    stats.worksCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
   const storagePercentExact = Math.min(100, (storageInfo.usedKb / 5000) * 100);
@@ -196,6 +206,12 @@ export function ManualModal({
       return {
         bar: "bg-gradient-to-b from-cyan-300 via-teal-300 to-teal-400/90",
         dot: "bg-teal-400",
+      };
+    }
+    if (key.includes("work")) {
+      return {
+        bar: "bg-gradient-to-b from-blue-300 via-sky-400 to-indigo-400/90",
+        dot: "bg-blue-400",
       };
     }
     if (key.includes("routine")) {
@@ -373,17 +389,29 @@ export function ManualModal({
       adminNote:
         "Mirror Split 보드 · 전체공개/나만보기 분리(기본 Private) · 요일 반복 · Skip 휴식일 · 인라인 타이머 · 투두 특정일자 이동 지원.",
     },
+    works: {
+      floor: "2F · DESK",
+      name: "스크랩북",
+      en: "Scrapbook",
+      count: `${stats.worksCount}점`,
+      img: "/images/manual/retro-pc.webp",
+      storageKey: "sugarfreehouse_works_v1",
+      guestNote:
+        "직접 그린 일러스트, 그래픽, 사진, 움직이는 GIF를 원본 비율 그대로 전시하는 2층 작업실 핀보드예요. 핀터레스트형 Masonry와 Are.na형 Blocks 보기를 자유롭게 전환하고 화살표 키로 작품을 넘겨볼 수 있어요.",
+      adminNote:
+        "Masonry↔Blocks 전환 · 드래그앤드롭/⌘V 붙여넣기 업로드 · 840px 정지화상 + 1.2MB 이하 애니메이션 GIF 보존 · WIP용 Public/Private 잠금 지원.",
+    },
     upcoming: {
       floor: "1F·2F · ?????",
-      name: "해동 중인 4개 구역",
+      name: "해동 중인 3개 구역",
       en: "Defrosting Rooms",
-      count: "4종 대기",
+      count: "3종 대기",
       img: "/images/manual/ufo-silver.webp",
-      storageKey: "NEXT: Scrapbook · Closet · Night Notes · Central Hall",
+      storageKey: "NEXT: Closet · Night Notes · Central Hall",
       guestNote:
-        "지금은 6개의 공간(아카이브 5 + 거울 루틴)이 열려 있고, 나머지 4개 구역은 천천히 해동 중이에요. 작업실 스크랩북, 드레스룸 옷장, 침실 밤 메모, 중앙 홀 디렉토리까지 차례대로 열릴 예정입니다.",
+        "지금은 7개의 공간이 열려 있고, 이제 드레스룸 옷장(위시리스트·룩북), 침실 밤 메모(짧은 일기), 그리고 중앙 홀 통합 디렉토리 3곳만 해동 중이에요.",
       adminNote:
-        "다음 후보: 2F WorkDesk(스크랩북) · 2F Closet(위시리스트/룩북) · 2F Bed(밤 메모) · 중앙 홀 디렉토리. 새 구역 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
+        "남은 구역 3종: 2F Closet(위시리스트/룩북) · 2F Bed(밤 메모) · 1F/2F Central Hall(디렉토리 런처). 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
     },
   };
 
@@ -956,7 +984,7 @@ export function ManualModal({
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        THE GLASS ROOMS · 6 / 10 OPEN
+                        THE GLASS ROOMS · 7 / 10 OPEN
                       </span>
                       <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
@@ -967,7 +995,7 @@ export function ManualModal({
 
                   {/* Inner Scrollable Room List (fills full middle band; keeps header & speech bubble pinned) */}
                   <div className="aero-scroll mt-2 max-h-[340px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1 md:max-h-none">
-                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "upcoming"] as const).map((rk) => {
+                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "works", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
                       return (

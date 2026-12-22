@@ -11,6 +11,7 @@ import { useRecipeArchive } from "@/hooks/useRecipeArchive";
 import { useRoutineArchive } from "@/hooks/useRoutineArchive";
 import { useSeoulWeather } from "@/hooks/useSeoulWeather";
 import { useUpdateLogs } from "@/hooks/useUpdateLogs";
+import { useWorkArchive } from "@/hooks/useWorkArchive";
 import {
   clearStorageWarning,
   getLastStorageWarning,
@@ -23,6 +24,7 @@ import { MovieArchiveModal } from "./archives/MovieArchiveModal";
 import { ReadingArchiveModal } from "./archives/ReadingArchiveModal";
 import { RecipeArchiveModal } from "./archives/RecipeArchiveModal";
 import { RoutineArchiveModal } from "./archives/RoutineArchiveModal";
+import { WorksArchiveModal } from "./archives/WorksArchiveModal";
 import { BottomTaskbar } from "./BottomTaskbar";
 import { DesktopBackground } from "./DesktopBackground";
 import { GlassModal } from "./GlassModal";
@@ -42,7 +44,7 @@ export function SugarFreeDesktop() {
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
   const [activeArchive, setActiveArchive] = useState<
-    "movies" | "books" | "foods" | "recipes" | "beauty" | "routines" | null
+    "movies" | "books" | "foods" | "recipes" | "beauty" | "routines" | "works" | null
   >(null);
   const [isManualOpen, setIsManualOpen] = useState(false);
 
@@ -56,6 +58,7 @@ export function SugarFreeDesktop() {
   const recipeArchive = useRecipeArchive();
   const beautyArchive = useBeautyArchive();
   const routineArchive = useRoutineArchive();
+  const workArchive = useWorkArchive();
   const storageWarning = useSyncExternalStore(
     subscribeStorageWarning,
     getLastStorageWarning,
@@ -248,6 +251,7 @@ export function SugarFreeDesktop() {
             onOpenRecipes={() => setActiveArchive("recipes")}
             onOpenBeauty={() => setActiveArchive("beauty")}
             onOpenRoutines={() => setActiveArchive("routines")}
+            onOpenWorks={() => setActiveArchive("works")}
           />
         </div>
       </main>
@@ -314,6 +318,13 @@ export function SugarFreeDesktop() {
           onClose={() => setActiveArchive(null)}
         />
       )}
+      {activeArchive === "works" && (
+        <WorksArchiveModal
+          archive={workArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
       {/* 6.5 Interactive Y2K / Frutiger Aero OS Manual (Separate Guest & Admin Editions) */}
       {isManualOpen && (
         <ManualModal
@@ -328,6 +339,9 @@ export function SugarFreeDesktop() {
             routinesCount: adminSession.isAdmin
               ? routineArchive.routines.length
               : routineArchive.routines.filter((r) => r.visibility === "public").length,
+            worksCount: adminSession.isAdmin
+              ? workArchive.works.length
+              : workArchive.works.filter((w) => w.visibility === "public").length,
           }}
           onClose={() => setIsManualOpen(false)}
           onOpenGuestbook={() => {

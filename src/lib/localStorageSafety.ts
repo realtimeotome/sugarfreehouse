@@ -17,6 +17,8 @@ export const LOCAL_BACKUP_KEYS = [
   "sugarfreehouse_routine_logs_v1",
   "sugarfreehouse_routine_todos_v1",
   "sugarfreehouse_routine_custom_categories_v1",
+  "sugarfreehouse_works_v1",
+  "sugarfreehouse_work_custom_tags_v1",
   "sugarfreehouse_calendar_events_v1",
   "sugarfreehouse_guestbook_v1",
 ] as const;
@@ -162,6 +164,7 @@ const RECORD_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_beauty_v1",
   "sugarfreehouse_routines_v1",
   "sugarfreehouse_routine_todos_v1",
+  "sugarfreehouse_works_v1",
   "sugarfreehouse_guestbook_v1",
 ]);
 
@@ -172,6 +175,7 @@ const TAG_ARRAY_KEYS = new Set<LocalBackupKey>([
   "sugarfreehouse_recipe_custom_tags_v1",
   "sugarfreehouse_beauty_custom_tags_v1",
   "sugarfreehouse_routine_custom_categories_v1",
+  "sugarfreehouse_work_custom_tags_v1",
 ]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -179,9 +183,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 const MAX_RESTORE_TEXT_CHARS = 50_000;
-const MAX_RESTORE_DATA_URL_CHARS = 1_500_000; // ~1.1 MB base64 ceiling
-const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
-const IMAGE_URL_FIELDS = new Set(["posterUrl", "coverUrl", "photoUrl"]);
+const MAX_RESTORE_DATA_URL_CHARS = 1_800_000; // ~1.3 MB base64 ceiling (supports 1.2MB local GIFs)
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+const SAFE_LOCAL_IMAGE_PATH_RE = /^\/images\/[a-z0-9/_-]+\.(webp|png|jpe?g|gif)$/i;
+const IMAGE_URL_FIELDS = new Set(["posterUrl", "coverUrl", "photoUrl", "mediaUrl"]);
 const HTTP_URL_FIELDS = new Set(["mapUrl", "sourceUrl"]);
 
 function isSafeHttpUrl(raw: string): boolean {
@@ -196,6 +201,7 @@ function isSafeHttpUrl(raw: string): boolean {
 function isSafeImageField(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return false;
+  if (SAFE_LOCAL_IMAGE_PATH_RE.test(trimmed)) return true;
   if (trimmed.startsWith("data:")) {
     return trimmed.length <= MAX_RESTORE_DATA_URL_CHARS && SAFE_IMAGE_DATA_URL_RE.test(trimmed);
   }
