@@ -34,7 +34,7 @@
   - [x] `2F DressMirror` — **전신 거울 룩북 (`Lookbook`)** (**사진만 딱 뜨는 순수 핀터레스트 `Masonry` 기본** ↔ `Gallery` 전환, 계절 필터, `Wearing` 줄바꿈 착용 아이템 목록, 드래그앤드롭·`⌘V` **1080px 거울샷** `object-contain` 업로드, `←`/`→` 라이트박스·`Focus View`, **새 룩 기본 `Private` 잠금 + 언제든 `Public` 공개 전환**, `LOCAL_BACKUP_KEYS` 등록)
   - [x] `1F/2F Central Hall` — **중앙 홀 통합 파일 탐색기 (`Central Hall Directory`)** (Y2K 반투명 유리 파일 탐색기 2단 구성, `C:\SugarFreeHouse\` 주소줄·`↑ Up`·검색 필터, `1F_Ground`/`2F_Upper`/`Desktop_OS` 폴더 트리 + 좌하단 실시간 미리보기 카드 + 전체 14개 위치 1클릭 순간이동)
 - **4a단계 · Supabase DB · 진짜 관리자 인증 · RLS 연결 (완료 🎉)**
-  - [x] `supabase/migrations/001_initial_schema.sql` 작성 및 서울(`ap-northeast-2`) Supabase DB 적용 완료 (`public.is_owner()` 단일화, 전 테이블 RLS `USING`+`WITH CHECK`, 회원가입 차단 완료)
+  - [x] `supabase/migrations/001_initial_schema.sql` 작성 및 서울(`ap-northeast-2`) Supabase DB 적용 완료 (`public.is_owner()` 단일화, 전 테이블 RLS `USING`+`WITH CHECK`, 회원가입 차단 완료 · `002_grant_service_role.sql` 서버 전용 권한 보강 패치 추가)
   - [x] 진짜 관리자 로그인(`/api/auth/session`, HTTP-only `@supabase/ssr` 쿠키 + `SUPABASE_OWNER_UID` 이중 검증), 60초 Heartbeat 실시간 `Online · Kr / Jp` ↔ `Offline`(`/api/presence`, `/api/presence/heartbeat`), 24시간 쿠키 방문자 카운터(`/api/visit`, 서버 전용 `service_role` RPC), 방명록 즉시 공개 + 서버 검증(`/api/guestbook`, 관리자 단독 삭제), 캘린더(`is_public default false`, `/api/calendar`)
   - [x] 전체 11개 아카이브 + `MEMO.TXT` 클라우드 실시간 동기화(`/api/archives/[archive]`, 쿠키 기반 RLS 직접 적용) + 자물쇠 창 1클릭 로컬→클라우드 이관(`/api/migrate-local`)
   - [x] `.env.local` Git 제외 검증 완료 + `.env.example` 템플릿 추가

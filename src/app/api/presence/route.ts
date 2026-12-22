@@ -28,6 +28,7 @@ export async function GET() {
     .limit(1);
 
   if (error) {
+    console.error("[presence] query failed:", error.code, error.message);
     return NextResponse.json({ configured: true, online: false, country: null });
   }
 

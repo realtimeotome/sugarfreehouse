@@ -353,6 +353,12 @@ alter table public.guestbook_replies enable row level security;
 alter table public.site_stats enable row level security;
 alter table public.owner_presence enable row level security;
 
+-- Explicit service_role grants (required when Supabase "Grant API access automatically" is OFF)
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on function public.increment_visitor_count() to service_role;
+
 -- Explicit table grants (read-only for anon; authenticated owner gated by RLS is_owner())
 grant select on public.movies, public.books, public.foods, public.recipes,
   public.beauty_items, public.routines, public.routine_todos, public.works,

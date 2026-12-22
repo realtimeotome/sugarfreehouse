@@ -111,27 +111,30 @@ export function useAdminSession(): AdminSessionController {
 
     const sessionId = getOrCreatePresenceSessionId();
 
-    const ping = async () => {
+    const ping = async (notifyPresence = false) => {
       if (document.visibilityState === "hidden") return;
       try {
-        await fetch("/api/presence/heartbeat", {
+        const res = await fetch("/api/presence/heartbeat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId }),
         });
+        if (res.ok && notifyPresence && typeof window !== "undefined") {
+          window.dispatchEvent(new Event("sfh-presence-updated"));
+        }
       } catch {
         // Ignore transient network errors
       }
     };
 
-    void ping();
+    void ping(true);
     heartbeatRef.current = window.setInterval(() => {
-      void ping();
+      void ping(false);
     }, 60_000);
 
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
-        void ping();
+        void ping(true);
       }
     };
     document.addEventListener("visibilitychange", onVisibility);

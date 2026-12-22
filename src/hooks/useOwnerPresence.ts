@@ -51,11 +51,13 @@ export function useOwnerPresence(): OwnerPresenceState {
       void refresh();
     };
     window.addEventListener("sfh-auth-changed", onAuthChanged);
+    window.addEventListener("sfh-presence-updated", onAuthChanged);
 
     return () => {
       window.clearTimeout(initialTimer);
       window.clearInterval(timer);
       window.removeEventListener("sfh-auth-changed", onAuthChanged);
+      window.removeEventListener("sfh-presence-updated", onAuthChanged);
     };
   }, [refresh]);
 

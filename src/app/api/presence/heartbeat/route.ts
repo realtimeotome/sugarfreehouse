@@ -40,6 +40,7 @@ export async function POST(request: Request) {
     .upsert({ session_id: sessionId, country, last_seen: nowIso }, { onConflict: "session_id" });
 
   if (error) {
+    console.error("[presence/heartbeat] upsert failed:", error.code, error.message);
     return NextResponse.json({ ok: false, error: "Failed to update presence" }, { status: 500 });
   }
 
