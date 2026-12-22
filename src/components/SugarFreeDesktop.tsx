@@ -4,7 +4,9 @@ import { useState, useSyncExternalStore } from "react";
 import { useAdminSession } from "@/hooks/useAdminSession";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useBeautyArchive } from "@/hooks/useBeautyArchive";
+import { useDiaryArchive } from "@/hooks/useDiaryArchive";
 import { useFoodArchive } from "@/hooks/useFoodArchive";
+import { useMemoArchive } from "@/hooks/useMemoArchive";
 import { useMovieArchive } from "@/hooks/useMovieArchive";
 import { useReadingArchive } from "@/hooks/useReadingArchive";
 import { useRecipeArchive } from "@/hooks/useRecipeArchive";
@@ -19,6 +21,7 @@ import {
 } from "@/lib/localStorageSafety";
 import type { ViewMode, WidgetId } from "@/types/desktop";
 import { BeautyArchiveModal } from "./archives/BeautyArchiveModal";
+import { DiaryArchiveModal } from "./archives/DiaryArchiveModal";
 import { FoodArchiveModal } from "./archives/FoodArchiveModal";
 import { MovieArchiveModal } from "./archives/MovieArchiveModal";
 import { ReadingArchiveModal } from "./archives/ReadingArchiveModal";
@@ -30,12 +33,14 @@ import { DesktopBackground } from "./DesktopBackground";
 import { GlassModal } from "./GlassModal";
 import { HouseSpaceView } from "./HouseSpaceView";
 import { ManualModal } from "./ManualModal";
+import { MemoModal } from "./MemoModal";
 import { TopBar } from "./TopBar";
 import { AboutMeWidget } from "./widgets/AboutMeWidget";
 import { CalendarWeatherWidget } from "./widgets/CalendarWeatherWidget";
 import { DesktopCursorEffects } from "./DesktopCursorEffects";
 import { GuestbookIcon } from "./widgets/GuestbookIcon";
 import { ManualIcon } from "./widgets/ManualIcon";
+import { MemoIcon } from "./widgets/MemoIcon";
 import { MusicWidget } from "./widgets/MusicWidget";
 import { UpdatesWidget } from "./widgets/UpdatesWidget";
 
@@ -44,9 +49,10 @@ export function SugarFreeDesktop() {
   const [isDesktopHidden, setIsDesktopHidden] = useState(false);
   const [activeWidget, setActiveWidget] = useState<WidgetId | null>(null);
   const [activeArchive, setActiveArchive] = useState<
-    "movies" | "books" | "foods" | "recipes" | "beauty" | "routines" | "works" | null
+    "movies" | "books" | "foods" | "recipes" | "beauty" | "routines" | "works" | "diary" | null
   >(null);
   const [isManualOpen, setIsManualOpen] = useState(false);
+  const [isMemoOpen, setIsMemoOpen] = useState(false);
 
   const { weather, loading: weatherLoading, error: weatherError } = useSeoulWeather();
   const { updates, loading: updatesLoading, refreshUpdates } = useUpdateLogs();
@@ -59,6 +65,12 @@ export function SugarFreeDesktop() {
   const beautyArchive = useBeautyArchive();
   const routineArchive = useRoutineArchive();
   const workArchive = useWorkArchive();
+  const diaryArchive = useDiaryArchive();
+  const memoArchive = useMemoArchive();
+
+  const visibleMemoCount = adminSession.isAdmin
+    ? memoArchive.memos.length
+    : memoArchive.memos.filter((m) => m.visibility === "public").length;
   const storageWarning = useSyncExternalStore(
     subscribeStorageWarning,
     getLastStorageWarning,
@@ -69,6 +81,7 @@ export function SugarFreeDesktop() {
     setActiveWidget(null);
     setActiveArchive(null);
     setIsManualOpen(false);
+    setIsMemoOpen(false);
     setIsDesktopHidden(false);
     setViewMode("house");
   };
@@ -169,10 +182,15 @@ export function SugarFreeDesktop() {
                     error={weatherError}
                     onClick={() => setActiveWidget("weather")}
                   />
-                  <div className="hidden items-start gap-4 pl-1 lg:flex">
+                  <div className="hidden items-start gap-2.5 pl-0.5 lg:flex">
                     <ManualIcon
                       isAdmin={adminSession.isAdmin}
                       onClick={() => setIsManualOpen(true)}
+                    />
+                    <MemoIcon
+                      enableDrag
+                      memoCount={visibleMemoCount}
+                      onClick={() => setIsMemoOpen(true)}
                     />
                     <GuestbookIcon enableDrag onClick={() => setActiveWidget("guestbook")} />
                   </div>
@@ -223,10 +241,14 @@ export function SugarFreeDesktop() {
               </div>
 
               {/* Mobile / Portrait Bottom Desktop Icons (below all square widgets) */}
-              <div className="flex items-start justify-center gap-6 pb-2 lg:hidden">
+              <div className="flex items-start justify-center gap-4 pb-2 lg:hidden">
                 <ManualIcon
                   isAdmin={adminSession.isAdmin}
                   onClick={() => setIsManualOpen(true)}
+                />
+                <MemoIcon
+                  memoCount={visibleMemoCount}
+                  onClick={() => setIsMemoOpen(true)}
                 />
                 <GuestbookIcon onClick={() => setActiveWidget("guestbook")} />
               </div>
@@ -252,6 +274,7 @@ export function SugarFreeDesktop() {
             onOpenBeauty={() => setActiveArchive("beauty")}
             onOpenRoutines={() => setActiveArchive("routines")}
             onOpenWorks={() => setActiveArchive("works")}
+            onOpenDiary={() => setActiveArchive("diary")}
           />
         </div>
       </main>
@@ -325,6 +348,21 @@ export function SugarFreeDesktop() {
           onClose={() => setActiveArchive(null)}
         />
       )}
+      {activeArchive === "diary" && (
+        <DiaryArchiveModal
+          archive={diaryArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setActiveArchive(null)}
+        />
+      )}
+      {/* 6.4 Desktop Quick Memo Notepad (MEMO.TXT) */}
+      {isMemoOpen && (
+        <MemoModal
+          archive={memoArchive}
+          isAdmin={adminSession.isAdmin}
+          onClose={() => setIsMemoOpen(false)}
+        />
+      )}
       {/* 6.5 Interactive Y2K / Frutiger Aero OS Manual (Separate Guest & Admin Editions) */}
       {isManualOpen && (
         <ManualModal
@@ -342,6 +380,9 @@ export function SugarFreeDesktop() {
             worksCount: adminSession.isAdmin
               ? workArchive.works.length
               : workArchive.works.filter((w) => w.visibility === "public").length,
+            diaryCount: adminSession.isAdmin
+              ? diaryArchive.entries.length
+              : diaryArchive.entries.filter((e) => e.visibility === "public").length,
           }}
           onClose={() => setIsManualOpen(false)}
           onOpenGuestbook={() => {

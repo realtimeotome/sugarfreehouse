@@ -18,6 +18,7 @@ export interface ManualStats {
   beautyCount: number;
   routinesCount: number;
   worksCount: number;
+  diaryCount: number;
 }
 
 interface ManualModalProps {
@@ -40,6 +41,7 @@ type RoomKey =
   | "beauty"
   | "routines"
   | "works"
+  | "diary"
   | "upcoming";
 
 interface TasteSelection {
@@ -94,7 +96,7 @@ const ADMIN_FILE_DROPDOWN = [
 ] as const;
 
 const OWNER_LAUNCH_CHECKLIST = [
-  { id: "stage1", stage: "1단계", text: "남은 아카이브 3종 완성 (다음: 2F Closet / Bed / Hall)" },
+  { id: "stage1", stage: "1단계", text: "남은 아카이브 2종 완성 (2F Closet · Central Hall)" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4a", stage: "4a", text: "Supabase RLS (is_owner 단일화) · 가입 차단 · MFA" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
@@ -180,7 +182,8 @@ export function ManualModal({
     stats.recipesCount +
     stats.beautyCount +
     stats.routinesCount +
-    stats.worksCount;
+    stats.worksCount +
+    stats.diaryCount;
 
   const storageInfo = useMemo(() => measureLocalStorageKb(), []);
   const storagePercentExact = Math.min(100, (storageInfo.usedKb / 5000) * 100);
@@ -206,6 +209,12 @@ export function ManualModal({
       return {
         bar: "bg-gradient-to-b from-cyan-300 via-teal-300 to-teal-400/90",
         dot: "bg-teal-400",
+      };
+    }
+    if (key.includes("diary") || key.includes("memo")) {
+      return {
+        bar: "bg-gradient-to-b from-indigo-300 via-sky-300 to-indigo-400/90",
+        dot: "bg-indigo-400",
       };
     }
     if (key.includes("work")) {
@@ -401,17 +410,29 @@ export function ManualModal({
       adminNote:
         "Masonry↔Blocks 전환 · 드래그앤드롭/⌘V 붙여넣기 업로드 · 840px 정지화상 + 1.2MB 이하 애니메이션 GIF 보존 · WIP용 Public/Private 잠금 지원.",
     },
+    diary: {
+      floor: "2F · BED",
+      name: "밤 일기 · 꿈 기록",
+      en: "Night Notes",
+      count: `${stats.diaryCount}편`,
+      img: "/images/cutouts/moon-36.webp",
+      storageKey: "sugarfreehouse_diary_v1",
+      guestNote:
+        "2층 침실에 조용히 놓인 밤 일기와 꿈 기록장이에요. 새 글은 기본 비공개로 잠겨 있고, 주인이 전체공개로 열어둔 밤의 조각들만 달빛 유리 너머로 읽어볼 수 있답니다.",
+      adminNote:
+        "Diary/Dream/Thought 3분류 · 기본 Private 안전 잠금 · 월별 2단 리더 · 밤 무드 5종 · 사진 첨부 지원. 자유 메모는 메인 화면 MEMO.TXT로 분리됨.",
+    },
     upcoming: {
       floor: "1F·2F · ?????",
-      name: "해동 중인 3개 구역",
+      name: "해동 중인 2개 구역",
       en: "Defrosting Rooms",
-      count: "3종 대기",
+      count: "2종 대기",
       img: "/images/manual/ufo-silver.webp",
-      storageKey: "NEXT: Closet · Night Notes · Central Hall",
+      storageKey: "NEXT: 2F Closet · Central Hall Directory",
       guestNote:
-        "지금은 7개의 공간이 열려 있고, 이제 드레스룸 옷장(위시리스트·룩북), 침실 밤 메모(짧은 일기), 그리고 중앙 홀 통합 디렉토리 3곳만 해동 중이에요.",
+        "이제 8개의 공간이 활짝 열렸고, 드레스룸 옷장(위시리스트·룩북)과 중앙 홀 통합 디렉토리 딱 2곳만 해동 중이에요.",
       adminNote:
-        "남은 구역 3종: 2F Closet(위시리스트/룩북) · 2F Bed(밤 메모) · 1F/2F Central Hall(디렉토리 런처). 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
+        "남은 구역 2종: 2F Closet(위시리스트/룩북) · 1F/2F Central Hall(통합 디렉토리 런처). 추가 시 LOCAL_BACKUP_KEYS와 이 P.04 목록을 함께 갱신하세요.",
     },
   };
 
@@ -984,7 +1005,7 @@ export function ManualModal({
                   <div className="flex shrink-0 items-baseline justify-between border-b border-sky-900/20 pb-2">
                     <div>
                       <span className="font-mono text-[9.5px] tracking-widest text-sky-700 uppercase">
-                        THE GLASS ROOMS · 7 / 10 OPEN
+                        THE GLASS ROOMS · 8 / 10 OPEN
                       </span>
                       <h3 className="font-display text-[28px] leading-tight text-sky-950">
                         2층 유리 빌라 공간 안내
@@ -995,7 +1016,7 @@ export function ManualModal({
 
                   {/* Inner Scrollable Room List (fills full middle band; keeps header & speech bubble pinned) */}
                   <div className="aero-scroll mt-2 max-h-[340px] min-h-0 flex-1 divide-y divide-sky-900/12 overflow-y-auto overscroll-contain border-b border-sky-900/15 pr-1 md:max-h-none">
-                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "works", "upcoming"] as const).map((rk) => {
+                    {(["cinema", "reading", "dining", "recipes", "beauty", "routines", "works", "diary", "upcoming"] as const).map((rk) => {
                       const rm = roomItems[rk];
                       const active = selectedRoom === rk;
                       return (

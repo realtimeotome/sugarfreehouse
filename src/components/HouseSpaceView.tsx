@@ -9,6 +9,7 @@ interface HouseSpaceViewProps {
   onOpenBeauty: () => void;
   onOpenRoutines: () => void;
   onOpenWorks: () => void;
+  onOpenDiary: () => void;
 }
 
 export function HouseSpaceView({
@@ -20,6 +21,7 @@ export function HouseSpaceView({
   onOpenBeauty,
   onOpenRoutines,
   onOpenWorks,
+  onOpenDiary,
 }: HouseSpaceViewProps) {
   return (
     <section
@@ -235,6 +237,28 @@ export function HouseSpaceView({
                   <p className="truncate text-xs font-medium text-sky-950">Scrapbook</p>
                   <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
                     2F Study · WorkDesk
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] font-light text-sky-900/70 transition-transform group-hover:translate-x-0.5">
+                ›
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenDiary}
+              className="group flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[12px] border border-white/75 bg-white/30 px-3.5 py-2.5 text-left transition-all hover:border-white hover:bg-white/55 hover:shadow-[0_8px_22px_-8px_rgba(99,102,241,0.26)] active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400/60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-gradient-to-b from-indigo-300 to-sky-400" />
+                </span>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="truncate text-xs font-medium text-sky-950">Night Notes</p>
+                  <p className="truncate font-mono text-[10px] font-light text-sky-900/60">
+                    2F Bedroom · Bed
                   </p>
                 </div>
               </div>

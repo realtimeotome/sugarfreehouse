@@ -1,6 +1,6 @@
 # SUGARFREEHOUSE Curated Photo Cutout Library (`INDEX.md`)
 
-> **총 155종 경량 WebP 소재 창고** (`public/images/manual/` 15종 `238KB` + `public/images/cutouts/` 140종 `3.76MB` = 합계 약 `3.99MB`)
+> **총 157종 경량 WebP 소재 창고** (`public/images/manual/` 15종 `238KB` + `public/images/cutouts/` 142종 `3.82MB` = 합계 약 `4.05MB`)
 >
 > **사용 원칙 (`AGENTS.md` 연동)**
 > 1. 새 아카이브·위젯·페이지에 사진 누끼/소품이 필요할 때 먼저 이 목록을 확인해 **자연스럽게 어울리는 소재만** 선택한다.
@@ -9,7 +9,7 @@
 
 ---
 
-## 1. 공용 보관 소재 (`public/images/cutouts/` — 140종)
+## 1. 공용 보관 소재 (`public/images/cutouts/` — 142종)
 
 | 파일명 | 배경 | 설명 | 어울리는 구역 / 무드 |
 | --- | --- | --- | --- |
@@ -154,6 +154,8 @@
 | `yogurt-15193.webp` | transparent | 요거트 (#15193) | My Recipes · 홈카페 |
 | `yogurt-15203.webp` | transparent | 요거트 (#15203) | My Recipes · 홈카페 |
 | `yogurt-99064.webp` | transparent | 요거트 (#99064) | My Recipes · 홈카페 |
+| `bubble-iridescent-orb.webp` | transparent | 영롱한 오로라·진주빛 투명 비눗방울 구슬 | 메인 `MEMO.TXT` 드래그 오브제 · 프루티거 에어로 |
+| `pink-soap-foamy.webp` | transparent | 거품 가득한 핑크 비누 바 | `1F PowderVanity` 뷰티 · 파우더룸 · 루틴 |
 
 ---
 
