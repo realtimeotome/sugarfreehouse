@@ -6,7 +6,7 @@
 
 ## 0. 현재 진행 현황 & 다음 할 일 *(매 기능 완료 · 커밋 시 최상단 갱신)*
 
-> **마지막 업데이트**: 2026.12.23 (KST) · **현재 단계**: **1단계(11/11) & 4a단계(Supabase DB·Auth·RLS) 완료 → 다음: 3단계 Three.js 3D 빌라 / 4b R2 / 4c Vercel** · **저장 방식**: **Supabase Postgres (`ap-northeast-2` Seoul)** + HTTP-only 쿠키 Auth + 전 테이블 `public.is_owner()` RLS (로컬 오프라인 폴백 & 1클릭 JSON 백업/이관 유지)
+> **마지막 업데이트**: 2026.12.23 (KST) · **현재 단계**: **1단계(11/11) & 4a단계 완료 · 4c단계(Vercel 배포 준비) 진행 중 → 다음: Vercel 실배포 / 4b R2 / 3단계 3D** · **저장 방식**: **Supabase Postgres (`ap-northeast-2` Seoul)** + HTTP-only 쿠키 Auth + 전 테이블 `public.is_owner()` RLS (로컬 오프라인 폴백 & 1클릭 JSON 백업/이관 유지)
 
 ### 서비스 성격과 보안 수준 *(기준 전제)*
 - **운영 목적**: 개인 백업 및 자기만족용 아카이브. 소수 지인(인스타그램 맞팔 등)에게만 공유하며 검색 노출은 원하지 않음(`noindex` 적용).
@@ -38,6 +38,10 @@
   - [x] 진짜 관리자 로그인(`/api/auth/session`, HTTP-only `@supabase/ssr` 쿠키 + `SUPABASE_OWNER_UID` 이중 검증), 60초 Heartbeat 실시간 `Online · Kr / Jp` ↔ `Offline`(`/api/presence`, `/api/presence/heartbeat`), 24시간 쿠키 방문자 카운터(`/api/visit`, 서버 전용 `service_role` RPC), 방명록 즉시 공개 + 서버 검증(`/api/guestbook`, 관리자 단독 삭제), 캘린더(`is_public default false`, `/api/calendar`)
   - [x] 전체 11개 아카이브 + `MEMO.TXT` 클라우드 실시간 동기화(`/api/archives/[archive]`, 쿠키 기반 RLS 직접 적용) + 자물쇠 창 1클릭 로컬→클라우드 이관(`/api/migrate-local`)
   - [x] `.env.local` Git 제외 검증 완료 + `.env.example` 템플릿 추가
+- **4c단계 · Vercel 배포 준비 (코드 사전 보강 완료)**
+  - [x] `vercel.json` 서울 리전(`icn1`) 고정 설정
+  - [x] `Updates` API(`/api/updates`) 비공개 GitHub 읽기 전용 토큰(`GITHUB_UPDATES_TOKEN`) 지원, 커밋 본문(`detail`) 비노출, `[private]` 커밋·이메일 자동 필터링, 5분 CDN/메모리 캐시(`s-maxage=300`) 및 프로덕션 30초 폴링 중단 적용
+  - [ ] Vercel 계정 연동 · 환경변수 등록 · 첫 실배포 URL 확인 및 M1 Air·iPad Air Safari 최종 검수
 - **보안 · 안정성 사전 보강 (1호점 1·2차 교차검증 반영)**
   - [x] `localStorage` 쓰기 실패 롤백 + `Import JSON` 스냅샷 원자 롤백 + `id` 기준 `Merge` + 내부 URL/길이 검증
   - [x] 이미지 업로드 SVG/URL 차단, EXIF 제거, 투명 PNG 흰 배경 보정, 변환 후 결과 형식 확인 & ~1MB 상한, 인라인 에러, `onError` 폴백
@@ -297,7 +301,7 @@
 | 외부 지도 링크 `noopener noreferrer nofollow` & `.gitignore` 블렌더 제외 | ✅ 해결됨 | `FoodArchiveModal.tsx`, `.gitignore` 적용 완료 |
 | `next 16.5.3` / `react 19.3.1` (`npm audit` 0건) · Git `noreply` · 비밀 키 유출 0건 | ✅ 정상 | GitHub Dependabot 기존 저장소 `Enable all` 활성화 권장 |
 | 관리자 인증 & DB RLS 잠금 (`public.is_owner()`) | ✅ 해결됨 | **4a단계** Supabase Auth(HTTP-only 쿠키) + `SUPABASE_OWNER_UID` + 전 테이블 RLS 적용 완료 |
-| `Updates` 위젯 비공개 GitHub 미작동 & 커밋 본문 노출 | ⚠️ 남은 위험 *(보통)* | **4c단계** 서버 전용 읽기 토큰(만료일 달력 기재)·5분 캐시·본문 제거 |
+| `Updates` 위젯 비공개 GitHub 미작동 & 커밋 본문 노출 | ✅ 해결됨 | **4c단계** 서버 전용 `GITHUB_UPDATES_TOKEN` · 5분 캐시(`s-maxage=300`) · 본문 비노출 · `[private]`/이메일 필터링 코드 적용 완료 (Vercel 환경변수 등록 남음) |
 | 음식 아카이브 동네·정확한 날짜·지도 링크 노출 | ⚠️ 남은 위험 *(보통)* | **4a단계** 항목별 공개 옵션(월 단위 날짜 / 동네 관리자만 보기) 추가 |
 | MP3 6곡 Git 용량(31MB) & 저작권 리스크 *(현행 유지 · 본인 결정)* | ⚠️ 남은 위험 *(보통)* | **4b단계** R2 이전, 링크 확산 시 재검토 트리거 발동 |
 | 일본어 본문 `Pretendard JP` 외부 CDN(`cdn.jsdelivr.net`) 1건 | ℹ️ 참고 *(낮음)* | Google Fonts 완전 제거 완료 · **4c단계** 엄격 CSP 도입 시 `cdn.jsdelivr.net` 허용 |

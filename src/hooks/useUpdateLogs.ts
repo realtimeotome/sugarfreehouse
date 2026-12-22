@@ -1,12 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { UpdateLogItem } from "@/data/updates";
 
-async function loadUpdatesFromApi(signal?: AbortSignal): Promise<UpdateLogItem[] | null> {
+const IS_DEV = process.env.NODE_ENV === "development";
+const PROD_REFETCH_COOLDOWN_MS = 5 * 60_000;
+
+async function loadUpdatesFromApi(
+  signal?: AbortSignal,
+  bypassCache = false,
+): Promise<UpdateLogItem[] | null> {
   try {
     const res = await fetch("/api/updates", {
-      cache: "no-store",
+      cache: IS_DEV || bypassCache ? "no-store" : "default",
       signal,
     });
     if (!res.ok) return null;
@@ -20,9 +26,11 @@ async function loadUpdatesFromApi(signal?: AbortSignal): Promise<UpdateLogItem[]
 export function useUpdateLogs() {
   const [updates, setUpdates] = useState<UpdateLogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const lastFetchedAtRef = useRef<number>(0);
 
   const refreshUpdates = useCallback(async () => {
-    const items = await loadUpdatesFromApi();
+    const items = await loadUpdatesFromApi(undefined, true);
+    lastFetchedAtRef.current = Date.now();
     if (items && items.length > 0) {
       setUpdates(items);
     }
@@ -33,8 +41,9 @@ export function useUpdateLogs() {
     const controller = new AbortController();
 
     async function sync() {
-      const items = await loadUpdatesFromApi(controller.signal);
+      const items = await loadUpdatesFromApi(controller.signal, false);
       if (controller.signal.aborted) return;
+      lastFetchedAtRef.current = Date.now();
       if (items && items.length > 0) {
         setUpdates(items);
       }
@@ -43,21 +52,25 @@ export function useUpdateLogs() {
 
     void sync();
 
-    // Refresh immediately whenever the user returns to this tab
+    // In development, refresh on tab focus and poll every 30s for instant git log updates.
+    // In production (Vercel), respect the 5-minute CDN cache and avoid background polling.
     const handleFocus = () => {
-      void sync();
+      if (IS_DEV || Date.now() - lastFetchedAtRef.current >= PROD_REFETCH_COOLDOWN_MS) {
+        void sync();
+      }
     };
     window.addEventListener("focus", handleFocus);
 
-    // Poll gently every 30s so new commits show up automatically
-    const timer = setInterval(() => {
-      void sync();
-    }, 30_000);
+    const timer = IS_DEV
+      ? setInterval(() => {
+          void sync();
+        }, 30_000)
+      : null;
 
     return () => {
       controller.abort();
       window.removeEventListener("focus", handleFocus);
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
     };
   }, []);
 

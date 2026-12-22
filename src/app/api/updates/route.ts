@@ -10,10 +10,20 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-const GITHUB_COMMITS_URL =
-  "https://api.github.com/repos/realtimeotome/sugarfreehouse/commits?per_page=100";
+const GITHUB_REPO =
+  process.env.GITHUB_UPDATES_REPO?.trim() || "realtimeotome/sugarfreehouse";
+const GITHUB_COMMITS_URL = `https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=100`;
 
-const GITHUB_CACHE_TTL_MS = 60_000;
+const GITHUB_CACHE_TTL_MS = 5 * 60_000;
+const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const PRIVATE_COMMIT_RE = /\[private\]/i;
+
+const GITHUB_CDN_HEADERS = {
+  "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+};
+const LOCAL_NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, max-age=0",
+};
 
 interface UpdatesCache {
   headHash: string | null;
@@ -24,6 +34,19 @@ interface UpdatesCache {
 
 let cachedUpdates: UpdatesCache | null = null;
 let inflightLocalGit: Promise<UpdateLogItem[] | null> | null = null;
+let inflightGitHub: Promise<UpdateLogItem[] | null> | null = null;
+
+function sanitizeSubject(rawSubject: string): string | null {
+  const firstLine = rawSubject.split("\n")[0]?.trim() ?? "";
+  if (!firstLine || PRIVATE_COMMIT_RE.test(firstLine)) {
+    return null;
+  }
+  const scrubbed = firstLine
+    .replace(EMAIL_RE, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return scrubbed || null;
+}
 
 async function readLocalGitHead(): Promise<string | null> {
   const gitDir = path.join(process.cwd(), ".git");
@@ -70,9 +93,9 @@ async function runLocalGitLog(): Promise<UpdateLogItem[] | null> {
         "-n",
         "100",
         "--date=iso-strict",
-        "--pretty=format:%H%x1f%h%x1f%ad%x1f%s%x1f%b%x1e",
+        "--pretty=format:%H%x1f%h%x1f%ad%x1f%s%x1e",
       ],
-      { cwd: process.cwd(), timeout: 15_000, maxBuffer: 4 * 1024 * 1024 },
+      { cwd: process.cwd(), timeout: 15_000, maxBuffer: 2 * 1024 * 1024 },
     );
 
     const records = stdout
@@ -82,24 +105,27 @@ async function runLocalGitLog(): Promise<UpdateLogItem[] | null> {
 
     if (records.length === 0) return [];
 
-    return records.map((record) => {
-      const [fullHash = "", shortHash = "", isoDate = "", subject = "", body = ""] =
+    const items: UpdateLogItem[] = [];
+    for (const record of records) {
+      const [fullHash = "", shortHash = "", isoDate = "", subject = ""] =
         record.split("\x1f");
-      const { tag, summary } = parseCommitSubject(subject);
-      const { dateTime, shortDateTime } = formatKstDateTime(isoDate);
-      const cleanDetail = body.trim() || undefined;
+      const cleanSubject = sanitizeSubject(subject);
+      if (!cleanSubject) continue;
 
-      return {
+      const { tag, summary } = parseCommitSubject(cleanSubject);
+      const { dateTime, shortDateTime } = formatKstDateTime(isoDate);
+
+      items.push({
         id: fullHash || shortHash,
         hash: shortHash,
         dateTime,
         shortDateTime,
         tag,
         summary,
-        detail: cleanDetail,
         source: "git",
-      };
-    });
+      });
+    }
+    return items;
   } catch {
     return null;
   }
@@ -123,47 +149,65 @@ interface GitHubCommitApiItem {
   };
 }
 
-async function readGitHubUpdates(): Promise<UpdateLogItem[] | null> {
+async function fetchGitHubUpdates(): Promise<UpdateLogItem[] | null> {
   try {
+    const token = process.env.GITHUB_UPDATES_TOKEN?.trim();
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "sugarfreehouse-app",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
     const res = await fetch(GITHUB_COMMITS_URL, {
       cache: "no-store",
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": "sugarfreehouse-app",
-      },
+      headers,
     });
     if (!res.ok) return null;
-    const items = (await res.json()) as GitHubCommitApiItem[];
-    if (!Array.isArray(items)) return null;
+    const rawItems = (await res.json()) as GitHubCommitApiItem[];
+    if (!Array.isArray(rawItems)) return null;
 
-    return items.map((item) => {
+    const items: UpdateLogItem[] = [];
+    for (const item of rawItems) {
       const fullHash = String(item.sha ?? "");
       const shortHash = fullHash.slice(0, 7);
-      const fullMessage = String(item.commit?.message ?? "");
-      const [firstLine = "", ...restLines] = fullMessage.split("\n");
-      const { tag, summary } = parseCommitSubject(firstLine);
+      const cleanSubject = sanitizeSubject(String(item.commit?.message ?? ""));
+      if (!cleanSubject) continue;
+
+      const { tag, summary } = parseCommitSubject(cleanSubject);
       const isoDate = item.commit?.author?.date ?? item.commit?.committer?.date ?? "";
       const { dateTime, shortDateTime } = formatKstDateTime(isoDate);
-      const cleanDetail = restLines.join("\n").trim() || undefined;
 
-      return {
+      // Never expose commit body (`detail`) publicly
+      items.push({
         id: fullHash || shortHash,
         hash: shortHash,
         dateTime,
         shortDateTime,
         tag,
         summary,
-        detail: cleanDetail,
         source: "github",
-      };
-    });
+      });
+    }
+    return items;
   } catch {
     return null;
   }
 }
 
+async function readGitHubUpdates(): Promise<UpdateLogItem[] | null> {
+  if (!inflightGitHub) {
+    inflightGitHub = fetchGitHubUpdates().finally(() => {
+      inflightGitHub = null;
+    });
+  }
+  return inflightGitHub;
+}
+
 export async function GET(request: Request) {
-  // Reading request.url ensures fresh dynamic evaluation on every request
+  // Reading request.url ensures dynamic evaluation while letting CDN respect Cache-Control
   void request.url;
 
   const headHash = await readLocalGitHead();
@@ -177,7 +221,7 @@ export async function GET(request: Request) {
   ) {
     return Response.json(
       { updates: cachedUpdates.updates, source: "git" },
-      { headers: { "Cache-Control": "no-store, max-age=0" } },
+      { headers: LOCAL_NO_STORE_HEADERS },
     );
   }
 
@@ -193,12 +237,12 @@ export async function GET(request: Request) {
       };
       return Response.json(
         { updates: localUpdates, source: "git" },
-        { headers: { "Cache-Control": "no-store, max-age=0" } },
+        { headers: LOCAL_NO_STORE_HEADERS },
       );
     }
   }
 
-  // Deployed environment without .git (or fallback): use GitHub API with short TTL cache
+  // Deployed environment without .git (or fallback): use GitHub API with 5-minute TTL + CDN cache
   if (
     cachedUpdates?.source === "github" &&
     Date.now() - cachedUpdates.fetchedAt < GITHUB_CACHE_TTL_MS &&
@@ -206,7 +250,7 @@ export async function GET(request: Request) {
   ) {
     return Response.json(
       { updates: cachedUpdates.updates, source: "github" },
-      { headers: { "Cache-Control": "no-store, max-age=0" } },
+      { headers: GITHUB_CDN_HEADERS },
     );
   }
 
@@ -220,7 +264,7 @@ export async function GET(request: Request) {
     };
     return Response.json(
       { updates: githubUpdates, source: "github" },
-      { headers: { "Cache-Control": "no-store, max-age=0" } },
+      { headers: GITHUB_CDN_HEADERS },
     );
   }
 
@@ -228,12 +272,12 @@ export async function GET(request: Request) {
   if (cachedUpdates && cachedUpdates.updates.length > 0) {
     return Response.json(
       { updates: cachedUpdates.updates, source: cachedUpdates.source },
-      { headers: { "Cache-Control": "no-store, max-age=0" } },
+      { headers: cachedUpdates.source === "github" ? GITHUB_CDN_HEADERS : LOCAL_NO_STORE_HEADERS },
     );
   }
 
   return Response.json(
     { updates: [], source: headHash ? "git" : "github" },
-    { headers: { "Cache-Control": "no-store, max-age=0" } },
+    { headers: LOCAL_NO_STORE_HEADERS },
   );
 }
