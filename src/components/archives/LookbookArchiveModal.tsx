@@ -290,7 +290,10 @@ export function LookbookArchiveModal({ archive, isAdmin, onClose }: LookbookArch
     setPhotoError(null);
     setPhotoBusy(true);
     try {
-      const dataUrl = await compressAspectImage(file, 1080);
+      const dataUrl = await compressAspectImage(file, 1080, {
+        folder: "lookbook",
+        visibility: draft.visibility,
+      });
       setDraft((prev) => ({
         ...prev,
         photoUrl: dataUrl,
@@ -303,7 +306,7 @@ export function LookbookArchiveModal({ archive, isAdmin, onClose }: LookbookArch
     } finally {
       setPhotoBusy(false);
     }
-  }, []);
+  }, [draft.visibility]);
 
   // Clipboard paste (Cmd+V / Ctrl+V) inside form mode
   useEffect(() => {

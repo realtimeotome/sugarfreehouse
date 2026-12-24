@@ -298,7 +298,10 @@ export function WorksArchiveModal({ archive, isAdmin, onClose }: WorksArchiveMod
     setMediaError(null);
     setMediaBusy(true);
     try {
-      const processed = await compressArtworkMedia(file);
+      const processed = await compressArtworkMedia(file, {
+        folder: "works",
+        visibility: draft.visibility,
+      });
       setDraft((prev) => ({
         ...prev,
         mediaUrl: processed.dataUrl,
@@ -314,7 +317,7 @@ export function WorksArchiveModal({ archive, isAdmin, onClose }: WorksArchiveMod
     } finally {
       setMediaBusy(false);
     }
-  }, []);
+  }, [draft.visibility]);
 
   // Clipboard paste (Cmd+V / Ctrl+V) inside form mode
   useEffect(() => {

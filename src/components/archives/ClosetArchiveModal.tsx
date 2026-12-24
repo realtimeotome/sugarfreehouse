@@ -333,14 +333,17 @@ export function ClosetArchiveModal({ archive, isAdmin, onClose }: ClosetArchiveM
     setPhotoError(null);
     setPhotoBusy(true);
     try {
-      const dataUrl = await compressAspectImage(file, 840);
+      const dataUrl = await compressAspectImage(file, 840, {
+        folder: "closet",
+        visibility: draft.visibility,
+      });
       setDraft((prev) => ({ ...prev, photoUrl: dataUrl }));
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : "Could not process image file.");
     } finally {
       setPhotoBusy(false);
     }
-  }, []);
+  }, [draft.visibility]);
 
   const handleDirectCardPhoto = useCallback(
     async (itemId: string, file: File | null) => {
@@ -348,7 +351,11 @@ export function ClosetArchiveModal({ archive, isAdmin, onClose }: ClosetArchiveM
       setCardUploadError(null);
       setCardUploadId(itemId);
       try {
-        const dataUrl = await compressAspectImage(file, 840);
+        const target = archive.items.find((i) => i.id === itemId);
+        const dataUrl = await compressAspectImage(file, 840, {
+          folder: "closet",
+          visibility: target?.visibility ?? "private",
+        });
         archive.updateItem(itemId, { photoUrl: dataUrl });
         setBrokenPhotoUrls((prev) => {
           if (!prev.has(dataUrl)) return prev;

@@ -430,7 +430,10 @@ export function FoodArchiveModal({ archive, isAdmin, onClose }: FoodArchiveModal
     setPhotoError(null);
     setFormError(null);
     try {
-      const dataUrl = await compressAspectImage(file);
+      const dataUrl = await compressAspectImage(file, undefined, {
+        folder: "foods",
+        visibility: "public",
+      });
       setDraft((prev) => ({ ...prev, photoUrl: dataUrl }));
     } catch (err) {
       setPhotoError(

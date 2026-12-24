@@ -339,7 +339,10 @@ export function RecipeArchiveModal({ archive, isAdmin, onClose }: RecipeArchiveM
     setPhotoError(null);
     setPhotoBusy(true);
     try {
-      const dataUrl = await compressAspectImage(file);
+      const dataUrl = await compressAspectImage(file, undefined, {
+        folder: "recipes",
+        visibility: "public",
+      });
       setDraft((prev) => ({ ...prev, photoUrl: dataUrl }));
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : "Could not process image.");

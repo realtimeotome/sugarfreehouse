@@ -38,6 +38,12 @@
   - [x] 진짜 관리자 로그인(`/api/auth/session`, HTTP-only `@supabase/ssr` 쿠키 + `SUPABASE_OWNER_UID` 이중 검증), 60초 Heartbeat 실시간 `Online · Kr / Jp` ↔ `Offline`(`/api/presence`, `/api/presence/heartbeat`), 24시간 쿠키 방문자 카운터(`/api/visit`, 서버 전용 `service_role` RPC), 방명록 즉시 공개 + 서버 검증(`/api/guestbook`, 관리자 단독 삭제), 캘린더(`is_public default false`, `/api/calendar`)
   - [x] 전체 11개 아카이브 + `MEMO.TXT` 클라우드 실시간 동기화(`/api/archives/[archive]`, 쿠키 기반 RLS 직접 적용) + 자물쇠 창 1클릭 로컬→클라우드 이관(`/api/migrate-local`)
   - [x] `.env.local` Git 제외 검증 완료 + `.env.example` 템플릿 추가
+- **4b단계 · Cloudflare R2 사진 · 음원 · 3D 에셋 창고 연결 (코드 구현 완료 · 키 등록 & MP3 업로드 대기)**
+  - [x] Cloudflare R2 버킷 2종 분리 생성(`sugarfreehouse-public` 공개용 + `sugarfreehouse-private` 완전 비공개 격리용) 및 버킷 한정 `Object Read & Write` API 토큰 발급
+  - [x] 서버 전용 R2 클라이언트(`src/lib/r2/client.ts`), 관리자 전용 업로드 API(`/api/upload`, Magic Bytes 검증 + WebP/Safari `blob.type` JPEG 폴백 1080px + 정지 ~1MB/GIF 3.5MB 상한), 비공개 사진 10분 Presigned Redirect(`/api/media/private`) 구축
+  - [x] 전체 9개 사진 아카이브 모달 폴더·공개범위별 직통 업로드 연동 + 아카이브 저장/삭제 시 고아 R2 파일 자동 삭제 & `Private ↔ Public` 전환 시 버킷 간 자동 이동(`syncR2ObjectVisibility`) 적용
+  - [x] MP3 6곡 R2 스트리밍 전환(`src/data/playlist.ts`) 및 1클릭 일괄 업로드 스크립트(`scripts/upload-audio-to-r2.mjs`) 작성
+  - [ ] `.env.local` · Vercel 환경변수 4종 등록 + MP3 6곡 R2 일괄 업로드 & 실전 사진 업로드 테스트
 - **4c단계 · Vercel 첫 실배포 & Private GitHub `Updates` 연동 (완료 🎉)**
   - [x] `vercel.json` 서울 리전(`icn1`) 고정 설정
   - [x] `Updates` API(`/api/updates`) 비공개 GitHub 읽기 전용 토큰(`GITHUB_UPDATES_TOKEN`, `Contents: Read-only` 단일 저장소 스코프) 연동, 커밋 본문(`detail`) 비노출, `[private]` 커밋·이메일 자동 필터링, 5분 CDN/메모리 캐시(`s-maxage=300`) 및 프로덕션 30초 폴링 중단 적용

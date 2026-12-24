@@ -220,6 +220,20 @@ function isSafeImageField(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return false;
   if (SAFE_LOCAL_IMAGE_PATH_RE.test(trimmed)) return true;
+  if (trimmed.startsWith("/api/media/private?")) {
+    try {
+      const parsed = new URL(trimmed, "https://local.sugarfreehouse");
+      const key = parsed.searchParams.get("key") ?? "";
+      return (
+        parsed.pathname === "/api/media/private" &&
+        !key.includes("..") &&
+        !key.includes("//") &&
+        /^[a-z0-9][a-z0-9/_-]{2,180}\.(webp|jpg|jpeg|png|gif)$/i.test(key)
+      );
+    } catch {
+      return false;
+    }
+  }
   if (trimmed.startsWith("data:")) {
     return trimmed.length <= MAX_RESTORE_DATA_URL_CHARS && SAFE_IMAGE_DATA_URL_RE.test(trimmed);
   }

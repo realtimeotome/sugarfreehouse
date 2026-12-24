@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import {
+  deleteR2ObjectByUrl,
+  parseManagedR2Url,
+  syncR2ObjectVisibility,
+  type MediaVisibility,
+} from "@/lib/r2/client";
+import {
   asStringArray,
   mapItemToDb,
   mapRowFromDb,
@@ -26,6 +32,25 @@ const TABLE_BY_SLUG: Record<Exclude<ArchiveSlug, "routines">, string> = {
   lookbook: "lookbook_entries",
   memos: "quick_memos",
 };
+
+const IMAGE_COL_BY_SLUG: Partial<Record<Exclude<ArchiveSlug, "routines">, string>> = {
+  movies: "poster_url",
+  books: "cover_url",
+  foods: "image_url",
+  recipes: "image_url",
+  beauty: "image_url",
+  works: "image_url",
+  diary: "image_url",
+  closet: "image_url",
+  lookbook: "image_url",
+};
+
+const VISIBILITY_SCOPED_SLUGS = new Set<Exclude<ArchiveSlug, "routines">>([
+  "works",
+  "diary",
+  "closet",
+  "lookbook",
+]);
 
 function parseSlug(raw: string): ArchiveSlug | null {
   if (raw === "routines") return "routines";
@@ -275,12 +300,45 @@ export async function POST(
   }
 
   const table = TABLE_BY_SLUG[slug];
+  const imgCol = IMAGE_COL_BY_SLUG[slug];
   const item = (body.item ?? body) as Record<string, unknown>;
   const dbRow = mapItemToDb(slug, item);
+
+  let previousImageUrl: string | null = null;
+  if (imgCol && typeof dbRow.id === "string" && UUID_RE.test(dbRow.id)) {
+    const { data: existing } = await supabase
+      .from(table)
+      .select(imgCol)
+      .eq("id", dbRow.id)
+      .maybeSingle();
+    if (existing && typeof (existing as unknown as Record<string, unknown>)[imgCol] === "string") {
+      previousImageUrl = (existing as unknown as Record<string, unknown>)[imgCol] as string;
+    }
+  }
+
+  // Ensure R2 objects live in the exact bucket matching record visibility (never leak private photos into public bucket)
+  if (imgCol && typeof dbRow[imgCol] === "string" && dbRow[imgCol]) {
+    const targetVisibility: MediaVisibility = VISIBILITY_SCOPED_SLUGS.has(slug)
+      ? dbRow.visibility === "public"
+        ? "public"
+        : "private"
+      : "public";
+    dbRow[imgCol] = await syncR2ObjectVisibility(dbRow[imgCol] as string, targetVisibility);
+  }
 
   const { data, error } = await supabase.from(table).upsert(dbRow).select("*").single();
   if (error || !data) {
     return NextResponse.json({ ok: false, error: error?.message ?? "Save failed" }, { status: 500 });
+  }
+
+  // Clean up replaced/removed R2 image object (only if R2 key actually changed)
+  if (imgCol && previousImageUrl) {
+    const nextUrl = typeof dbRow[imgCol] === "string" ? (dbRow[imgCol] as string) : null;
+    const prevRef = parseManagedR2Url(previousImageUrl);
+    const nextRef = parseManagedR2Url(nextUrl);
+    if (prevRef && (!nextRef || prevRef.key !== nextRef.key)) {
+      await deleteR2ObjectByUrl(previousImageUrl);
+    }
   }
 
   return NextResponse.json({
@@ -329,9 +387,27 @@ export async function DELETE(
   }
 
   const table = TABLE_BY_SLUG[slug];
+  const imgCol = IMAGE_COL_BY_SLUG[slug];
+
+  let existingImageUrl: string | null = null;
+  if (imgCol) {
+    const { data: existing } = await supabase
+      .from(table)
+      .select(imgCol)
+      .eq("id", id)
+      .maybeSingle();
+    if (existing && typeof (existing as unknown as Record<string, unknown>)[imgCol] === "string") {
+      existingImageUrl = (existing as unknown as Record<string, unknown>)[imgCol] as string;
+    }
+  }
+
   const { error } = await supabase.from(table).delete().eq("id", id);
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  }
+
+  if (existingImageUrl) {
+    await deleteR2ObjectByUrl(existingImageUrl);
   }
 
   return NextResponse.json({ ok: true });

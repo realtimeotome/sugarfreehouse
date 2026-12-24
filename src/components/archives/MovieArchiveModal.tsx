@@ -398,7 +398,10 @@ export function MovieArchiveModal({ archive, isAdmin, onClose }: MovieArchiveMod
     setPosterError(null);
     setFormError(null);
     try {
-      const dataUrl = await compressAspectImage(file);
+      const dataUrl = await compressAspectImage(file, undefined, {
+        folder: "movies",
+        visibility: "public",
+      });
       setDraft((prev) => ({ ...prev, posterUrl: dataUrl }));
     } catch (err) {
       setPosterError(

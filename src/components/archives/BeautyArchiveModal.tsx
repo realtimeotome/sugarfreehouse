@@ -355,7 +355,10 @@ export function BeautyArchiveModal({ archive, isAdmin, onClose }: BeautyArchiveM
     setPhotoError(null);
     setPhotoBusy(true);
     try {
-      const dataUrl = await compressAspectImage(file);
+      const dataUrl = await compressAspectImage(file, undefined, {
+        folder: "beauty",
+        visibility: "public",
+      });
       setDraft((prev) => ({ ...prev, photoUrl: dataUrl }));
     } catch (err) {
       setPhotoError(

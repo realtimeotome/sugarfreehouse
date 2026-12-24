@@ -499,7 +499,10 @@ export function ReadingArchiveModal({ archive, isAdmin, onClose }: ReadingArchiv
     setCoverError(null);
     setFormError(null);
     try {
-      const dataUrl = await compressAspectImage(file);
+      const dataUrl = await compressAspectImage(file, undefined, {
+        folder: "books",
+        visibility: "public",
+      });
       setDraft((prev) => ({ ...prev, coverUrl: dataUrl }));
     } catch (err) {
       setCoverError(
