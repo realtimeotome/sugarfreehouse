@@ -20,7 +20,7 @@
   - [x] `About me` (`Online · Kr` 슬롯), `Calendar · Weather` (서울 Open-Meteo 실시간 날씨 + 공개/비공개 일정 분리, **기본값 `private`**), `MEMO.TXT` (좌클릭/터치 드래그 자유 이동·위치 기억 오로라 비눗방울 `bubble-iridescent-orb.webp` 자유 메모장 · `Pin` 고정 · 카테고리 5종 · `⌘+Enter` 즉시 저장 · **기본값 `private`** · `LOCAL_BACKUP_KEYS` 등록), `Guestbook` (좌클릭/터치 드래그 자유 이동·위치 기억 파란 유리 사과 + 대댓글 + 관리자 단독 삭제), `Updates` (로컬 Git 실시간 로그 + `+5` 더보기), `Music` (MP3 6곡 HTML5 플레이어)
   - [x] `Owner Mode` 자물쇠 뼈대 + `Export JSON` / 안전 병합(`Merge`) `Import JSON` 백업·복구 + 용량 초과 경고 토스트
   - [x] 메인 화면 일본 잡지 스타일 사용설명서 (`SUGARFREE ZINE` · `ManualModal` · `ManualIcon` + 상단바 `?` 버튼): 2쪽 펼침면 반투명 유리종이 + 뒤 페이지 비침(`透け感`) + 경량 투명 WebP 누끼 15종(`public/images/manual/`, 238KB) + 로컬 `야르체(Yareu 400)` 한글 디스플레이 + 잡지 본문 `에스코어드림 Light(300)` + 가짜 볼드 완전 제거(`500` 이하) + `P.02` 점선 리더 인쇄물 목차 + 하단 맑은 파랑 유리 알약 통일 · 독자본(`P.04` 유리 말풍선 안내, `P.05` `되는 것/안 되는 것`·보그체 `HOUSE WHISPER` 숨은 팁 8종, `P.06` 아이팟 라이브 재생, `P.07` 아쿠아 유리 취향 3문항 홀로그램 입주증) & 편집장 교정지 LV.99(`P.05` 눈금 투명 유리관 항목별 스택 용량 게이지·원클릭 JSON 백업·마지막 백업 시각, `P.07–08` 실배포 체크리스트·퀵 콘솔) 분리
-  - [x] 공용 경량 WebP 사진 누끼 소재 창고 구축 (`public/images/cutouts/` 142종 `3.82MB` + `public/images/manual/` 15종 `238KB` = 총 157종 `4.05MB`, `public/images/cutouts/INDEX.md`) + 디자인 무드 레퍼런스 보관고 구축 (`docs/references/` 중복 제거 42종 `~2.25MB`, 최애 13종 `fav-*` 포함, `public/` 외부 격리)
+  - [x] 공용 경량 WebP 사진 누끼 소재 창고 구축 (`public/images/cutouts/` 142종 `3.82MB` + `public/images/manual/` 15종 `238KB` = 총 157종 `4.05MB`, `public/images/cutouts/INDEX.md`) + 디자인 무드 레퍼런스 보관고 구축 (`docs/references/` 총 52종 `~2.65MB` — 1호점 42종 + 2호점 `chat-ref-01~10` 10종, `public/` 외부 격리)
 - **1단계 · 내부 대형 아카이브 UI (전종 11 / 11 완료 🎉)**
   - [x] `1F Lounge · TV` — **영화 감상 기록 (`Cinema Archive`)** (`Watched`/`Watchlist`, 연도·무드 태그, 재관람 `↻ ×N`, 상세 주얼케이스 포스터 `object-contain`)
   - [x] `2F Study · Bookshelf` — **독서 기록 (`Reading Archive`)** (`Finished`/`Reading`/`To Read`, **기본 연속 단일 유리 책장 `Shelf`**↔연도별 `Index`, 밑줄 인용구, 재독, 원클릭 상태 전환)
@@ -60,8 +60,8 @@
    - [ ] WebAuthn 패스키(`@simplewebauthn`) 추가(이메일/비번 비상 열쇠 유지, 1호점 관리자 로그인 & 2호점 입장 잠금 연동) + 원할 때 개인 도메인 Vercel 연결 + 로컬 `public/audio/` 중복 MP3 정리
 3. **2단계 · 메인 화면 비주얼 마무리** *(3D 완성 후 진행 — 본인 결정)*
    - [ ] 3D 빌라 완성 후 직접 촬영한 이미지로 배경(`DesktopBackground`) 적용, `SUGARFREEHOUSE` 텍스트 로고 유지, `About me` 프사는 맨 마지막에 교체
-4. **5단계 · 2호점 (`my-cyworld-chat`) & 2F `SecretPortal` 연결** *(상세 명세: 아래 10번 섹션)*
-   - [ ] 별도 폴더·저장소·Vercel·Supabase 프로젝트로 분리 구축 (Marinara-Engine 롤플레잉 체제 참고·독자 구현: JSON/PNG 카드 V2, Protected Tail 캐시 보호 요약, 양방향 문단별 번역·앞문맥·단어장, NAI 삽화, OpenRouter/NAI 잔액·턴별 캐싱 영수증)
+4. **5단계 · 2호점 (`zerosugarchat`) & 2F `SecretPortal` 연결** *(상세 명세: 아래 10번 섹션)*
+   - [ ] 별도 폴더(`/Users/hsuuu/Projects/zerosugarchat`)·비공개 GitHub·Vercel·Supabase 프로젝트로 완전 분리 구축 (1호점 로그인 시에만 포털 표시 + 2호점 진입 시 로그인·패스키 필수 인증, 유리 질감 배제 2001 Apple Aqua × Wii × 클래식 OS 포털, 커스텀 채팅 테마 스튜디오, Marinara 롤플레잉 핵심 독자 구현)
 
 ---
 
@@ -319,17 +319,18 @@
 
 ---
 
-## 10. 2호점 (`my-cyworld-chat`) 롤플레잉 전용 AI 채팅 상세 설계 명세 *(5단계 기준)*
+## 10. 2호점 (`zerosugarchat`) 롤플레잉 전용 AI 채팅 상세 설계 명세 *(5단계 기준)*
 
-1호점(`SUGARFREEHOUSE`)과는 완전히 분리된 별도 로컬 폴더·GitHub·Vercel·Supabase 프로젝트로 구축하며, 기존 사용하던 `Pasta-Devs/Marinara-Engine`의 **롤플레잉 핵심 체제만 개념적으로 참고**해 백지부터 독자 구현한다.
+1호점(`SUGARFREEHOUSE`)과는 완전히 분리된 별도 로컬 폴더(`/Users/hsuuu/Projects/zerosugarchat`)·GitHub·Vercel·Supabase 프로젝트로 구축하며, 기존 사용하던 `Pasta-Devs/Marinara-Engine`의 **롤플레잉 핵심 체제만 개념적으로 참고**해 백지부터 독자 구현한다.
 
 ### 10.1 설계 원칙 · 확정 UI 방향 · 라이선스 · 제외 범위
-- **확정된 UI · 기능 방향 *(2026.12.24 본인 확정)***:
-  - **비주얼 무드**: **라이트 / 다크 모드 전환** + 1호점과 세계관이 이어지는 **맑은 유리·에디토리얼 감성** (낮엔 투명 화이트/하늘 유리, 새벽엔 눈 편안한 딥 네이비/미드나잇 유리).
-  - **메인 로비 (`Lobby`)**: **캐릭터 카드 갤러리 + 상단 "최근 대화 바로 이어하기" 스트립** (서재/비주얼노벨 느낌, 아이패드 에어 터치 최적).
-  - **채팅방 뷰 (`Stage`)**: **소설형(와이드 에디토리얼 카드) ↔ 메신저형(말풍선)** 둘 다 지원, 상단 토글로 즉시 전환.
+- **확정된 UI · 보안 · 테마 방향 *(2026.12.24 본인 확정)***:
+  - **프로젝트명**: **`zerosugarchat`** (`ZERO SUGAR CHAT`)
+  - **초강력 이중 잠금**: 1호점에선 **관리자 로그인 상태에서만** 비밀 포털 버튼 자체를 렌더링(비로그인 시 존재 자체 0%). 2호점은 미인증 상태에서 내부 화면·데이터 1픽셀도 비노출하며, **로그인 + Touch ID / Face ID 패스키 필수 인증** 통과 시에만 진입 허용 *(기기 분실 대비 비상 복구 코드만 별도 안전 보관)*.
+  - **1호점과의 비주얼 차별화 (유리 질감 배제!)**: 1호점의 글래스모피즘(`backdrop-filter`)을 빼고, **2001 Apple Aqua 포털 × Nintendo Wii 브러시드 실버 채널 × 클래식 솔리드 OS 윈도우** 기반의 선명하고 가벼운 솔리드 UI로 설계 *(레퍼런스: `docs/references/chat-ref-01~10`, `fav-02,04,05,08,09,10,11,13`, `ref-13,14,15,25,28,29`)*.
+  - **메인 화면 (`Lobby`)**: 2001 Apple Aqua 상단 광택 탭바 + 실시간 잔액 티커 + 중앙 `CONTINUE` 허브(좌우 점선 번호 라벨) + 하단 **Wii 채널형 캐릭터 카드 그리드**(빈 슬롯 드래그앤드롭 입주) + 곡선 하단 바.
+  - **채팅방 뷰 (`Stage`) & 커스텀 테마 스튜디오**: **소설형 ↔ 메신저형** 즉시 전환 + 클래식 드롭다운 스타일 접이식 미니 HUD + **내 맘대로 커스텀 채팅 테마 시스템** (내장 프리셋 6~8종 + 배경/말풍선/대사/서술/포인트/폰트/행간 실시간 에디터 + 캐릭터별 개별 테마 바인딩 + JSON 테마 저장·공유·불러오기 + 안전한 CSS 변수 오버라이드).
   - **AI API 연동 범위**: **OpenRouter + 공식 API(Anthropic · OpenAI · Gemini) + 커스텀 OpenAI 호환 URL 전부 지원** (메인 · 번역 · 요약 각각 별도 프로바이더/모델 지정 가능, 모든 API 키는 서버 전용 환경변수 격리).
-  - **잠금 입장**: 접속 즉시 잠금 화면 (**Touch ID / Face ID 패스키 + 비상 이메일/비번 로그인**).
 - **라이선스 준수 (`AGPL-3.0` 비오염)**: Marinara-Engine의 소스코드는 일절 복사·재사용하지 않고 기능 구조·UX 흐름만 참고해 독자 코드로 작성한다. UI·디자인·감성은 100% 본인 취향으로 새로 설계한다.
 - **롤플레잉 외 기능 완전 제외**: 게임 모드(전투·파티·인벤토리·퀘스트), 소셜 네트워크(Noodle), 외부 카드 브라우저 크롤러, 로컬 GPU(ComfyUI·로컬 TTS·로컬 LLM), 멀티 에이전트 연쇄 호출은 넣지 않는다.
 - **실행 원칙**: Vercel 서버리스 환경과 비용 효율을 위해 **“메인 롤플레잉 1턴 = 스트리밍(`SSE`) 1회 호출 + 중단(`Abort`) 지원”**을 기본으로 삼는다.
