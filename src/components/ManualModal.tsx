@@ -104,7 +104,7 @@ const OWNER_LAUNCH_CHECKLIST = [
   { id: "stage4a", stage: "4a", text: "Supabase 서울 DB · Auth · 전 테이블 RLS 완료 ✓" },
   { id: "stage3", stage: "3단계", text: "블렌더 2층 빌라 .glb + Draco/Basis 셀프호스팅" },
   { id: "stage4b", stage: "4b", text: "Cloudflare R2 이전 · 1080px WebP/JPEG · $1 알림" },
-  { id: "stage4c", stage: "4c", text: "Vercel 배포 · Private Updates PAT(만료일 달력 기재)" },
+  { id: "stage4c", stage: "4c", text: "Vercel 서울 실배포 · Private Updates PAT 완료 ✓" },
   { id: "stage5", stage: "5단계", text: "2호점(my-cyworld-chat) 별도 폴더·DB 완전 분리" },
 ] as const;
 
