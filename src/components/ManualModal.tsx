@@ -311,7 +311,7 @@ export function ManualModal({
       title: edition === "admin" ? "주인장 열쇠 · 편집 해제됨" : "열쇠고리 · 상단 자물쇠 & Start!",
       copy:
         edition === "admin"
-          ? "현재 관리자 모드가 열려 영화·독서·음식 편집과 삭제, 캘린더 비공개 일정, 방명록 청소가 모두 가능합니다. 4a단계 로그인 전엔 로컬 전용!"
+          ? "현재 관리자 모드가 열려 전 아카이브 편집과 삭제, 캘린더 비공개 일정, 방명록 청소가 모두 가능합니다. Supabase 서울 DB와 Cloudflare R2에 실시간 저장됩니다."
           : "하단 초록 Start! 버튼은 2층 빌라 아카이브로 가는 열쇠이고, 상단 자물쇠는 주인장 전용 편집 키입니다. 구경 모드에서는 눈으로 다 보실 수 있어요.",
       action: { label: "3D 빌라 구역 입장 ↗", run: () => jumpTo(onEnterHouse) },
     },
@@ -349,7 +349,7 @@ export function ManualModal({
       guestNote:
         "바깥 목록에서는 스포일러처럼 포스터를 살짝 숨겨두었어요. 궁금한 영화 제목을 클릭해 안으로 들어가면, 투명 주얼케이스 속 포스터와 주인이 적어둔 긴 감상문·재관람 기록까지 천천히 구경하실 수 있습니다.",
       adminNote:
-        "Watched / Watchlist 2개 탭과 재관람(+1), 무드 태그가 열려 있어요. 새 영화를 기록하거나 포스터를 올리면 로컬에 자동 저장되며, 추후 4a단계에서 Supabase로 그대로 옮길 예정입니다.",
+        "Watched / Watchlist 2개 탭과 재관람(+1), 무드 태그가 열려 있어요. 새 영화를 기록하거나 포스터를 올리면 Supabase DB와 R2 창고에 실시간 자동 저장됩니다.",
     },
     reading: {
       floor: "2F · SHELF",
@@ -373,7 +373,7 @@ export function ManualModal({
       guestNote:
         "다녀온 카페와 식당을 사진 비율 하나 자르지 않고 그대로 담아둔 0칼로리 메뉴판이에요. 마음에 드는 곳을 발견하면 상세 화면의 Open Map ↗ 버튼을 눌러 실제 골목 위치까지 바로 확인하실 수 있어요.",
       adminNote:
-        "Cards↔Index 전환과 외부 지도 링크(nofollow)가 적용되어 있어요. 추후 4a단계에서 동네·방문일별 공개 여부를 선택하는 옵션이 추가될 예정입니다.",
+        "Cards↔Index 전환과 외부 지도 링크(nofollow)가 적용되어 있으며, 사진은 R2 창고에 원본 비율 그대로 저장됩니다.",
     },
     recipes: {
       floor: "1F · KITCHEN",
@@ -741,7 +741,7 @@ export function ManualModal({
                 <div className="mt-5 space-y-3 border-t border-sky-900/15 pt-3.5">
                   <p className="text-[12.5px] leading-[1.85] font-light text-sky-950/90">
                     {edition === "admin"
-                      ? "편집장 로그인 확인됨. 현재 영화·독서·음식 전 구역의 생성·수정·삭제, 캘린더 비공개(Private) 일정, 방명록 청소 권한이 열려 있습니다. 4a단계 진짜 로그인을 붙이기 전까지 이 교정지는 로컬호스트에서만 열어두시고, P.05에서 원클릭 JSON 백업을 챙겨두세요."
+                      ? "편집장 로그인 확인됨. 현재 전체 아카이브 생성·수정·삭제, 비공개(Private) 구역 열람, 방명록 청소 권한이 열려 있습니다. Supabase 서울 DB · R2 창고 · Vercel 실배포가 가동 중이며, P.05에서 최신 클라우드 전체 JSON 백업을 원클릭으로 내려받을 수 있어요."
                       : "원래 찾으면 안 되는 주소였는데, 결국 여기까지 와버리셨습니다. 신발과 알고리즘은 문 앞에 벗어두고 천천히 페이지를 넘겨보세요. 당분 0.00g의 탄산수와 수상할 정도로 깔끔한 폴더들, 그리고 만질 순 없지만 다 훔쳐볼 수 있는 기록들이 실온 보관 중입니다."}
                   </p>
 
@@ -1503,21 +1503,15 @@ export function ManualModal({
                       "이미지 EXIF 제거 · 1MB 상한 · SVG 차단",
                       "NOINDEX 검색 차단 · 기본 보안 헤더 4종",
                       "캘린더 기본값 PRIVATE · 방명록 즉시공개",
-                      "4a단계 Supabase Auth 전까지 공개 배포 금지",
-                    ].map((line, i) => (
+                      "Supabase Auth · RLS · 쿠키 HttpOnly · CSRF 방어",
+                    ].map((line) => (
                       <div
                         key={line}
                         className="flex items-center justify-between gap-2 border-b border-dashed border-sky-900/15 pb-1.5 text-xs text-sky-950"
                       >
                         <span>{line}</span>
-                        <span
-                          className={`shrink-0 border px-1.5 py-0.5 font-mono text-[9px] font-medium ${
-                            i === 4
-                              ? "border-amber-500/70 text-amber-800"
-                              : "border-emerald-500/70 text-emerald-800"
-                          }`}
-                        >
-                          {i === 4 ? "RULE" : "PASS"}
+                        <span className="shrink-0 border border-emerald-500/70 px-1.5 py-0.5 font-mono text-[9px] font-medium text-emerald-800">
+                          PASS
                         </span>
                       </div>
                     ))}

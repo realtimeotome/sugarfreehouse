@@ -42,7 +42,7 @@
   - [x] Cloudflare R2 버킷 2종 분리 생성(`sugarfreehouse-public` 공개용 + `sugarfreehouse-private` 완전 비공개 격리용) 및 버킷 한정 `Object Read & Write` API 토큰 발급 + 월 \$1 청구 알림 설정
   - [x] 서버 전용 R2 클라이언트(`src/lib/r2/client.ts`), 관리자 전용 업로드 API(`/api/upload`, Magic Bytes 검증 + WebP/Safari `blob.type` JPEG 폴백 1080px + 정지 ~1MB/GIF 3.5MB 상한), 비공개 사진 10분 Presigned Redirect(`/api/media/private`, 비로그인 `401` 검증 완료) 구축
   - [x] 전체 9개 사진 아카이브 모달 폴더·공개범위별 직통 업로드 연동 + 아카이브 저장/삭제 시 고아 R2 파일 자동 삭제 & `Private ↔ Public` 전환 시 버킷 간 자동 이동(`syncR2ObjectVisibility`) 적용
-  - [x] MP3 6곡(30.68MB) `sugarfreehouse-public/audio/` R2 업로드 & 스트리밍 재생 검증 완료 + `.env.local` 및 Vercel 환경변수 4종 등록·재배포 완료
+  - [x] MP3 6곡(30.68MB) `sugarfreehouse-public/audio/` R2 업로드 & 스트리밍 재생 검증 완료 + `.env.local` 및 Vercel 환경변수 4종 등록·재배포 + `public/audio/` 중복 MP3 31MB 삭제 완료
 - **4c단계 · Vercel 첫 실배포 & Private GitHub `Updates` 연동 (완료 🎉)**
   - [x] `vercel.json` 서울 리전(`icn1`) 고정 설정
   - [x] `Updates` API(`/api/updates`) 비공개 GitHub 읽기 전용 토큰(`GITHUB_UPDATES_TOKEN`, `Contents: Read-only` 단일 저장소 스코프) 연동, 커밋 본문(`detail`) 비노출, `[private]` 커밋·이메일 자동 필터링, 5분 CDN/메모리 캐시(`s-maxage=300`) 및 프로덕션 30초 폴링 중단 적용
@@ -53,6 +53,7 @@
     - 관리자 전용 **Supabase 최신 클라우드 전체 백업 API(`/api/backup/export`)** 구축(맥북·아이패드 어디서나 최신 기록·비공개·캘린더·방명록·태그 일괄 JSON 다운로드) + 안전 병합 복구(`ignoreDuplicates: true`로 기존 최신 클라우드 기록 덮어쓰기 차단 + 실패 테이블 명시 보고)
     - 관리자 세션 쿠키 `httpOnly: true · sameSite: lax · secure(prod)` 강제 + `POST`/`DELETE` API `Origin`/`sec-fetch-site` CSRF 출처 검증 + 전 비공개/인증 API `Cache-Control: private, no-store` 명시 + `server-only` 빌드 가드 적용
     - 비공개 가능 아카이브(`diary`/`lookbook`/`closet`/`works`)의 커스텀 태그 비로그인 비노출 + 로그아웃 시 메모리 태그 초기화 + `GET`/`DELETE /api/guestbook` 쿠키 인증 클라이언트 전환 + 루틴 클라우드 저장 실패 토스트 알림 추가
+    - `public/audio/` 중복 MP3 6곡(31MB) 삭제 완료 · 음식 아카이브 동네·지도·날짜는 공개 유지 확정(본인 결정)
   - [x] `localStorage` 쓰기 실패 롤백 + `Import JSON` 스냅샷 원자 롤백 + `id` 기준 `Merge` + 내부 URL/길이 검증
   - [x] 이미지 업로드 SVG/URL 차단, EXIF 제거, 투명 PNG 흰 배경 보정, 변환 후 결과 형식 확인 & ~1MB 상한, 인라인 에러, `onError` 폴백
   - [x] `metadata.robots` (`noindex, nofollow`) + `next.config.ts` 기본 보안 헤더(`X-Robots-Tag`, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`) 적용
@@ -62,7 +63,7 @@
 1. **3단계 · Three.js 3D 뷰어 · 터치 이동 · 블렌더 `.glb` 연동**
    - [ ] `src/config/houseConfig.ts` 분리 세팅, `scripts/check-glb-nodes.mjs`, 1인칭 포인트 이동, 가구 클릭 시 3D 좌상단 미니 창 축소 + 렌더링 일시 정지, `PoolWater` 셰이더 & 360° Skybox
 2. **선택 편의 기능 · Touch ID / Face ID 패스키 로그인 & 개인 도메인 연결**
-   - [ ] WebAuthn 패스키(`@simplewebauthn`) 추가(이메일/비번 비상 열쇠 유지, 1호점 관리자 로그인 & 2호점 입장 잠금 연동) + 원할 때 개인 도메인 Vercel 연결 + 로컬 `public/audio/` 중복 MP3 정리
+   - [ ] WebAuthn 패스키(`@simplewebauthn`) 추가(이메일/비번 비상 열쇠 유지, 1호점 관리자 로그인 & 2호점 입장 잠금 연동) + 원할 때 개인 도메인 Vercel 연결
 3. **2단계 · 메인 화면 비주얼 마무리** *(3D 완성 후 진행 — 본인 결정)*
    - [ ] 3D 빌라 완성 후 직접 촬영한 이미지로 배경(`DesktopBackground`) 적용, `SUGARFREEHOUSE` 텍스트 로고 유지, `About me` 프사는 맨 마지막에 교체
 4. **5단계 · 2호점 (`zerosugarchat`) & 2F `SecretPortal` 연결** *(상세 명세: 아래 10번 섹션)*
@@ -180,7 +181,7 @@
   - Y2K 카탈로그 인덱스 + 근미래 유리창, 부드러운 열기/닫기 애니메이션, 모든 드롭다운(정렬·포맷·카테고리·별점)은 네이티브 `<select>` 대신 커스텀 글래스 드롭다운 사용
   - 상단 타이틀바 우측(`X` 옆)에 보기 전환 아이콘 토글(`Index ↔ Shelf`, `Cards ↔ Index`) 배치
   - `YEAR` + `TAG(MOOD)` 필터 리본은 넓은 화면에서 1줄 좌·우 정렬, 가로폭이 좁아져 2줄이 되거나 `+N more` 펼침 시 자동으로 **2줄 + 좌측 정렬** 전환 (`useRibbonSingleLine`)
-  - 업로드 이미지는 원본 비율 그대로 `object-contain` 표시(긴 변 최대 `540px` 경량 압축, 왜곡·강제 크롭 금지)
+  - 업로드 이미지는 원본 비율 그대로 `object-contain` 표시(클라우드 R2 기준 긴 변 최대 `1080px` WebP/Safari JPEG 자동 폴백 · 변환 후 ~1MB 상한, 왜곡·강제 크롭 금지)
 
 ### 1차 아카이브: 영화 감상 기록 (`Cinema Archive` · `1F Lounge · TV`)
 - **목록 구분**: `Watched`(본 영화) / `Watchlist`(보고 싶은 영화) 2개 탭, 두 탭 모두 **연도별 분류** 지원
@@ -202,9 +203,9 @@
 - **2가지 뷰 모드 (우상단 헤더 `Cards` 기본 ↔ `Index`)**:
   - `Cards` *(기본)*: `object-contain` 유리 사진 프레임 + 이름만 간결히 띄우는 미니멀 카드 그리드
   - `Index`: 사진 없이 깔끔한 메뉴판 리스트 (카테고리·재방문·별점·날짜)
-- **기록 항목**: 메뉴/이름*(유일 필수), 가게명, 동네/지역, 카테고리(`Cafe`/`Meal`/`Dessert`/`Drink`/`Snack`), **지도 링크(`Open Map ↗`, `http/https` 전용 + `rel="noopener noreferrer nofollow"`)**, 별점(선택), 재방문(`↻ ×N` + 원클릭 `+1 Revisit`), 즐겨찾기, 영구 커스텀 태그, 사진(`object-contain`), 메모/감상 *(4a단계 이후 동네·지도 링크·정확한 날짜는 항목별 공개 여부 선택지 — 월 단위 날짜 / 동네·지도 링크 관리자만 보기 — 지원 예정)*
+- **기록 항목**: 메뉴/이름*(유일 필수), 가게명, 동네/지역, 카테고리(`Cafe`/`Meal`/`Dessert`/`Drink`/`Snack`), **지도 링크(`Open Map ↗`, `http/https` 전용 + `rel="noopener noreferrer nofollow"`)**, 별점(선택), 재방문(`↻ ×N` + 원클릭 `+1 Revisit`), 즐겨찾기, 영구 커스텀 태그, 사진(`object-contain`), 메모/감상 *(동네·지도 링크·날짜 공개 유지 — 본인 결정)*
 
-### 예정 아카이브 & 중앙 홀 통합 디렉토리
+### 구현 완료된 추가 아카이브 & 중앙 홀 통합 디렉토리 *(11 / 11 완료)*
 - **내 레시피 북 (`My Recipes`, `1F KitchenBar`)**: 재료 체크리스트 + 단계별 레시피 + 조리시간/완성 사진
 - **뷰티 · 향수 (`Beauty & Scent`, `1F PowderVanity`)**: 향수·화장품·애정템 기록
 - **작업물 · 스크랩북 (`Scrapbook / Works`, `2F WorkDesk / Monitor`)**: 그림·사진·영감 스크랩 갤러리
@@ -251,26 +252,24 @@
 | **2단계** | **메인 화면 비주얼 마무리** *(3D 완성 후)* | • 3D 빌라 완성 후 직접 촬영한 배경 이미지 적용 (`DesktopBackground`)<br>• 상단 `SUGARFREEHOUSE` 텍스트 로고 유지 *(본인 결정)*<br>• `About me` 네모 프사 이미지 맨 마지막에 교체 | 예정 *(3D 후)* |
 | **3단계** | **Three.js 3D 뷰어 · 터치 이동 · `.glb` 연동** | • `src/config/houseConfig.ts` 분리 세팅 & Placeholder 3D 뷰어 구축<br>• 1인칭 포인트 이동, 가구 터치 가능 표시, 클릭 시 3D 좌상단 미니 창 축소 + 1단계 아카이브 팝업 연결<br>• 블렌더 `.glb` 뼈대 → `PoolWater` 물 셰이더 & 360° Skybox → 가구 완성본 덮어쓰기 | 예정 |
 | **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`) 연결 완료<br>• 관리자 계정 생성 후 회원가입 비활성화, **`public.is_owner()` 단일화** 완료<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 **즉시 공개(본인 결정)** + 서버 API 경유, 방문자 서버 전용 카운터, `{ online, country }` Heartbeat, 전 아카이브 실시간 동기화 & 1클릭 로컬 이관 완료 | **완료** |
-| **4b단계** | **Cloudflare R2 업로드 & 에셋 이전** | • 버킷 전용·서버 전용 R2 키 발급, 월 \$1 청구 알림 설정<br>• 이미지 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증, 비공개 이미지는 `sugarfreehouse-private` 격리 + 공개↔비공개 자동 버킷 이동 + 고아 파일 정리<br>• MP3 6곡(30.7MB) R2 이전 및 스트리밍 전환 완료 *(추후 확인 후 `public/audio/` 중복 파일 제거 선택)* | **완료** |
+| **4b단계** | **Cloudflare R2 업로드 & 에셋 이전** | • 버킷 전용·서버 전용 R2 키 발급, 월 \$1 청구 알림 설정<br>• 이미지 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증, 비공개 이미지는 `sugarfreehouse-private` 격리 + 공개↔비공개 자동 버킷 이동 + 다중 참조 확인 고아 파일 정리<br>• MP3 6곡(30.7MB) R2 이전 및 스트리밍 전환 + `public/audio/` 중복 파일 삭제 완료 | **완료** |
 | **4c단계** | **Vercel 배포 · 보안 헤더 · Updates 연동** | • Vercel(`icn1` Seoul) 첫 프로덕션 실배포(`sugarfreehouse.vercel.app`) 완료<br>• `noindex` + 기본 보안 헤더 + 쿠키 `HttpOnly` + CSRF `Origin` 검증 적용<br>• Private GitHub `Updates` 서버 전용 읽기 토큰(만료일 달력 기재) + 5분 CDN 캐시 + 커밋 본문 비노출 + 프로덕션 폴링 제거 완료 | **완료** |
 | **5단계** | **2호점(`my-cyworld-chat`) & 비밀 포털** | • **별도 폴더(`port 3001`, `cyworld_*` 쿠키) + 별도 GitHub + 별도 Vercel + 별도 Supabase 프로젝트(`ap-northeast-2`)**<br>• 자체 비밀번호 시스템 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(Hobby 프로덕션 지원 여부 직접 확인)* + 세션 쿠키 서명·만료·로그아웃 서버 무효화 + `noindex`<br>• 롤플레잉 전용 독자 엔진(상세: **10번 섹션** — JSON/PNG 카드 V2, Protected Tail 요약, 양방향 문단별 번역·단어장, NAI 삽화, OpenRouter/NAI 잔액 & 턴별 캐싱 영수증)<br>• 1호점 관리자 로그인 시에만 2F `SecretPortal` 노출 (2호점 직접 URL 접속 시에도 독립 인증 필수) | 예정 |
 
 ---
 
-## 8. 현재 UI 단계에서 보류 · 추후 백엔드/3D 단계에서 연결할 항목
+## 8. 인프라 연동 현황 & 향후 남은 연결 항목
 
-현재 1단계(프론트엔드 아카이브 UI 우선 제작)에서는 브라우저 로컬 저장소(`localStorage` / `sessionStorage`) 기반으로 동작하며, UUID·쓰기 실패 시 상태 롤백·`QuotaExceededError` 경고·안전 병합(`Merge`) JSON 백업/복구(스냅샷 원복)·SVG/URL 차단·투명 PNG 흰 배경 보정·`onError` 이미지 폴백으로 사전 안전장치를 적용해 두었습니다. **앞으로 추가하는 모든 신규 아카이브 키는 반드시 `LOCAL_BACKUP_KEYS`에 등록**합니다.
+4a(Supabase) · 4b(Cloudflare R2) · 4c(Vercel 서울 실배포) 연동 및 2차 보안·백업 검증 보강이 모두 완료되어 현재 모든 아카이브·방명록·캘린더·사진·음원은 클라우드 기준으로 동작합니다 *(오프라인·환경변수 미설정 시에만 `localStorage` 폴백 작동, 신규 키 추가 시 `LOCAL_BACKUP_KEYS` 등록 규칙 유지)*.
 
-| 보류 항목 | 현재 임시 처리 방식 | 추후 적용 단계 및 구현 방식 |
+| 항목 | 현재 구현 상태 | 남은 작업 / 선택 확장 |
 | --- | --- | --- |
-| **영화·독서·음식·커스텀 태그·방명록·캘린더 다중 기기 동기화** | 현재 브라우저 `localStorage` 저장 (UUID + 쓰기 실패 시 상태 롤백 + `QuotaExceededError` 알림 + 안전 병합 JSON 백업/복구) | **4단계 (Supabase DB)**: `movies`, `movie_tags`, `books`, `book_tags`, `foods`, `food_tags`, `guestbook`, `guestbook_replies`, `calendar_events` 테이블로 이관 → 폰·PC·방문자 실시간 공유. *(이관 시 시드 ID `*-seed-*`는 제외하거나 새 UUID로 정규화)* |
-| **포스터·표지·음식 사진·MP3·GLB 저장** | 이미지는 긴 변 540px JPEG(투명 PNG 흰 배경 보정, EXIF 제거, SVG/URL 차단, 결과 형식 확인 & 변환 후 ~1MB 상한, `onError` 폴백) base64, MP3는 임시 `public/audio/` | **4b단계 (Cloudflare R2 일원화 — 방식 C 확정)**: MP3·GLB·**모든 공개 아카이브 이미지를 R2 단일 저장소**(버킷 전용·서버 전용 키)로 관리하고 DB에는 URL만 저장(비공개 이미지는 공개 버킷 금지). 이미지 상한 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증 + DB 삭제 시 고아 파일 정리 + **Cloudflare \$1 청구 알림** |
-| **진짜 관리자 인증 & 서버 측 쓰기 차단** | `sessionStorage` 임시 로그인으로 UI 노출 분기 (개발용 미리보기 — 4a단계 전까지 공개 배포 금지) | **4a단계 (Supabase Auth + RLS)**: 관리자 계정 먼저 생성 후 회원가입 차단 + MFA 권장, `public.is_owner()` 단일화, `user_metadata` 미사용, Route Handler·Server Action·RLS 3중 검증 |
-| **실시간 `Online · Kr / Jp` ↔ `Offline` & 국가 자동 감지** | `About me`에 `Online · Kr` 고정 표시 | **4a/4c단계 (Vercel + Supabase)**: 관리자 인증 `/api/presence/heartbeat`(60초 갱신, 90초 만료) + 방문자용 API는 `{ online, country }`만 반환 & 60초 단일 폴링 + `x-vercel-ip-country`(로컬 폴백) *(국가 항상 표시: 본인 결정)* |
-| **진짜 전체 방문자 수 집계** | 브라우저 세션별 로컬 카운터 (`localStorage`, 백업 키 제외) | **4a단계 (Supabase RPC)**: 단순 카운터 + `/api/visit` 24시간 쿠키 + `REVOKE EXECUTE ... FROM anon, authenticated`로 서버 전용 RPC 호출 |
-| **Private GitHub `Updates` 위젯** | 로컬 `git log -n 100` + 인증 없는 공개 GitHub API(`realtimeotome/sugarfreehouse`) 폴백 *(현재 본문 노출·30초 폴링)* | **4c단계 (Vercel 환경변수)**: 비공개 저장소는 인증 없이 불가 → 저장소 1개 `Contents: Read-only` Fine-grained PAT(`GITHUB_UPDATES_TOKEN`, **만료일 달력 기재**) 서버 호출 + **커밋 제목만 노출(본문 `detail` 비노출, `[private]`·이메일 필터링)** + `revalidate: 300` & `s-maxage=300` CDN 캐시 + 프로덕션 30초 폴링 제거 |
-| **3D 가구 클릭 → 3D 좌상단 미니 창 축소 연동** | 임시 `House` 화면의 `Cinema Archive` / `Reading Archive` / `Dining Archive` 버튼으로 오픈 | **3단계 (Three.js + `.glb`)**: 블렌더 `TV`·`Bookshelf`·`DiningTable` 등 영어 명명 오브젝트 클릭 시 3D 뷰 좌상단 축소 + 렌더링 일시 정지 |
-| **영화 메타데이터 자동 검색 *(선택 확장)*** | 제목·감독·연도·포스터 직접 입력/업로드 | **4단계 이후 선택**: 무료 TMDB API 연동 시 제목 검색만으로 포스터·감독·개봉연도 자동 입력 가능 |
+| **전 아카이브·태그·방명록·캘린더 다중 기기 동기화 & 백업** | ✅ **완료** — Supabase 서울 DB + RLS + 관리자 전용 `/api/backup/export` 전체 클라우드 JSON 백업 & 안전 `Merge`(`ignoreDuplicates`) 복구 | 월 1회 `Export JSON` 맥북+클라우드 이중 보관 습관 유지 |
+| **이미지·MP3·GLB 에셋 저장 (Cloudflare R2)** | ✅ **완료** — 공개(`sugarfreehouse-public`)·비공개(`sugarfreehouse-private`) 버킷 분리, 1080px WebP/Safari JPEG 폴백, Magic Bytes, 공개↔비공개 자동 버킷 이동, 다중 참조 확인 고아 파일 정리, MP3 6곡 R2 이전 및 `public/audio/` 정리 완료 | 3단계 완성 시 `.glb` 파일 R2 업로드 + 가끔 R2 사진 폴더 별도 백업 |
+| **관리자 인증 · 보안 헤더 · CSRF · `Online · Kr` · 방문자수 · `Updates`** | ✅ **완료** — `HttpOnly/SameSite/Secure` 쿠키 + `SUPABASE_OWNER_UID` + `public.is_owner()` RLS + `Origin` CSRF 검사 + `server-only` + 60초 Heartbeat + 서버 전용 방문자 RPC + 비공개 GitHub 5분 캐시 `Updates` | 선택: Touch ID / Face ID WebAuthn 패스키 로그인 추가 |
+| **3D 가구 클릭 → 3D 좌상단 미니 창 축소 연동** | 임시 `House` 화면의 방별 인터랙티브 버튼으로 11개 아카이브 오픈 | **3단계 (Three.js + `.glb`)**: 블렌더 영어 명명 오브젝트 클릭 시 3D 뷰 좌상단 축소 + 렌더링 일시 정지 |
+| **2호점(`zerosugarchat`) & 비밀 포털** | 독립 폴더(`/Users/hsuuu/Projects/zerosugarchat`) 초기화 완료 | **5단계**: 2호점 개발 완료 후 1호점 2F 침실에 **관리자 로그인 시에만 보이는** `SecretPortal` 연결 |
+| **영화 메타데이터 자동 검색 *(선택 확장)*** | 제목·감독·연도·포스터 직접 입력/업로드 | 필요 시 무료 TMDB API 연동 |
 
 ---
 
@@ -289,7 +288,7 @@
 ### [단순화] — 개인·소수 지인 규모에 맞게 가볍게 운영
 - **방명록 즉시 공개 *(본인 결정)***: 방문자가 바로 글을 남기면 즉시 표시되도록 유지한다. 단, 방문자 직접 `INSERT`/`UPDATE` RLS 정책은 열지 않고 서버 API가 `sb_secret_*` 키로 글자 수 검증 후 저장하며, 삭제는 관리자 단독 권한으로 제한한다. *(스팸 발생 시 재검토 트리거에 따라 Turnstile 또는 승인제 전환)*
 - **방문자 수 단순 카운터**: 서버 `increment_visitor_count()` RPC에 `REVOKE EXECUTE ... FROM anon, authenticated` 한 줄로 직접 호출만 차단. *(이유: 단순 구조 유지 + 조작 방지)*
-- **캘린더 & 공개 아카이브 프라이버시**: `calendar_events.is_public` 기본값은 **`false`(비공개)**(로컬 코드도 `private` 기본값 반영 완료). 음식 아카이브의 동네·지도 링크·날짜는 항목별 공개 여부 선택지(월 단위 날짜 / 동네·지도 링크 관리자만 보기) 지원. *(이유: 생활 동선·개인 일정 실수 노출 방지)*
+- **캘린더 & 공개 아카이브 프라이버시**: `calendar_events.is_public` 기본값은 **`false`(비공개)**(로컬 코드도 `private` 기본값 반영 완료). 음식 아카이브의 동네·지도 링크·날짜는 공개 유지(본인 결정). *(이유: 개인 일정은 비공개 기본, 맛집 기록은 자유롭게 공유)*
 - **2호점 인증 단순화**: 자체 비번 해시·로그인 제한·킬스위치 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(확인 필요: Vercel Authentication의 Hobby 프로덕션 차단 여부 직접 확인)*. *(이유: 커스텀 인증 유지보수 부담·버그 제거)*
 - **Online · 국가 표시** *(국가 항상 표시: 본인 결정)*: 방문자용 API는 `{ online, country }`만 반환 + 60초 단일 폴링, 로컬에서는 `x-vercel-ip-country` 폴백. *(이유: 최소 데이터 공개 & 부하 절감)*
 - **MP3 6곡 현행 유지 *(본인 결정 · 저작권 위험 인지 항목)***: 일단 현재 6곡 구성을 유지하고 오디오 경로 `noindex`를 적용한다. 4b단계에서 R2로 이전하며, 링크 확산이나 문제 발생 시 재검토 트리거에 따라 교체·비공개 전환한다.
@@ -309,10 +308,11 @@
 | 이미지 SVG/URL 차단 · EXIF 제거 · 투명 PNG 보정 · 변환 후 ~1MB/형식 검증 | ✅ 해결됨 | `archiveImage.ts` 및 아카이브 모달 적용 완료 |
 | 외부 지도 링크 `noopener noreferrer nofollow` & `.gitignore` 블렌더 제외 | ✅ 해결됨 | `FoodArchiveModal.tsx`, `.gitignore` 적용 완료 |
 | `next 16.5.3` / `react 19.3.1` (`npm audit` 0건) · Git `noreply` · 비밀 키 유출 0건 | ✅ 정상 | GitHub Dependabot 기존 저장소 `Enable all` 활성화 권장 |
-| 관리자 인증 & DB RLS 잠금 (`public.is_owner()`) | ✅ 해결됨 | **4a단계** Supabase Auth(HTTP-only 쿠키) + `SUPABASE_OWNER_UID` + 전 테이블 RLS 적용 완료 |
+| 관리자 인증 · DB RLS · 쿠키 `HttpOnly` · CSRF `Origin` · `server-only` | ✅ 해결됨 | Supabase Auth + `SUPABASE_OWNER_UID` + `public.is_owner()` RLS + `Origin` 검증 + `Cache-Control: private, no-store` 완료 |
+| R2 공개/비공개 버킷 격리 · 자동 이동 · 고아 정리 · 클라우드 전체 JSON 백업 | ✅ 해결됨 | 2차 검증 보강으로 `photo_url`/`media_url` 정합성 + `/api/backup/export` + `ignoreDuplicates` 안전 복구 완료 |
 | `Updates` 위젯 비공개 GitHub 미작동 & 커밋 본문 노출 | ✅ 해결됨 | **4c단계** 서버 전용 `GITHUB_UPDATES_TOKEN` · 5분 캐시(`s-maxage=300`) · 본문 비노출 · `[private]`/이메일 필터링 및 Vercel 실배포 완료 |
-| 음식 아카이브 동네·정확한 날짜·지도 링크 노출 | 🟨 서버만 구현 *(선택)* | DB·매퍼(`hideAreaPublic`/`datePrecision`) 구현 완료, UI 스위치는 본인 필요 시 추가 |
-| MP3 6곡 Git 용량(31MB) & 저작권 리스크 *(현행 유지 · 본인 결정)* | ✅ R2 이전 완료 | **4b단계** `sugarfreehouse-public/audio/` R2 스트리밍 전환 완료 (실배포 확인 후 `public/audio/` 정리 가능 · 링크 확산 시 재검토 트리거 발동) |
+| 음식 아카이브 동네·날짜·지도 링크 공개 | ✅ 공개 유지 *(본인 결정)* | 위치·지도 숨김 불필요로 확정 (2026.12.26) |
+| MP3 6곡 Git 용량(31MB) & 저작권 리스크 *(현행 유지 · 본인 결정)* | ✅ R2 이전 & Git 정리 완료 | `sugarfreehouse-public/audio/` R2 스트리밍 전환 + `public/audio/` 중복 파일 삭제 완료 *(링크 확산 시 재검토 트리거 발동)* |
 | 일본어 본문 `Pretendard JP` 외부 CDN(`cdn.jsdelivr.net`) 1건 | ℹ️ 참고 *(낮음)* | Google Fonts 완전 제거 완료 · **4c단계** 엄격 CSP 도입 시 `cdn.jsdelivr.net` 허용 |
 | 과거 커밋 16개 구 이메일 흔적 | ℹ️ 참고 *(낮음)* | 비공개(Private) 저장소 유지 시 조치 불필요 |
 
