@@ -107,12 +107,17 @@ export function useDiaryArchive(): DiaryArchiveController {
 
   const handleCloudHydrate = useCallback((cloudItems: DiaryEntry[], cloudTags: string[]) => {
     setEntries(cloudItems);
-    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+    setSavedCustomTags(cloudTags);
+  }, []);
+
+  const handleCloudItemSynced = useCallback((saved: DiaryEntry) => {
+    setEntries((prev) => prev.map((e) => (e.id === saved.id ? saved : e)));
   }, []);
 
   const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<DiaryEntry>(
     "diary",
     handleCloudHydrate,
+    handleCloudItemSynced,
   );
 
   const addCustomTag = useCallback(

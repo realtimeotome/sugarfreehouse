@@ -109,12 +109,17 @@ export function useLookbookArchive(): LookbookArchiveController {
 
   const handleCloudHydrate = useCallback((cloudItems: LookbookEntry[], cloudTags: string[]) => {
     setEntries(cloudItems);
-    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+    setSavedCustomTags(cloudTags);
+  }, []);
+
+  const handleCloudItemSynced = useCallback((saved: LookbookEntry) => {
+    setEntries((prev) => prev.map((e) => (e.id === saved.id ? saved : e)));
   }, []);
 
   const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<LookbookEntry>(
     "lookbook",
     handleCloudHydrate,
+    handleCloudItemSynced,
   );
 
   const addCustomTag = useCallback(

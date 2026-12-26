@@ -113,12 +113,17 @@ export function useClosetArchive(): ClosetArchiveController {
 
   const handleCloudHydrate = useCallback((cloudItems: ClosetItem[], cloudTags: string[]) => {
     setItems(cloudItems);
-    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+    setSavedCustomTags(cloudTags);
+  }, []);
+
+  const handleCloudItemSynced = useCallback((saved: ClosetItem) => {
+    setItems((prev) => prev.map((i) => (i.id === saved.id ? saved : i)));
   }, []);
 
   const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<ClosetItem>(
     "closet",
     handleCloudHydrate,
+    handleCloudItemSynced,
   );
 
   const addCustomTag = useCallback(

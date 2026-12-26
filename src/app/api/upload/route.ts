@@ -6,12 +6,16 @@ import {
   uploadImageToR2,
   type MediaVisibility,
 } from "@/lib/r2/client";
-import { getVerifiedOwner } from "@/lib/supabase/server";
+import { getVerifiedOwner, isSameOriginRequest } from "@/lib/supabase/server";
 
 const MAX_STATIC_IMAGE_BYTES = 1_100_000; // ~1.05 MB cap for compressed WebP/JPEG/PNG
 const MAX_GIF_BYTES = 3_500_000; // 3.5 MB cap for animated GIFs (safely under Vercel 4.5 MB limit)
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: "Forbidden origin." }, { status: 403 });
+  }
+
   if (!isR2Configured()) {
     return NextResponse.json({ ok: false, configured: false }, { status: 200 });
   }

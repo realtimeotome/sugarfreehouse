@@ -125,12 +125,17 @@ export function useWorkArchive(): WorkArchiveController {
 
   const handleCloudHydrate = useCallback((cloudItems: WorkEntry[], cloudTags: string[]) => {
     setWorks(cloudItems);
-    setSavedCustomTags((prev) => Array.from(new Set([...prev, ...cloudTags])));
+    setSavedCustomTags(cloudTags);
+  }, []);
+
+  const handleCloudItemSynced = useCallback((saved: WorkEntry) => {
+    setWorks((prev) => prev.map((w) => (w.id === saved.id ? saved : w)));
   }, []);
 
   const { cloudEnabled, syncUpsert, syncDelete, syncAddTag } = useCloudArchiveSync<WorkEntry>(
     "works",
     handleCloudHydrate,
+    handleCloudItemSynced,
   );
 
   const addCustomTag = useCallback(

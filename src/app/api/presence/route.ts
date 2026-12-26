@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient, PRIVATE_NO_STORE_HEADERS } from "@/lib/supabase/server";
 
 const ONLINE_WINDOW_MS = 90 * 1000; // 90 seconds expiry
 
@@ -33,12 +33,18 @@ export async function GET() {
   }
 
   if (data && data.length > 0) {
-    return NextResponse.json({
-      configured: true,
-      online: true,
-      country: typeof data[0].country === "string" ? data[0].country : "Kr",
-    });
+    return NextResponse.json(
+      {
+        configured: true,
+        online: true,
+        country: typeof data[0].country === "string" ? data[0].country : "Kr",
+      },
+      { headers: PRIVATE_NO_STORE_HEADERS },
+    );
   }
 
-  return NextResponse.json({ configured: true, online: false, country: null });
+  return NextResponse.json(
+    { configured: true, online: false, country: null },
+    { headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }

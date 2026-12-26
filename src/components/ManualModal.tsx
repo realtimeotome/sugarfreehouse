@@ -9,6 +9,7 @@ import {
   LOCAL_BACKUP_KEYS,
   recordLastBackupTimestamp,
 } from "@/lib/localStorageSafety";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export interface ManualStats {
   moviesCount: number;
@@ -514,10 +515,31 @@ export function ManualModal({
     fn();
   };
 
-  const handleDirectExportJson = () => {
+  const handleDirectExportJson = async () => {
     if (!isAdmin) return;
     try {
-      const json = createLocalBackupJson();
+      let json: string;
+      let countSuffix = "";
+      if (isSupabaseConfigured()) {
+        const res = await fetch("/api/backup/export", { cache: "no-store" });
+        if (!res.ok) {
+          setQuickBackupFeedback("클라우드 백업 실패 — 관리자 로그인 상태를 확인해 주세요.");
+          return;
+        }
+        const payload = (await res.json()) as {
+          app?: string;
+          totalRecords?: number;
+          data?: Record<string, unknown>;
+        };
+        if (payload.app !== "SUGARFREEHOUSE" || !payload.data) {
+          setQuickBackupFeedback("클라우드 백업 응답 형식이 올바르지 않습니다.");
+          return;
+        }
+        json = JSON.stringify(payload, null, 2);
+        countSuffix = ` · ${payload.totalRecords ?? 0}건`;
+      } else {
+        json = createLocalBackupJson();
+      }
       const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -530,7 +552,7 @@ export function ManualModal({
       URL.revokeObjectURL(url);
       const savedAt = recordLastBackupTimestamp();
       setLastBackupAt(savedAt);
-      setQuickBackupFeedback(`백업 저장 완료 (${savedAt})`);
+      setQuickBackupFeedback(`클라우드 백업 저장 완료 (${savedAt}${countSuffix})`);
     } catch {
       setQuickBackupFeedback("백업 파일 생성에 실패했습니다.");
     }

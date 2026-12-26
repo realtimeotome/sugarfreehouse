@@ -6,7 +6,7 @@
 
 ## 0. 현재 진행 현황 & 다음 할 일 *(매 기능 완료 · 커밋 시 최상단 갱신)*
 
-> **마지막 업데이트**: 2026.12.24 (KST) · **현재 단계**: **1단계(11/11) · 4단계 인프라 전체(4a Supabase · 4b Cloudflare R2 · 4c Vercel `sugarfreehouse.vercel.app`) 완전 졸업 🎉 → 다음: 3단계 Three.js 3D 빌라 또는 패스키 로그인** · **운영 환경**: **Vercel (`icn1` Seoul)** + **Supabase Postgres (`ap-northeast-2` Seoul)** + **Cloudflare R2 (공개/비공개 버킷 완전 분리 · 무료 10GB · Egress \$0)**
+> **마지막 업데이트**: 2026.12.26 (KST) · **현재 단계**: **1단계(11/11) · 4단계 인프라(4a Supabase · 4b R2 · 4c Vercel) + 2차 보안·백업 점검 보강 완료 🎉 → 다음: 3단계 Three.js 3D 빌라 또는 패스키 로그인** · **운영 환경**: **Vercel (`icn1` Seoul)** + **Supabase Postgres (`ap-northeast-2` Seoul)** + **Cloudflare R2 (공개/비공개 버킷 완전 분리 · 무료 10GB · Egress \$0)**
 
 ### 서비스 성격과 보안 수준 *(기준 전제)*
 - **운영 목적**: 개인 백업 및 자기만족용 아카이브. 소수 지인(인스타그램 맞팔 등)에게만 공유하며 검색 노출은 원하지 않음(`noindex` 적용).
@@ -47,7 +47,12 @@
   - [x] `vercel.json` 서울 리전(`icn1`) 고정 설정
   - [x] `Updates` API(`/api/updates`) 비공개 GitHub 읽기 전용 토큰(`GITHUB_UPDATES_TOKEN`, `Contents: Read-only` 단일 저장소 스코프) 연동, 커밋 본문(`detail`) 비노출, `[private]` 커밋·이메일 자동 필터링, 5분 CDN/메모리 캐시(`s-maxage=300`) 및 프로덕션 30초 폴링 중단 적용
   - [x] Vercel 계정 연동 · 서버 환경변수 5종 등록 · 첫 프로덕션 실배포 완료 (`Updates`, 관리자 로그인, `Online · Kr` 실시간 전환, 아카이브 클라우드 동기화, 방문자 카운터 모두 정상 동작 확인)
-- **보안 · 안정성 사전 보강 (1호점 1·2차 교차검증 반영)**
+- **보안 · 안정성 사전 보강 (1호점 1·2차 교차검증 반영 완료 🎉)**
+  - [x] **2차 검증 필수 보강 (2026.12.26)**:
+    - R2 아카이브 이미지 컬럼명(`photo_url`/`media_url`) 정합성 수정 + 삭제 전 다중 참조 검사 + 공개 R2 `Cache-Control: public, max-age=3600` 단축 + 공개↔비공개 버킷 이동 직후 클라이언트 URL 즉시 동기화
+    - 관리자 전용 **Supabase 최신 클라우드 전체 백업 API(`/api/backup/export`)** 구축(맥북·아이패드 어디서나 최신 기록·비공개·캘린더·방명록·태그 일괄 JSON 다운로드) + 안전 병합 복구(`ignoreDuplicates: true`로 기존 최신 클라우드 기록 덮어쓰기 차단 + 실패 테이블 명시 보고)
+    - 관리자 세션 쿠키 `httpOnly: true · sameSite: lax · secure(prod)` 강제 + `POST`/`DELETE` API `Origin`/`sec-fetch-site` CSRF 출처 검증 + 전 비공개/인증 API `Cache-Control: private, no-store` 명시 + `server-only` 빌드 가드 적용
+    - 비공개 가능 아카이브(`diary`/`lookbook`/`closet`/`works`)의 커스텀 태그 비로그인 비노출 + 로그아웃 시 메모리 태그 초기화 + `GET`/`DELETE /api/guestbook` 쿠키 인증 클라이언트 전환 + 루틴 클라우드 저장 실패 토스트 알림 추가
   - [x] `localStorage` 쓰기 실패 롤백 + `Import JSON` 스냅샷 원자 롤백 + `id` 기준 `Merge` + 내부 URL/길이 검증
   - [x] 이미지 업로드 SVG/URL 차단, EXIF 제거, 투명 PNG 흰 배경 보정, 변환 후 결과 형식 확인 & ~1MB 상한, 인라인 에러, `onError` 폴백
   - [x] `metadata.robots` (`noindex, nofollow`) + `next.config.ts` 기본 보안 헤더(`X-Robots-Tag`, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`) 적용
@@ -246,8 +251,8 @@
 | **2단계** | **메인 화면 비주얼 마무리** *(3D 완성 후)* | • 3D 빌라 완성 후 직접 촬영한 배경 이미지 적용 (`DesktopBackground`)<br>• 상단 `SUGARFREEHOUSE` 텍스트 로고 유지 *(본인 결정)*<br>• `About me` 네모 프사 이미지 맨 마지막에 교체 | 예정 *(3D 후)* |
 | **3단계** | **Three.js 3D 뷰어 · 터치 이동 · `.glb` 연동** | • `src/config/houseConfig.ts` 분리 세팅 & Placeholder 3D 뷰어 구축<br>• 1인칭 포인트 이동, 가구 터치 가능 표시, 클릭 시 3D 좌상단 미니 창 축소 + 1단계 아카이브 팝업 연결<br>• 블렌더 `.glb` 뼈대 → `PoolWater` 물 셰이더 & 360° Skybox → 가구 완성본 덮어쓰기 | 예정 |
 | **4a단계** | **Supabase 스키마 · RLS · 인증 (로컬 먼저)** | • Supabase 1호점 프로젝트(`ap-northeast-2` Seoul), 신형 키(`sb_publishable_*` / `sb_secret_*`) 연결 완료<br>• 관리자 계정 생성 후 회원가입 비활성화, **`public.is_owner()` 단일화** 완료<br>• 전 테이블 RLS(`USING`+`WITH CHECK`), 캘린더 `is_public default false`, 방명록 **즉시 공개(본인 결정)** + 서버 API 경유, 방문자 서버 전용 카운터, `{ online, country }` Heartbeat, 전 아카이브 실시간 동기화 & 1클릭 로컬 이관 완료 | **완료** |
-| **4b단계** | **Cloudflare R2 업로드 & 에셋 이전** | • 버킷 전용·서버 전용 R2 키 발급, 월 \$1 청구 알림 설정<br>• 이미지 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증, 비공개 이미지는 공개 R2 버킷 금지<br>• MP3 6곡(30.7MB)·`.glb` R2 이전 및 `public/audio/` 제거, DB에는 URL만 저장<br>• *완료 기준*: 이미지·MP3·GLB가 R2에서 정상 로드되고 DB에는 URL만 저장 | 예정 |
-| **4c단계** | **Vercel 배포 · 보안 헤더 · Updates 연동** | • Vercel(`icn1` Seoul) 첫 Preview 빌드(Linux 대소문자·파일명 검증)<br>• `noindex` + 기본 보안 헤더 확인, 엄격 CSP는 배포 후 선택(`Report-Only` 먼저)<br>• Private GitHub `Updates` 서버 전용 읽기 토큰(만료일 달력 기재) + 5분 CDN 캐시 + 커밋 본문 비노출 + 프로덕션 폴링 제거<br>• 파비콘, OG, M1 Air·iPad Air Safari 최종 검수<br>• *완료 기준*: 실배포 URL에서 전 기능 동작, `noindex` 헤더 확인, 비공개 저장소 Updates 정상 표시 | 예정 |
+| **4b단계** | **Cloudflare R2 업로드 & 에셋 이전** | • 버킷 전용·서버 전용 R2 키 발급, 월 \$1 청구 알림 설정<br>• 이미지 `1080px` WebP(Safari 미지원 대비 `blob.type` 확인 후 JPEG 대체) + **변환 후 ~1MB 상한**(Vercel 4.5MB 요청 한도 준수) + 서버 Magic Bytes 검증, 비공개 이미지는 `sugarfreehouse-private` 격리 + 공개↔비공개 자동 버킷 이동 + 고아 파일 정리<br>• MP3 6곡(30.7MB) R2 이전 및 스트리밍 전환 완료 *(추후 확인 후 `public/audio/` 중복 파일 제거 선택)* | **완료** |
+| **4c단계** | **Vercel 배포 · 보안 헤더 · Updates 연동** | • Vercel(`icn1` Seoul) 첫 프로덕션 실배포(`sugarfreehouse.vercel.app`) 완료<br>• `noindex` + 기본 보안 헤더 + 쿠키 `HttpOnly` + CSRF `Origin` 검증 적용<br>• Private GitHub `Updates` 서버 전용 읽기 토큰(만료일 달력 기재) + 5분 CDN 캐시 + 커밋 본문 비노출 + 프로덕션 폴링 제거 완료 | **완료** |
 | **5단계** | **2호점(`my-cyworld-chat`) & 비밀 포털** | • **별도 폴더(`port 3001`, `cyworld_*` 쿠키) + 별도 GitHub + 별도 Vercel + 별도 Supabase 프로젝트(`ap-northeast-2`)**<br>• 자체 비밀번호 시스템 대신 **Supabase Auth(MFA)** 또는 **Vercel Authentication** 우선 검토 *(Hobby 프로덕션 지원 여부 직접 확인)* + 세션 쿠키 서명·만료·로그아웃 서버 무효화 + `noindex`<br>• 롤플레잉 전용 독자 엔진(상세: **10번 섹션** — JSON/PNG 카드 V2, Protected Tail 요약, 양방향 문단별 번역·단어장, NAI 삽화, OpenRouter/NAI 잔액 & 턴별 캐싱 영수증)<br>• 1호점 관리자 로그인 시에만 2F `SecretPortal` 노출 (2호점 직접 URL 접속 시에도 독립 인증 필수) | 예정 |
 
 ---
@@ -294,7 +299,7 @@
 - **IP 해시 Rate Limit & 외부 Redis**: 스팸·과다 호출 징후 시 도입. *(이유: 외부 인프라 복잡도 최소화)*
 - **엄격한 Content-Security-Policy (CSP)**: 배포 안정화 후 선택 적용(적용 시 `Report-Only`로 먼저 테스트). 현재 코드 기준 Google Fonts 요청은 제거되었으며 일본어 본문 `Pretendard JP`만 `cdn.jsdelivr.net`에서 로드하므로 CSP 도입 시 해당 도메인만 허용(또는 로컬 전환). 3D/Base64용 `blob:`·`data:`·`worker-src blob:` 필요 여부 확인. *(이유: 초기 디버깅 비용 방지)*
 
-### 현재 보안 · 안정성 점검 현황 요약 *(2026.12.24 기준)*
+### 현재 보안 · 안정성 점검 현황 요약 *(2026.12.26 2차 검증 반영)*
 
 | 항목 | 상태 | 비고 / 해결 시점 |
 | --- | --- | --- |
@@ -306,7 +311,7 @@
 | `next 16.5.3` / `react 19.3.1` (`npm audit` 0건) · Git `noreply` · 비밀 키 유출 0건 | ✅ 정상 | GitHub Dependabot 기존 저장소 `Enable all` 활성화 권장 |
 | 관리자 인증 & DB RLS 잠금 (`public.is_owner()`) | ✅ 해결됨 | **4a단계** Supabase Auth(HTTP-only 쿠키) + `SUPABASE_OWNER_UID` + 전 테이블 RLS 적용 완료 |
 | `Updates` 위젯 비공개 GitHub 미작동 & 커밋 본문 노출 | ✅ 해결됨 | **4c단계** 서버 전용 `GITHUB_UPDATES_TOKEN` · 5분 캐시(`s-maxage=300`) · 본문 비노출 · `[private]`/이메일 필터링 및 Vercel 실배포 완료 |
-| 음식 아카이브 동네·정확한 날짜·지도 링크 노출 | ⚠️ 남은 위험 *(보통)* | **4a단계** 항목별 공개 옵션(월 단위 날짜 / 동네 관리자만 보기) 추가 |
+| 음식 아카이브 동네·정확한 날짜·지도 링크 노출 | 🟨 서버만 구현 *(선택)* | DB·매퍼(`hideAreaPublic`/`datePrecision`) 구현 완료, UI 스위치는 본인 필요 시 추가 |
 | MP3 6곡 Git 용량(31MB) & 저작권 리스크 *(현행 유지 · 본인 결정)* | ✅ R2 이전 완료 | **4b단계** `sugarfreehouse-public/audio/` R2 스트리밍 전환 완료 (실배포 확인 후 `public/audio/` 정리 가능 · 링크 확산 시 재검토 트리거 발동) |
 | 일본어 본문 `Pretendard JP` 외부 CDN(`cdn.jsdelivr.net`) 1건 | ℹ️ 참고 *(낮음)* | Google Fonts 완전 제거 완료 · **4c단계** 엄격 CSP 도입 시 `cdn.jsdelivr.net` 허용 |
 | 과거 커밋 16개 구 이메일 흔적 | ℹ️ 참고 *(낮음)* | 비공개(Private) 저장소 유지 시 조치 불필요 |

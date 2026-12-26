@@ -674,10 +674,37 @@ export function GlassModal({
     );
   };
 
-  const handleExportBackup = () => {
+  const handleExportBackup = async () => {
     if (!adminSession.isAdmin) return;
+    setBackupNotice(null);
     try {
-      const json = createLocalBackupJson();
+      let json: string;
+      let label = "Backup JSON downloaded.";
+
+      if (cloudEnabled) {
+        const res = await fetch("/api/backup/export", { cache: "no-store" });
+        if (!res.ok) {
+          setBackupNotice({
+            kind: "error",
+            text: "Could not export cloud backup. Please verify your Owner login.",
+          });
+          return;
+        }
+        const payload = (await res.json()) as {
+          app?: string;
+          totalRecords?: number;
+          data?: Record<string, unknown>;
+        };
+        if (payload.app !== "SUGARFREEHOUSE" || !payload.data) {
+          setBackupNotice({ kind: "error", text: "Cloud backup response was invalid." });
+          return;
+        }
+        json = JSON.stringify(payload, null, 2);
+        label = `Cloud backup downloaded (${payload.totalRecords ?? 0} records).`;
+      } else {
+        json = createLocalBackupJson();
+      }
+
       const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -689,7 +716,7 @@ export function GlassModal({
       a.remove();
       URL.revokeObjectURL(url);
       recordLastBackupTimestamp();
-      setBackupNotice({ kind: "ok", text: "Backup JSON downloaded." });
+      setBackupNotice({ kind: "ok", text: label });
     } catch {
       setBackupNotice({ kind: "error", text: "Could not export backup." });
     }
@@ -700,8 +727,43 @@ export function GlassModal({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setBackupNotice(null);
     try {
       const text = await file.text();
+      if (cloudEnabled) {
+        let parsed: { app?: string; data?: Record<string, unknown> };
+        try {
+          parsed = JSON.parse(text) as { app?: string; data?: Record<string, unknown> };
+        } catch {
+          setBackupNotice({ kind: "error", text: "Invalid JSON file." });
+          return;
+        }
+        if (parsed.app !== "SUGARFREEHOUSE" || !parsed.data || typeof parsed.data !== "object") {
+          setBackupNotice({ kind: "error", text: "This file is not a valid SUGARFREEHOUSE backup." });
+          return;
+        }
+        const res = await fetch("/api/migrate-local", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: parsed.data }),
+        });
+        const result = (await res.json()) as {
+          ok?: boolean;
+          migratedCount?: number;
+          error?: string;
+        };
+        if (!res.ok || !result.ok) {
+          setBackupNotice({ kind: "error", text: result.error ?? "Cloud merge import failed." });
+          return;
+        }
+        setBackupNotice({
+          kind: "ok",
+          text: `Safely merged ${result.migratedCount ?? 0} records into Supabase (existing kept). Reloading...`,
+        });
+        window.setTimeout(() => window.location.reload(), 700);
+        return;
+      }
+
       const result = restoreLocalBackupJson(text, "merge");
       if (!result.ok) {
         setBackupNotice({ kind: "error", text: result.error ?? "Import failed." });

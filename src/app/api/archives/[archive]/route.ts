@@ -18,6 +18,8 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
   getVerifiedOwner,
+  isSameOriginRequest,
+  PRIVATE_NO_STORE_HEADERS,
 } from "@/lib/supabase/server";
 
 const TABLE_BY_SLUG: Record<Exclude<ArchiveSlug, "routines">, string> = {
@@ -36,14 +38,33 @@ const TABLE_BY_SLUG: Record<Exclude<ArchiveSlug, "routines">, string> = {
 const IMAGE_COL_BY_SLUG: Partial<Record<Exclude<ArchiveSlug, "routines">, string>> = {
   movies: "poster_url",
   books: "cover_url",
-  foods: "image_url",
-  recipes: "image_url",
-  beauty: "image_url",
-  works: "image_url",
-  diary: "image_url",
-  closet: "image_url",
-  lookbook: "image_url",
+  foods: "photo_url",
+  recipes: "photo_url",
+  beauty: "photo_url",
+  works: "media_url",
+  diary: "photo_url",
+  closet: "photo_url",
+  lookbook: "photo_url",
 };
+
+async function deleteR2IfUnreferenced(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  table: string,
+  imgCol: string,
+  imageUrl: string,
+): Promise<void> {
+  const ref = parseManagedR2Url(imageUrl);
+  if (!ref) return;
+
+  const { count, error } = await supabase
+    .from(table)
+    .select("id", { count: "exact", head: true })
+    .eq(imgCol, imageUrl);
+
+  if (!error && (count ?? 0) === 0) {
+    await deleteR2ObjectByUrl(imageUrl);
+  }
+}
 
 const VISIBILITY_SCOPED_SLUGS = new Set<Exclude<ArchiveSlug, "routines">>([
   "works",
@@ -176,30 +197,46 @@ export async function GET(
       }
     }
 
-    return NextResponse.json({ configured: true, routines, todos, logs });
+    return NextResponse.json(
+      { configured: true, routines, todos, logs },
+      { headers: PRIVATE_NO_STORE_HEADERS },
+    );
   }
 
   const table = TABLE_BY_SLUG[slug];
-  const [{ data: rows, error }, { data: tagRows }] = await Promise.all([
+  const hideCustomTags = VISIBILITY_SCOPED_SLUGS.has(slug) && !owner.isOwner;
+  const [{ data: rows, error }, tagResult] = await Promise.all([
     supabase.from(table).select("*").order("created_at", { ascending: false }),
-    supabase.from("custom_tags").select("tag").eq("archive_key", slug),
+    hideCustomTags
+      ? Promise.resolve({ data: [] as { tag: string }[] })
+      : supabase.from("custom_tags").select("tag").eq("archive_key", slug),
   ]);
 
   if (error) {
-    return NextResponse.json({ configured: true, error: "DB read failed" }, { status: 500 });
+    return NextResponse.json(
+      { configured: true, error: "DB read failed" },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS },
+    );
   }
 
-  return NextResponse.json({
-    configured: true,
-    items: (rows ?? []).map((r) => mapRowFromDb(slug, r as Record<string, unknown>, owner.isOwner)),
-    customTags: (tagRows ?? []).map((t) => String(t.tag)),
-  });
+  return NextResponse.json(
+    {
+      configured: true,
+      items: (rows ?? []).map((r) => mapRowFromDb(slug, r as Record<string, unknown>, owner.isOwner)),
+      customTags: (tagResult.data ?? []).map((t) => String(t.tag)),
+    },
+    { headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ archive: string }> },
 ) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: "Forbidden origin." }, { status: 403 });
+  }
+
   const owner = await getVerifiedOwner();
   if (!owner.isOwner) {
     return NextResponse.json({ ok: false, error: "Owner login required." }, { status: 401 });
@@ -331,26 +368,33 @@ export async function POST(
     return NextResponse.json({ ok: false, error: error?.message ?? "Save failed" }, { status: 500 });
   }
 
-  // Clean up replaced/removed R2 image object (only if R2 key actually changed)
+  // Clean up replaced/removed R2 image object (only if R2 key actually changed AND unreferenced elsewhere)
   if (imgCol && previousImageUrl) {
     const nextUrl = typeof dbRow[imgCol] === "string" ? (dbRow[imgCol] as string) : null;
     const prevRef = parseManagedR2Url(previousImageUrl);
     const nextRef = parseManagedR2Url(nextUrl);
     if (prevRef && (!nextRef || prevRef.key !== nextRef.key)) {
-      await deleteR2ObjectByUrl(previousImageUrl);
+      await deleteR2IfUnreferenced(supabase, table, imgCol, previousImageUrl);
     }
   }
 
-  return NextResponse.json({
-    ok: true,
-    item: mapRowFromDb(slug, data as Record<string, unknown>, true),
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      item: mapRowFromDb(slug, data as Record<string, unknown>, true),
+    },
+    { headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }
 
 export async function DELETE(
   request: Request,
   context: { params: Promise<{ archive: string }> },
 ) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: "Forbidden origin." }, { status: 403 });
+  }
+
   const owner = await getVerifiedOwner();
   if (!owner.isOwner) {
     return NextResponse.json({ ok: false, error: "Owner login required." }, { status: 401 });
@@ -407,8 +451,8 @@ export async function DELETE(
   }
 
   if (existingImageUrl) {
-    await deleteR2ObjectByUrl(existingImageUrl);
+    await deleteR2IfUnreferenced(supabase, table, imgCol!, existingImageUrl);
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

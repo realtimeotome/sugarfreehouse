@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createSupabaseAdminClient, getVerifiedOwner } from "@/lib/supabase/server";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+  getVerifiedOwner,
+  isSameOriginRequest,
+  PRIVATE_NO_STORE_HEADERS,
+} from "@/lib/supabase/server";
 
 function formatShortDate(iso: string): string {
   const d = new Date(iso);
@@ -13,18 +19,18 @@ export async function GET() {
     return NextResponse.json({ configured: false, entries: [] });
   }
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ configured: false, entries: [] });
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ configured: false, entries: [] }, { headers: PRIVATE_NO_STORE_HEADERS });
   }
 
   const [{ data: entries, error: eErr }, { data: replies, error: rErr }] = await Promise.all([
-    admin
+    supabase
       .from("guestbook_entries")
       .select("id, author, message, created_at")
       .order("created_at", { ascending: false })
       .limit(200),
-    admin
+    supabase
       .from("guestbook_replies")
       .select("id, entry_id, author, message, is_owner_reply, created_at")
       .order("created_at", { ascending: true })
@@ -60,10 +66,16 @@ export async function GET() {
     replies: replyMap.get(e.id) ?? [],
   }));
 
-  return NextResponse.json({ configured: true, entries: formatted });
+  return NextResponse.json(
+    { configured: true, entries: formatted },
+    { headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: "Forbidden origin." }, { status: 403 });
+  }
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ ok: false, error: "Supabase not configured" }, { status: 503 });
   }
@@ -153,13 +165,16 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: "Forbidden origin." }, { status: 403 });
+  }
   const owner = await getVerifiedOwner();
   if (!owner.isOwner) {
     return NextResponse.json({ ok: false, error: "Owner permission required." }, { status: 401 });
   }
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
     return NextResponse.json({ ok: false, error: "Server DB unavailable" }, { status: 503 });
   }
 
@@ -176,11 +191,11 @@ export async function DELETE(request: Request) {
   }
 
   const table = body.kind === "reply" ? "guestbook_replies" : "guestbook_entries";
-  const { error } = await admin.from(table).delete().eq("id", id);
+  const { error } = await supabase.from(table).delete().eq("id", id);
 
   if (error) {
     return NextResponse.json({ ok: false, error: "Could not delete item." }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

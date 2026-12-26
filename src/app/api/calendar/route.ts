@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createSupabaseServerClient, getVerifiedOwner } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  getVerifiedOwner,
+  isSameOriginRequest,
+  PRIVATE_NO_STORE_HEADERS,
+} from "@/lib/supabase/server";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -39,10 +44,16 @@ export async function GET() {
     });
   }
 
-  return NextResponse.json({ configured: true, eventsByDate });
+  return NextResponse.json({ configured: true, eventsByDate }, { headers: PRIVATE_NO_STORE_HEADERS });
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
   const owner = await getVerifiedOwner();
   if (!owner.isOwner) {
     return NextResponse.json({ ok: false, error: "Owner login required." }, { status: 401 });
@@ -98,6 +109,12 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
   const owner = await getVerifiedOwner();
   if (!owner.isOwner) {
     return NextResponse.json({ ok: false, error: "Owner login required." }, { status: 401 });

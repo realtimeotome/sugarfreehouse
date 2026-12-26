@@ -1,25 +1,34 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createSupabaseServerClient, getVerifiedOwner } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  getVerifiedOwner,
+  isSameOriginRequest,
+  PRIVATE_NO_STORE_HEADERS,
+} from "@/lib/supabase/server";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({
-      configured: false,
-      isAdmin: false,
-      email: null,
-    });
+    return NextResponse.json(
+      { configured: false, isAdmin: false, email: null },
+      { headers: PRIVATE_NO_STORE_HEADERS },
+    );
   }
 
   const owner = await getVerifiedOwner();
-  return NextResponse.json({
-    configured: true,
-    isAdmin: owner.isOwner,
-    email: owner.email,
-  });
+  return NextResponse.json(
+    { configured: true, isAdmin: owner.isOwner, email: owner.email },
+    { headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { ok: false, error: "Supabase is not configured in .env.local yet." },
@@ -75,18 +84,24 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({
-    ok: true,
-    email: data.user.email ?? email,
-  });
+  return NextResponse.json(
+    { ok: true, email: data.user.email ?? email },
+    { headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
       await supabase.auth.signOut();
     }
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

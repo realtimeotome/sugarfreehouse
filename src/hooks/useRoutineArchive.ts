@@ -14,7 +14,11 @@ import {
   type RoutineTodo,
   type RoutineVisibility,
 } from "@/data/routines";
-import { generateRecordId, safeLocalStorageSet } from "@/lib/localStorageSafety";
+import {
+  generateRecordId,
+  reportStorageWarning,
+  safeLocalStorageSet,
+} from "@/lib/localStorageSafety";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 const ROUTINES_KEY = "sugarfreehouse_routines_v1";
@@ -218,13 +222,16 @@ export function useRoutineArchive(): RoutineArchiveController {
     async (entity: "routine" | "todo" | "log", data: unknown) => {
       if (!cloudEnabled) return;
       try {
-        await fetch("/api/archives/routines", {
+        const res = await fetch("/api/archives/routines", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ entity, data }),
         });
+        if (!res.ok) {
+          reportStorageWarning(`Could not save routine ${entity} to Supabase. Check your Owner login.`);
+        }
       } catch {
-        // Ignore transient network errors
+        reportStorageWarning(`Network error saving routine ${entity} to Supabase.`);
       }
     },
     [cloudEnabled],
@@ -234,13 +241,16 @@ export function useRoutineArchive(): RoutineArchiveController {
     async (entity: "routine" | "todo", id: string) => {
       if (!cloudEnabled) return;
       try {
-        await fetch("/api/archives/routines", {
+        const res = await fetch("/api/archives/routines", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ entity, id }),
         });
+        if (!res.ok) {
+          reportStorageWarning(`Could not delete routine ${entity} from Supabase.`);
+        }
       } catch {
-        // Ignore transient network errors
+        reportStorageWarning(`Network error deleting routine ${entity} from Supabase.`);
       }
     },
     [cloudEnabled],

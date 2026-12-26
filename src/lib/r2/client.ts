@@ -1,3 +1,4 @@
+import "server-only";
 import crypto from "node:crypto";
 import {
   CopyObjectCommand,
@@ -229,7 +230,7 @@ export async function uploadImageToR2(params: {
       ContentType: params.mime,
       CacheControl:
         params.visibility === "public"
-          ? "public, max-age=31536000, immutable"
+          ? "public, max-age=3600"
           : "private, no-store",
     }),
   );

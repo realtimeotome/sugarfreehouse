@@ -14,13 +14,15 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 type StandardArchiveSlug = Exclude<ArchiveSlug, "routines">;
 
 /**
- * Shared Stage 4a cloud sync bridge for standard list-based archives.
+ * Shared cloud sync bridge for standard list-based archives.
  * - Hydrates from `/api/archives/[slug]` (RLS-enforced) on mount & on auth state changes.
- * - Provides non-blocking cloud upsert/delete/tag sync helpers with visible error reporting.
+ * - Propagates server-normalized items (e.g. updated R2 URLs after Private <-> Public moves)
+ *   back into client state via `onItemSynced`.
  */
 export function useCloudArchiveSync<T extends { id: string }>(
   slug: StandardArchiveSlug,
   onHydrate: (items: T[], customTags: string[]) => void,
+  onItemSynced?: (saved: T) => void,
 ) {
   const cloudEnabled = isSupabaseConfigured();
 
@@ -53,9 +55,11 @@ export function useCloudArchiveSync<T extends { id: string }>(
       const saved = await upsertCloudItem<T>(slug, item);
       if (!saved) {
         reportStorageWarning(`Could not save to Supabase (${slug}). Check your Owner login.`);
+        return;
       }
+      onItemSynced?.(saved);
     },
-    [cloudEnabled, slug],
+    [cloudEnabled, slug, onItemSynced],
   );
 
   const syncDelete = useCallback(

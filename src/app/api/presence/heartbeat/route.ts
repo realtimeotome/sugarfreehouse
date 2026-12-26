@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { createSupabaseAdminClient, getVerifiedOwner } from "@/lib/supabase/server";
+import {
+  createSupabaseAdminClient,
+  getVerifiedOwner,
+  isSameOriginRequest,
+  PRIVATE_NO_STORE_HEADERS,
+} from "@/lib/supabase/server";
 
 function formatCountryCode(raw: string | null): string {
   const clean = (raw ?? "").trim().toUpperCase();
@@ -8,6 +13,9 @@ function formatCountryCode(raw: string | null): string {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false, error: "Forbidden origin" }, { status: 403 });
+  }
   const owner = await getVerifiedOwner();
   if (!owner.isOwner) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
@@ -48,10 +56,16 @@ export async function POST(request: Request) {
   const staleCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   await admin.from("owner_presence").delete().lt("last_seen", staleCutoff);
 
-  return NextResponse.json({ ok: true, online: true, country });
+  return NextResponse.json(
+    { ok: true, online: true, country },
+    { headers: PRIVATE_NO_STORE_HEADERS },
+  );
 }
 
 export async function DELETE(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ ok: false }, { status: 403 });
+  }
   const owner = await getVerifiedOwner();
   if (!owner.isOwner) {
     return NextResponse.json({ ok: false }, { status: 401 });
